@@ -8,11 +8,11 @@
   "ai_enabled": true,
   "ia_predictiva": true,
   "ai_block_per_turn": 1,
-  "ai_bloquea_al_inicio": false,
+  "ai_bloquea_al_inicio": true,
   "max_ai_blocks": 8,
   "block_duration": 3,
-  "max_turns": 22,
-  "max_movement_points": 28,
+  "max_turns": 17,
+  "max_movement_points": 22,
   "titulo_nivel": "Heist — La Bifurcación",
   "difficulty": 5,
   "description": "Dos alas masivas dividen la red hacia la bóveda. La IA bloquea con anticipación y los sistemas responden. El acceso de servicio al inicio esconde datos valiosos, pero vulnerarlo encenderá la alarma y forzará las esclusas de interconexión.",
@@ -20,8 +20,18 @@
 
   "max_pursuers": 4,
   "pursuer_speed": 1,
-  "par_turnos": 12,
+  "par_turnos": 10,
   "par_coste": 16.0,
+  "eventos_alarma": [
+    {
+      "turno": 5,
+      "efecto": "spawn_pursuer"
+    },
+    {
+      "turno": 9,
+      "efecto": "ai_extra_block"
+    }
+  ],
 
   "diversidad_minima": 2,
   "bonus_nodes": [

@@ -10,15 +10,15 @@
     "Cajas"
   ],
   "ai_enabled": true,
-  "ai_block_per_turn": 2,
+  "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": false,
-  "max_ai_blocks": 4,
-  "max_turns": 24,
-  "max_movement_points": 28,
+  "max_ai_blocks": 5,
+  "max_turns": 15,
+  "max_movement_points": 18,
   "titulo_nivel": "Heist — La Ruta del Oro",
   "difficulty": 2,
   "description": "Infiltración profunda: atraviesa Lobby, evita CCTV, accede a Cajas Fuertes y alcanza la Bóveda. Múltiples rutas, cada decisión cuenta.",
-  "block_duration": 2,
-  "par_turnos": 7,
+  "block_duration": 3,
+  "par_turnos": 6,
   "par_coste": 11.0
 }

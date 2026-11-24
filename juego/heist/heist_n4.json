@@ -7,35 +7,36 @@
   "waypoints": [],
   "ai_enabled": true,
   "ai_block_per_turn": 1,
-  "ai_bloquea_al_inicio": false,
+  "ai_bloquea_al_inicio": true,
+  "ia_predictiva": true,
   "max_ai_blocks": 5,
   "block_duration": 3,
-  "max_turns": 16,
-  "max_movement_points": 20,
+  "max_turns": 11,
+  "max_movement_points": 17,
   "titulo_nivel": "Heist — Blackout en el Data Center",
   "difficulty": 4,
   "description": "La alarma escala por turno: refuerzos, velocidad y bloqueos crecen mientras avanza. Cuatro rutas, una bóveda — y el generador no es tan seguro como parece.",
   "pursuer_delay": 2,
-  "max_pursuers": 4,
+  "max_pursuers": 3,
   "pursuer_speed": 1,
   "par_turnos": 8,
-  "par_coste": 19.0,
+  "par_coste": 17.0,
   "eventos": [
     {
-      "turno": 5,
+      "turno": 4,
       "efecto": "spawn_pursuer"
     },
     {
-      "turno": 9,
-      "efecto": "spawn_pursuer"
+      "turno": 6,
+      "efecto": "ai_extra_block"
     },
     {
-      "turno": 11,
+      "turno": 8,
       "efecto": "pursuer_speed_up"
     },
     {
-      "turno": 13,
-      "efecto": "ai_extra_block"
+      "turno": 10,
+      "efecto": "spawn_pursuer"
     }
   ]
 }
