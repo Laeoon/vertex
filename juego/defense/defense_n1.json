@@ -17,6 +17,7 @@
   "defender_mode": true,
   "defender_blocks_per_turn": 2,
   "defender_block_duration": 4,
+  "firewall_cost": 2,
   "enemy_start_node": "Internet",
   "enemy_target_node": "DataCenter"
 }
