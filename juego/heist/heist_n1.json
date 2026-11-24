@@ -18,6 +18,6 @@
   "titulo_nivel": "Heist — Infiltración en la Bóveda",
   "difficulty": 1,
   "description": "Infiltra la red bancaria y llega a la bóveda de datos.",
-  "par_turnos": 5,
+  "par_turnos": 6,
   "par_coste": 9.0
 }
