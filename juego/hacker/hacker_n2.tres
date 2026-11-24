@@ -172,30 +172,56 @@ resource_name = "FirewallPerimetral"
 script = ExtResource("2_m0rku")
 id = &"FirewallPerimetral"
 position = Vector2(200, 450)
+metadata = {
+"detection_chance": 0.15,
+"has_firewall": true,
+"label": "Firewall perimetral"
+}
 
 [sub_resource type="Resource" id="Resource_1fulj"]
 resource_name = "DMZ"
 script = ExtResource("2_m0rku")
 id = &"DMZ"
 position = Vector2(350, 200)
+metadata = {
+"detection_chance": 0.10,
+"exploit_type": "bypass",
+"label": "DMZ corporativa"
+}
 
 [sub_resource type="Resource" id="Resource_s6nqa"]
 resource_name = "SegmentoInterno"
 script = ExtResource("2_m0rku")
 id = &"SegmentoInterno"
 position = Vector2(350, 500)
+metadata = {
+"detection_chance": 0.15,
+"is_decoy": true,
+"label": "Honeypot interno"
+}
 
 [sub_resource type="Resource" id="Resource_jgcvk"]
 resource_name = "ServidorWeb"
 script = ExtResource("2_m0rku")
 id = &"ServidorWeb"
 position = Vector2(500, 150)
+metadata = {
+"detection_chance": 0.12,
+"exploit_type": "bypass",
+"label": "Servidor web"
+}
 
 [sub_resource type="Resource" id="Resource_npemv"]
 resource_name = "BaseDatos"
 script = ExtResource("2_m0rku")
 id = &"BaseDatos"
 position = Vector2(500, 300)
+metadata = {
+"detection_chance": 0.20,
+"has_firewall": true,
+"security_spawn": true,
+"label": "Base de datos"
+}
 
 [sub_resource type="Resource" id="Resource_gigp6"]
 resource_name = "AuthServer"
@@ -208,12 +234,22 @@ resource_name = "LogsCentral"
 script = ExtResource("2_m0rku")
 id = &"LogsCentral"
 position = Vector2(650, 200)
+metadata = {
+"detection_chance": 0.15,
+"label": "Central de logs"
+}
 
 [sub_resource type="Resource" id="Resource_whpuu"]
 resource_name = "CriptoModulo"
 script = ExtResource("2_m0rku")
 id = &"CriptoModulo"
 position = Vector2(650, 400)
+metadata = {
+"detection_chance": 0.18,
+"has_firewall": true,
+"exploit_type": "escalate",
+"label": "Módulo criptográfico"
+}
 
 [sub_resource type="Resource" id="Resource_3n7we"]
 resource_name = "VaultDatos"
