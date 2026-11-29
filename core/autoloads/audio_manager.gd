@@ -36,6 +36,7 @@ const SFX_PRIORITY: Dictionary = {
 
 var _sounds: Dictionary = {}
 var _disk_sounds: Dictionary = {}
+var _music_cache: Dictionary = {}
 var _music_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_pool_index: int = 0
@@ -480,7 +481,11 @@ func play_track(path: String, volume_db: float = -12.0) -> void:
 		return
 	if not ResourceLoader.exists(path):
 		return
-	var res = load(path)
+	var res: Variant = _music_cache.get(path, null)
+	if res == null:
+		res = load(path)
+		if res is AudioStream:
+			_music_cache[path] = res
 	if res is AudioStream:
 		if res is AudioStreamOggVorbis:
 			res.loop = true

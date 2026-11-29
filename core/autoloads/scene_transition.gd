@@ -25,6 +25,14 @@ var _dive_progress: float = 0.0
 var _dive_center: Vector2 = Vector2.ZERO
 var _dive_target_path: String = ""
 var _dive_warp_angles: PackedFloat32Array = []
+var _dive_warp_cos: PackedFloat32Array = []
+var _dive_warp_sin: PackedFloat32Array = []
+var _dive_lines_a: PackedVector2Array = PackedVector2Array()
+var _dive_lines_b: PackedVector2Array = PackedVector2Array()
+var _dive_cached_title: String = ""
+var _dive_cached_title_w: float = 0.0
+var _dive_cached_sub: String = ""
+var _dive_cached_sub_w: float = 0.0
 var _next_dive_origin: Vector2 = Vector2.ZERO
 var _force_next_dive: bool = false
 var _pulse: float = 0.0
@@ -46,10 +54,42 @@ func _ready() -> void:
 	add_child(_dive_overlay)
 
 	_dive_warp_angles = PackedFloat32Array()
-	for i in range(32):
-		_dive_warp_angles.append(float(i) * TAU / 32.0)
+	_dive_warp_cos = PackedFloat32Array()
+	_dive_warp_sin = PackedFloat32Array()
+	for i in range(24):
+		var a: float = float(i) * TAU / 24.0
+		_dive_warp_angles.append(a)
+		_dive_warp_cos.append(cos(a))
+		_dive_warp_sin.append(sin(a))
 
 	_resize_rect()
+
+
+func _cache_dive_banner(is_in: bool, target_path: String) -> void:
+	var font := Brand.font_regular()
+	if is_in:
+		_dive_cached_title = "[ BREACH PENETRATION // INITIATED ]"
+		var target_tag := target_path if target_path != "" else "TARGET_SYSTEM"
+		_dive_cached_sub = "ESTABLISHING NEURAL LINK... 0x%08X" % (hash(target_tag) & 0xFFFFFFFF)
+	else:
+		_dive_cached_title = "[ BREACH EGRESS // DISENGAGING ]"
+		_dive_cached_sub = "DISCONNECTING NEURAL LINK... RETURNING TO SECURE BASELINE"
+	_dive_cached_title_w = font.get_string_size(_dive_cached_title, HORIZONTAL_ALIGNMENT_CENTER, -1, 24).x
+	_dive_cached_sub_w = font.get_string_size(_dive_cached_sub, HORIZONTAL_ALIGNMENT_CENTER, -1, 12).x
+
+
+func _swap_to_scene_threaded(path: String, threaded_started: bool) -> void:
+	if threaded_started:
+		var status: int = ResourceLoader.load_threaded_get_status(path)
+		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+			status = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+			if packed != null:
+				get_tree().change_scene_to_packed(packed)
+				return
+	get_tree().change_scene_to_file(path)
 
 
 func _process(delta: float) -> void:
@@ -153,6 +193,10 @@ func dive_in_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duration
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = path
+	_cache_dive_banner(true, path)
+
+	# Cargar la siguiente escena en hilo de fondo mientras corre la animación de dive
+	var threaded_ok: bool = (ResourceLoader.load_threaded_request(path, "PackedScene") == OK)
 
 	var tween: Tween = create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -162,7 +206,7 @@ func dive_in_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duration
 	, 0.0, 1.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tween.finished
 
-	get_tree().change_scene_to_file(path)
+	await _swap_to_scene_threaded(path, threaded_ok)
 	await get_tree().process_frame
 
 	var tween2: Tween = create_tween()
@@ -199,11 +243,14 @@ func dive_out_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duratio
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = path
+	_cache_dive_banner(false, path)
+
+	var threaded_ok: bool = (ResourceLoader.load_threaded_request(path, "PackedScene") == OK)
 
 	_dive_overlay.queue_redraw()
 	await get_tree().process_frame
 
-	get_tree().change_scene_to_file(path)
+	await _swap_to_scene_threaded(path, threaded_ok)
 	await get_tree().process_frame
 
 	var tween: Tween = create_tween()
@@ -239,6 +286,7 @@ func dive_in_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, target
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = target_tag
+	_cache_dive_banner(true, target_tag)
 
 	var tween: Tween = create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -285,6 +333,7 @@ func dive_out_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, durat
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = ""
+	_cache_dive_banner(false, "")
 
 	_dive_overlay.queue_redraw()
 	await get_tree().process_frame
@@ -334,29 +383,42 @@ func _draw_dive_in(ci: CanvasItem, vp: Vector2) -> void:
 
 	var max_r := vp.length() * 0.9
 	var warp_count := _dive_warp_angles.size()
+	var rot_c := cos(p * 0.2)
+	var rot_s := sin(p * 0.2)
+	_dive_lines_a.clear()
+	_dive_lines_b.clear()
 	for i in range(warp_count):
-		var ang: float = _dive_warp_angles[i] + p * 0.2
+		var dx: float = _dive_warp_cos[i] * rot_c - _dive_warp_sin[i] * rot_s
+		var dy: float = _dive_warp_sin[i] * rot_c + _dive_warp_cos[i] * rot_s
 		var length_factor: float = 0.2 + fmod(float(i * 7) / float(warp_count), 0.8)
 		var r_start: float = 20.0 + pow(p, 1.8) * max_r * length_factor * 0.5
 		var r_end: float = r_start + (30.0 + p * 400.0 * length_factor)
-		var dir := Vector2(cos(ang), sin(ang))
-		var p0 := center + dir * r_start
-		var p1 := center + dir * r_end
-		var line_alpha: float = clampf((1.0 - p * 0.7) * 0.85, 0.0, 1.0)
-		var col := Brand.with_alpha(Brand.ACCENT if (i % 3 == 0) else Brand.accent_dim(0.7), line_alpha)
-		ci.draw_line(p0, p1, col, 1.5 + p * 2.0)
+		var p0 := Vector2(center.x + dx * r_start, center.y + dy * r_start)
+		var p1 := Vector2(center.x + dx * r_end, center.y + dy * r_end)
+		if i % 3 == 0:
+			_dive_lines_a.append(p0)
+			_dive_lines_a.append(p1)
+		else:
+			_dive_lines_b.append(p0)
+			_dive_lines_b.append(p1)
+	var line_alpha: float = clampf((1.0 - p * 0.7) * 0.85, 0.0, 1.0)
+	var lw: float = 1.5 + p * 2.0
+	if not _dive_lines_b.is_empty():
+		ci.draw_multiline(_dive_lines_b, Brand.with_alpha(Brand.accent_dim(0.7), line_alpha), lw)
+	if not _dive_lines_a.is_empty():
+		ci.draw_multiline(_dive_lines_a, Brand.with_alpha(Brand.ACCENT, line_alpha), lw)
 
 	for r_idx in range(4):
 		var ring_p := fmod(p * 2.5 + float(r_idx) * 0.25, 1.0)
 		var ring_r := pow(ring_p, 1.3) * max_r * 0.65
 		var ring_alpha := (1.0 - ring_p) * 0.75 * (1.0 - p * 0.5)
-		ci.draw_arc(center, ring_r, 0, TAU, 36, Brand.with_alpha(Brand.ACCENT, ring_alpha), 2.0)
+		ci.draw_arc(center, ring_r, 0, TAU, 24, Brand.with_alpha(Brand.ACCENT, ring_alpha), 2.0)
 
 	var ret_scale := 1.0 + p * 4.0
 	var ret_r := 35.0 * ret_scale
 	var ret_rot := _pulse * 3.0 + p * 6.0
-	ci.draw_arc(center, ret_r, ret_rot, ret_rot + PI * 0.5, 12, Brand.with_alpha(Brand.ACCENT, 0.9), 2.0)
-	ci.draw_arc(center, ret_r, ret_rot + PI, ret_rot + PI * 1.5, 12, Brand.with_alpha(Brand.ACCENT, 0.9), 2.0)
+	ci.draw_arc(center, ret_r, ret_rot, ret_rot + PI * 0.5, 10, Brand.with_alpha(Brand.ACCENT, 0.9), 2.0)
+	ci.draw_arc(center, ret_r, ret_rot + PI, ret_rot + PI * 1.5, 10, Brand.with_alpha(Brand.ACCENT, 0.9), 2.0)
 	ci.draw_line(center - Vector2(ret_r + 15, 0), center - Vector2(ret_r - 5, 0), Brand.ACCENT, 2.0)
 	ci.draw_line(center + Vector2(ret_r - 5, 0), center + Vector2(ret_r + 15, 0), Brand.ACCENT, 2.0)
 	ci.draw_line(center - Vector2(0, ret_r + 15), center - Vector2(0, ret_r - 5), Brand.ACCENT, 2.0)
@@ -364,17 +426,12 @@ func _draw_dive_in(ci: CanvasItem, vp: Vector2) -> void:
 
 	var font := Brand.font_regular()
 	var banner_y := vp.y * 0.50
-	var title_txt := "[ BREACH PENETRATION // INITIATED ]"
-	var tsize := font.get_string_size(title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24)
-	var banner_rect := Rect2(vp.x * 0.5 - tsize.x * 0.5 - 20, banner_y - 20, tsize.x + 40, 60)
+	var tw: float = _dive_cached_title_w
+	var banner_rect := Rect2(vp.x * 0.5 - tw * 0.5 - 20, banner_y - 20, tw + 40, 60)
 	ci.draw_rect(banner_rect, Brand.with_alpha(Brand.PANEL_SOLID, 0.90))
 	ci.draw_rect(banner_rect, Brand.with_alpha(Brand.ACCENT, 0.85), false, 1.5)
-	ci.draw_string(font, Vector2(vp.x * 0.5 - tsize.x * 0.5, banner_y + 10), title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Brand.ACCENT)
-
-	var target_tag := _dive_target_path if _dive_target_path != "" else "TARGET_SYSTEM"
-	var sub_txt := "ESTABLISHING NEURAL LINK... 0x%08X" % (hash(target_tag) & 0xFFFFFFFF)
-	var ssize := font.get_string_size(sub_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 12)
-	ci.draw_string(font, Vector2(vp.x * 0.5 - ssize.x * 0.5, banner_y + 32), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Brand.TEXT_DIM)
+	ci.draw_string(font, Vector2(vp.x * 0.5 - tw * 0.5, banner_y + 10), _dive_cached_title, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Brand.ACCENT)
+	ci.draw_string(font, Vector2(vp.x * 0.5 - _dive_cached_sub_w * 0.5, banner_y + 32), _dive_cached_sub, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Brand.TEXT_DIM)
 
 	if p > 0.65:
 		var flash_alpha := ((p - 0.65) / 0.35) * 0.95
@@ -394,30 +451,43 @@ func _draw_dive_out(ci: CanvasItem, vp: Vector2) -> void:
 
 	var max_r := vp.length() * 0.9
 	var warp_count := _dive_warp_angles.size()
+	var rot_c := cos(-p * 0.2)
+	var rot_s := sin(-p * 0.2)
+	_dive_lines_a.clear()
+	_dive_lines_b.clear()
 
 	for i in range(warp_count):
-		var ang: float = _dive_warp_angles[i] - p * 0.2
+		var dx: float = _dive_warp_cos[i] * rot_c - _dive_warp_sin[i] * rot_s
+		var dy: float = _dive_warp_sin[i] * rot_c + _dive_warp_cos[i] * rot_s
 		var length_factor: float = 0.2 + fmod(float(i * 7) / float(warp_count), 0.8)
 		var r_start: float = 20.0 + pow(inv_p, 1.8) * max_r * length_factor * 0.5
 		var r_end: float = r_start + (30.0 + inv_p * 400.0 * length_factor)
-		var dir := Vector2(cos(ang), sin(ang))
-		var p0 := center + dir * r_start
-		var p1 := center + dir * r_end
-		var line_alpha: float = clampf(inv_p * 0.85, 0.0, 1.0)
-		var col := Brand.with_alpha(Brand.ACCENT if (i % 3 == 0) else Brand.accent_dim(0.7), line_alpha)
-		ci.draw_line(p0, p1, col, 1.5 + inv_p * 2.0)
+		var p0 := Vector2(center.x + dx * r_start, center.y + dy * r_start)
+		var p1 := Vector2(center.x + dx * r_end, center.y + dy * r_end)
+		if i % 3 == 0:
+			_dive_lines_a.append(p0)
+			_dive_lines_a.append(p1)
+		else:
+			_dive_lines_b.append(p0)
+			_dive_lines_b.append(p1)
+	var line_alpha: float = clampf(inv_p * 0.85, 0.0, 1.0)
+	var lw: float = 1.5 + inv_p * 2.0
+	if not _dive_lines_b.is_empty():
+		ci.draw_multiline(_dive_lines_b, Brand.with_alpha(Brand.accent_dim(0.7), line_alpha), lw)
+	if not _dive_lines_a.is_empty():
+		ci.draw_multiline(_dive_lines_a, Brand.with_alpha(Brand.ACCENT, line_alpha), lw)
 
 	for r_idx in range(4):
 		var ring_p := 1.0 - fmod(p * 2.5 + float(r_idx) * 0.25, 1.0)
 		var ring_r := pow(ring_p, 1.3) * max_r * 0.65
 		var ring_alpha := ring_p * 0.75 * (1.0 - p * 0.3)
-		ci.draw_arc(center, ring_r, 0, TAU, 36, Brand.with_alpha(Brand.ACCENT, ring_alpha), 2.0)
+		ci.draw_arc(center, ring_r, 0, TAU, 24, Brand.with_alpha(Brand.ACCENT, ring_alpha), 2.0)
 
 	var ret_scale := 3.5 - p * 2.5
 	var ret_r := 35.0 * ret_scale
 	var ret_rot := _pulse * 3.0 - p * 6.0
-	ci.draw_arc(center, ret_r, ret_rot, ret_rot + PI * 0.5, 12, Brand.with_alpha(Brand.ACCENT, 0.9 * inv_p), 2.0)
-	ci.draw_arc(center, ret_r, ret_rot + PI, ret_rot + PI * 1.5, 12, Brand.with_alpha(Brand.ACCENT, 0.9 * inv_p), 2.0)
+	ci.draw_arc(center, ret_r, ret_rot, ret_rot + PI * 0.5, 10, Brand.with_alpha(Brand.ACCENT, 0.9 * inv_p), 2.0)
+	ci.draw_arc(center, ret_r, ret_rot + PI, ret_rot + PI * 1.5, 10, Brand.with_alpha(Brand.ACCENT, 0.9 * inv_p), 2.0)
 	ci.draw_line(center - Vector2(ret_r + 15, 0), center - Vector2(ret_r - 5, 0), Brand.with_alpha(Brand.ACCENT, inv_p), 2.0)
 	ci.draw_line(center + Vector2(ret_r - 5, 0), center + Vector2(ret_r + 15, 0), Brand.with_alpha(Brand.ACCENT, inv_p), 2.0)
 	ci.draw_line(center - Vector2(0, ret_r + 15), center - Vector2(0, ret_r - 5), Brand.with_alpha(Brand.ACCENT, inv_p), 2.0)
@@ -425,16 +495,12 @@ func _draw_dive_out(ci: CanvasItem, vp: Vector2) -> void:
 
 	var font := Brand.font_regular()
 	var banner_y := vp.y * 0.50
-	var title_txt := "[ BREACH EGRESS // DISENGAGING ]"
-	var tsize := font.get_string_size(title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24)
-	var banner_rect := Rect2(vp.x * 0.5 - tsize.x * 0.5 - 20, banner_y - 20, tsize.x + 40, 60)
+	var tw: float = _dive_cached_title_w
+	var banner_rect := Rect2(vp.x * 0.5 - tw * 0.5 - 20, banner_y - 20, tw + 40, 60)
 	ci.draw_rect(banner_rect, Brand.with_alpha(Brand.PANEL_SOLID, 0.90 * inv_p))
 	ci.draw_rect(banner_rect, Brand.with_alpha(Brand.ACCENT, 0.85 * inv_p), false, 1.5)
-	ci.draw_string(font, Vector2(vp.x * 0.5 - tsize.x * 0.5, banner_y + 10), title_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Brand.with_alpha(Brand.ACCENT, inv_p))
-
-	var sub_txt := "DISCONNECTING NEURAL LINK... RETURNING TO SECURE BASELINE"
-	var ssize := font.get_string_size(sub_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 12)
-	ci.draw_string(font, Vector2(vp.x * 0.5 - ssize.x * 0.5, banner_y + 32), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Brand.with_alpha(Brand.TEXT_DIM, inv_p))
+	ci.draw_string(font, Vector2(vp.x * 0.5 - tw * 0.5, banner_y + 10), _dive_cached_title, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Brand.with_alpha(Brand.ACCENT, inv_p))
+	ci.draw_string(font, Vector2(vp.x * 0.5 - _dive_cached_sub_w * 0.5, banner_y + 32), _dive_cached_sub, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Brand.with_alpha(Brand.TEXT_DIM, inv_p))
 
 	if p < 0.28:
 		var flash_alpha := (1.0 - (p / 0.28)) * 0.90

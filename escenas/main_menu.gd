@@ -407,6 +407,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if SceneTransition.is_transitioning():
+		return
 	_pulse += delta * 2.0
 	_cyber_bg.update(delta, get_viewport_rect().size)
 	_operator_advisor.update(delta)

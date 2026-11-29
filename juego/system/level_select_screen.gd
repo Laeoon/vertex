@@ -505,6 +505,8 @@ func _open_selected_cinematic() -> void:
 
 
 func _process(delta: float) -> void:
+	if SceneTransition.is_transitioning():
+		return
 	_pulse += delta * 2.2
 	_cyber_bg.update(delta, get_viewport_rect().size)
 	_spectrum_viz.update(delta)
