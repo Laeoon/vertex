@@ -254,6 +254,8 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"bonus_visitados": _game.bonus_visitados,
 		"pursuers": _game.pursuers,
 		"alerted_nodes": _game.alerted_nodes,
+		"exposure_level": (_game.exposure_level if "exposure_level" in _game else 0),
+		"telegraphed_edge": (_game._ai_blocker.get_telegraphed_edge() if _game._ai_blocker != null else ""),
 		"movement_points": _game.movement_points,
 		"max_movement_points": _game.max_movement_points,
 		"budget_display": _game._budget_display,

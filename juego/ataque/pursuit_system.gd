@@ -39,6 +39,8 @@ class_name PursuitSystem extends RefCounted
 ## con la lógica inline ORIGINAL antes de la migración del task 4.3).
 
 const DefensivePathfinder = preload("res://core/agents/defensive_pathfinder.gd")
+const EXPOSURE_THRESHOLD: int = 100
+const EXPOSURE_COOLDOWN_SAFE_NODE: int = 10
 
 var _game: Node  # referencia a juego_ataque.gd
 
@@ -51,24 +53,23 @@ func setup(game: Node) -> void:
 # ─── API pública ────────────────────────────────────────────────────
 
 func reset() -> void:
-	"""Reinicia el estado de detección/persecución de la partida.
-
-	Portado del bloque final del viejo `reset_state()` (viejo lines 239-241):
-	limpia alertas y perseguidores y resetea el contador de IDs."""
+	"""Reinicia el estado de detección/persecución de la partida."""
 	if _game == null:
 		return
 	_game.alerted_nodes.clear()
 	_game.pursuers.clear()
 	_game._pursuer_next_id = 1
+	if "exposure_level" in _game:
+		_game.exposure_level = 0
 
 
 func check_detection(player_pos: StringName) -> void:
-	"""Ejecuta la tirada de detección en `player_pos` (portado de
-	`_chequear_deteccion`).
+	"""Acumula exposición determinista en `player_pos` (0..100).
 
-	CONSERVA verbatim el orden/cantidad de llamadas a `randf()` del original
-	para que los replays con `seed(N)` sean reproducibles antes y después de la
-	migración."""
+	Entrar en un nodo con `detection_chance > 0` suma `round(detection_chance * 100)`
+	al medidor `exposure_level`. Al alcanzar `>= 100`, dispara la alerta y despliega
+	un perseguidor. Entrar en un nodo seguro (`detection_chance <= 0`) enfría la
+	exposición en `EXPOSURE_COOLDOWN_SAFE_NODE`."""
 	if _game == null:
 		return
 	var node_res = _game._find_node_resource(player_pos)
@@ -78,20 +79,29 @@ func check_detection(player_pos: StringName) -> void:
 	if _game.hacker_mode and _game._hacker_logic != null:
 		detect_chance = _game._hacker_logic.get_detection_chance(player_pos, detect_chance)
 	if detect_chance <= 0.0:
+		if "exposure_level" in _game:
+			_game.exposure_level = maxi(0, int(_game.exposure_level) - EXPOSURE_COOLDOWN_SAFE_NODE)
 		return
-	if randf() > detect_chance:
+	var exposure_gain: int = maxi(1, int(round(detect_chance * 100.0)))
+	var current_exposure: int = int(_game.exposure_level) if "exposure_level" in _game else 0
+	current_exposure = mini(EXPOSURE_THRESHOLD, current_exposure + exposure_gain)
+	if "exposure_level" in _game:
+		_game.exposure_level = current_exposure
+	if current_exposure < EXPOSURE_THRESHOLD:
+		GameLogger.debug("PursuitSystem", "Exposición +%d%% en %s (total %d%%)" % [
+			exposure_gain, player_pos, current_exposure])
 		return
-	# Alertado!
+	# Alerta determinista al alcanzar 100% de exposición
+	if "exposure_level" in _game:
+		_game.exposure_level = 0
 	if _game.alerted_nodes.has(player_pos):
 		return
 	_game.alerted_nodes.append(player_pos)
 	if _game.pursuers.size() < _game.pursuer_max:
 		var spawn_node: StringName = find_spawn_node(player_pos, node_res)
 		spawn_pursuer(spawn_node, _game.pursuer_delay, _game.pursuer_speed)
-		# El print original llama `randf()` de nuevo para mostrar el roll —
-		# se conserva verbatim para no alterar el flujo del RNG.
-		GameLogger.debug("PursuitSystem", "¡ALERTA! %s (roll %.3f <= %.3f) → perseguidor %d en %s" % [
-			player_pos, randf(), detect_chance, _game._pursuer_next_id - 1, spawn_node])
+		GameLogger.debug("PursuitSystem", "¡ALERTA! %s (exposición 100%%) → perseguidor %d en %s" % [
+			player_pos, _game._pursuer_next_id - 1, spawn_node])
 	_game.mensaje_estado = "¡Alerta en %s! Seguridad en camino..." % str(player_pos)
 	_game.queue_redraw()
 

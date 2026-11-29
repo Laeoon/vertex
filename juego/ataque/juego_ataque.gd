@@ -85,6 +85,7 @@ var tutorial_path: String = ""
 # Detection & Pursuers
 var alerted_nodes: Array = []
 var pursuers: Array = []
+var exposure_level: int = 0
 var _pursuer_next_id: int = 1
 var pursuer_delay: int = 2
 var pursuer_speed: int = 1

@@ -108,6 +108,8 @@ func mover_jugador(destino: StringName) -> void:
 					HackerMechanicsClass.decay_noise(_game.hacker_state)
 				_game._check_hacker_consequences()
 			_game.mostrar_ruta()
+	if _game._ai_blocker != null:
+		_game._ai_blocker.update_telegraphed_edge()
 			_game.queue_redraw()
 			return
 		else:
@@ -128,6 +130,8 @@ func mover_jugador(destino: StringName) -> void:
 	# current_path — la ruta dibujada quedaba stale y guiaba al jugador (y al
 	# bot) hacia sumideros. mostrar_ruta() limpia la ruta si quedó inalcanzable.
 	_game.mostrar_ruta()
+	if _game._ai_blocker != null:
+		_game._ai_blocker.update_telegraphed_edge()
 
 	if _game.hacker_mode and not _game.game_over:
 		var resting_on_persist: bool = _game.hacker_state.get("active_persists", {}).has(str(_game.player_pos))

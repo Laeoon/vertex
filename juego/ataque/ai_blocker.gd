@@ -28,11 +28,44 @@ class_name AIBlocker extends RefCounted
 const DefensivePathfinder = preload("res://core/agents/defensive_pathfinder.gd")
 
 var _game: Node  # referencia a juego_ataque.gd
+var telegraphed_edge: String = ""
 
 
 func setup(game: Node) -> void:
 	"""Configura el blocker con la referencia al juego."""
 	_game = game
+	telegraphed_edge = ""
+
+
+func get_telegraphed_edge() -> String:
+	return telegraphed_edge
+
+
+func update_telegraphed_edge() -> String:
+	"""Calcula la próxima arista que la IA vigilará en el siguiente turno."""
+	telegraphed_edge = ""
+	if _game == null or _game.game_over or _game.defender_mode or not _game.ai_enabled:
+		return ""
+	if _game._ai_blocks_used >= _game.max_ai_blocks:
+		return ""
+	var target: StringName = _game._target_actual()
+	var result: Dictionary = DefensivePathfinder.find_path_with_cost(_game.graph, _game.player_pos, target, _game.runtime)
+	if not result["reachable"] or result["path"].size() < 2:
+		return ""
+	var path: Array[StringName] = result["path"]
+	if _game.ia_predictiva and _game.ai_block_per_turn >= 1:
+		var idx_p: int = _indice_arista_predictiva(path)
+		if idx_p >= 0 and idx_p + 1 < path.size():
+			telegraphed_edge = "%s→%s" % [path[idx_p], path[idx_p + 1]]
+			return telegraphed_edge
+	var idx: int = path.size() - 2
+	while idx >= 0:
+		var edge_key: String = "%s→%s" % [path[idx], path[idx + 1]]
+		if not _game._is_blocked(edge_key) and not would_isolate(edge_key):
+			telegraphed_edge = edge_key
+			return telegraphed_edge
+		idx -= 1
+	return ""
 
 
 # ─── API pública ────────────────────────────────────────────────────
@@ -68,6 +101,7 @@ func initial_block() -> void:
 				break
 			idx_bloqueo -= 1
 	_game.mensaje_estado = "IA bloqueo una ruta al inicio"
+	update_telegraphed_edge()
 
 
 func take_turn() -> void:
@@ -81,6 +115,7 @@ func take_turn() -> void:
 		return
 
 	if _game._ai_blocks_used >= _game.max_ai_blocks:
+		telegraphed_edge = ""
 		_game.mensaje_estado = "IA sin recursos para bloquear"
 		return
 	_game._ai_blocks_used += 1
@@ -200,6 +235,7 @@ func _cerrar_turno(target: StringName) -> void:
 
 	GameLogger.debug("AIBlocker", "Nueva ruta: %s (coste %.1f)" % [str(result2["path"]), result2["cost"]])
 	_game.mensaje_estado += " — Tu turno"
+	update_telegraphed_edge()
 	_game.queue_redraw()
 
 

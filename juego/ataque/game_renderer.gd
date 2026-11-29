@@ -239,7 +239,8 @@ func draw_frame(d: Dictionary) -> void:
 
 	var hidden_nodes: Array = d.get("hidden_nodes", [])
 	var should_draw_enemy_path: bool = d.get("brain_path_revealed", true) if d.defender_mode else false
-	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode)
+	var telegraphed_edge: String = "" if d.defender_mode else str(d.get("telegraphed_edge", ""))
+	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge)
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
 		var enemy_start_node: StringName = d.graph.nodes[0].id if d.graph != null and d.graph.nodes.size() > 0 else &""
@@ -288,18 +289,13 @@ func draw_frame(d: Dictionary) -> void:
 			threat_hops = e_path.size() - 1
 		draw_defender_hud(d.vp_size, d.turn, d.brain_blocks_placed, d.brain_blocks_per_turn, d.brain_enemy_pos, d.brain_enemy_target, d.max_turns, d.brain_min_cut, d.blocked_edges, d.brain_firewalls, d.brain_firewall_mode, d.get("brain_forensics_trace", 0.0), d.get("brain_quarantined_nodes", {}), d.get("brain_fog_of_war", false), d.get("brain_telemetry_intercepted", false), q_mode_active, d.get("node_cache", {}), {"threat_hops": threat_hops})
 	else:
-		var det_num: float = 0.0
-		var det_str := "0%"
-		var nc: Dictionary = d.get("node_cache", {})
-		if nc.has(d.player_pos):
-			var node_res = nc[d.player_pos]
-			var meta: Dictionary = node_res.metadata if (node_res != null and "metadata" in node_res and node_res.metadata is Dictionary) else (node_res if node_res is Dictionary else {})
-			det_num = float(meta.get("detection_chance", 0.0))
-			det_str = "%.0f%%" % (det_num * 100.0)
+		var exp_lvl: int = int(d.get("exposure_level", 0))
+		var det_num: float = clampf(float(exp_lvl) / 100.0, 0.0, 1.0)
+		var det_str := "%d%%" % exp_lvl
 		var alerted: Array = d.get("alerted_nodes", [])
-		if str(d.player_pos) in alerted:
-			det_num = 1.0
-			det_str = "100%"
+		if str(d.player_pos) in alerted or d.pursuers.size() > 0:
+			det_num = maxf(det_num, 1.0)
+			det_str = "ALERTA" if d.pursuers.size() > 0 else "100%"
 
 		var hops := int(d.get("heist_hops_to_target", 0))
 		if hops <= 0:
@@ -700,7 +696,8 @@ func draw_edges(
 	player_pos: StringName = &"",
 	selected_neighbor: StringName = &"",
 	is_secret_sector: bool = false,
-	mode: String = ""
+	mode: String = "",
+	telegraphed_edge: String = ""
 ) -> void:
 	# Pre-pasada: set de claves para detectar pares bidireccionales (A→B + B→A)
 	# y curvarlos aparte — dibujados rectos se superponen exactamente y las
@@ -767,6 +764,10 @@ func draw_edges(
 		elif is_hovered:
 			edge_color = Color(1.0, 0.6, 0.0, 0.95)
 			line_width = 4.0
+		elif telegraphed_edge != "" and edge_key == telegraphed_edge and not game_over:
+			var warn_pulse: float = 0.55 + sin(Time.get_ticks_msec() * 0.008) * 0.35
+			edge_color = Color(1.0, 0.72, 0.12, warn_pulse)
+			line_width = 3.2
 		elif is_secret_sector:
 			# Sector 0 Triad Daemon branch coloring
 			var f_str := String(e.from_id)

@@ -25,6 +25,7 @@ var defender_blocks_per_turn: int = 2
 var defender_block_duration: int = 4
 var defender_max_blocks: int = 999
 var node_firewalls: Dictionary = {}  # node_id -> true
+var max_firewalls: int = 1
 var firewall_mode: bool = false
 var min_cut_analysis: Dictionary = {}
 
@@ -60,6 +61,7 @@ func setup(game: Node, params: Dictionary) -> void:
 	defender_blocks_per_turn = params.get("blocks_per_turn", 2)
 	defender_block_duration = params.get("block_duration", 4)
 	firewall_cost = params.get("firewall_cost", 2)
+	max_firewalls = int(params.get("max_firewalls", 1))
 	fog_of_war = params.get("fog_of_war", false)
 
 
@@ -296,24 +298,21 @@ func move_enemy() -> void:
 	var next_step: StringName = &""
 
 	if not candidate_moves.is_empty():
-		# Ordenar candidatos por menor coste
-		candidate_moves.sort_custom(func(a, b): return a["cost"] < b["cost"])
-		var best_cost: float = candidate_moves[0]["cost"]
-
-		if fog_of_war:
-			# Si hay niebla de guerra (nivel 2+): el atacante varía aleatoriamente entre
-			# los caminos viables dentro de un margen competitivo (dentro de un 25% del óptimo)
-			var viable_ties: Array[Dictionary] = []
-			for c in candidate_moves:
-				if c["cost"] <= best_cost * 1.25 or is_equal_approx(c["cost"], best_cost):
-					viable_ties.append(c)
-			var chosen: Dictionary = viable_ties[randi() % viable_ties.size()]
-			next_step = chosen["to_id"]
-			enemy_path = chosen["path"]
-		else:
-			# Nivel 1: comportamiento determinista directo
-			next_step = candidate_moves[0]["to_id"]
-			enemy_path = candidate_moves[0]["path"]
+		# Ordenar candidatos de forma 100% determinista:
+		# 1) menor coste total, 2) menos saltos, 3) desempate léxico estable por ID
+		candidate_moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var cost_a: float = float(a["cost"])
+			var cost_b: float = float(b["cost"])
+			if not is_equal_approx(cost_a, cost_b):
+				return cost_a < cost_b
+			var hops_a: int = (a["path"] as Array).size()
+			var hops_b: int = (b["path"] as Array).size()
+			if hops_a != hops_b:
+				return hops_a < hops_b
+			return String(a["to_id"]) < String(b["to_id"])
+		)
+		next_step = candidate_moves[0]["to_id"]
+		enemy_path = candidate_moves[0]["path"]
 	else:
 		# 2. Movimiento Lateral (MITRE T1021): no hay ruta completa al objetivo; buscar vecino libre accesible
 		var best_neighbor: StringName = &""
@@ -468,6 +467,9 @@ func place_firewall(node_id: StringName) -> void:
 	if node_firewalls.has(node_id):
 		message.emit("⚠ Ese nodo ya tiene firewall")
 		return
+	if node_firewalls.size() >= max_firewalls:
+		message.emit("⚠ Límite de cortafuegos alcanzado (%d/%d)" % [node_firewalls.size(), max_firewalls])
+		return
 	if node_id == &"":
 		return
 
@@ -498,12 +500,6 @@ func place_firewall(node_id: StringName) -> void:
 
 	defender_blocks_placed += firewall_cost
 	defender_blocks_total_used += firewall_cost
-
-	var actual_target: StringName = enemy_target_node if enemy_target_node != &"" else _game.target_node
-	var iso: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, actual_target, _runtime)
-	if not iso["reachable"] or iso["path"].is_empty():
-		_win("¡Firewall estratégico! Aislaste al atacante de %s" % str(actual_target))
-		return
 
 	calc_enemy_path()
 
