@@ -123,6 +123,12 @@ func set_next_dive_origin(pos: Vector2) -> void:
 	_force_next_dive = true
 
 
+func fade_to_scene_plain(path: String, duration: float = 0.16) -> void:
+	_next_dive_origin = Vector2.ZERO
+	_force_next_dive = false
+	fade_to_scene(path, duration)
+
+
 func fade_to_scene(path: String, duration: float = 0.28) -> void:
 	if _force_next_dive or _next_dive_origin != Vector2.ZERO:
 		var pos := _next_dive_origin

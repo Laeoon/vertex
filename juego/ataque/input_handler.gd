@@ -382,7 +382,9 @@ func _input(event: InputEvent) -> void:
 	if defender_mode and event is InputEventMouseMotion:
 		if input_scheme != Scheme.KEYBOARD_ONLY:
 			var edge: String = _find_edge_at_pos(event.position)
-			defender_hover_edge.emit(edge)
+			var prev_edge: String = str(game.hovered_edge) if (game != null and "hovered_edge" in game) else ""
+			if edge != prev_edge:
+				defender_hover_edge.emit(edge)
 		return
 
 	# ─── Modo atacante: mouse motion ──────────────────────────
