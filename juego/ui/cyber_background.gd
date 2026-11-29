@@ -11,28 +11,85 @@ class_name CyberBackground extends RefCounted
 
 const Brand = preload("res://juego/ui/brand.gd")
 
-const PLEXUS_NODE_COUNT: int = 34
-const PLEXUS_MAX_DIST: float = 125.0
-const PARTICLE_COUNT: int = 24
-const GRID_SPACING: float = 60.0
+const PLEXUS_NODE_COUNT: int = 22
+const PLEXUS_MAX_DIST: float = 130.0
+const PLEXUS_MAX_DIST_SQ: float = PLEXUS_MAX_DIST * PLEXUS_MAX_DIST
+const PARTICLE_COUNT: int = 18
+const GRID_SPACING: float = 80.0
 const SCAN_SPEED: float = 40.0
+const RING_SEGMENTS: int = 20
+const MERIDIAN_SEGMENTS: int = 18
 
 var show_hologram: bool = true
 var show_plexus: bool = true
 var show_grid: bool = true
 var show_badge: bool = true
 
-# Simulation pools
+# Simulation pools & cached geometry tables
 var _particles: Array[Dictionary] = []
 var _pulses: Array[Dictionary] = []
 var _plexus_nodes: Array[Dictionary] = []
 var _time: float = 0.0
+var _cached_vp: Vector2 = Vector2.ZERO
+var _grid_lines: PackedVector2Array = PackedVector2Array()
+var _intersections: Array[Dictionary] = []
+var _ring_buf: PackedVector2Array = PackedVector2Array()
+var _meridian_buf: PackedVector2Array = PackedVector2Array()
+var _meridian_cos: PackedFloat32Array = PackedFloat32Array()
+var _meridian_sin: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
 	_init_particles()
 	_init_pulses()
 	_init_plexus()
+	_init_trig_tables()
+
+
+func _init_trig_tables() -> void:
+	_ring_buf.resize(RING_SEGMENTS + 1)
+	_meridian_buf.resize(MERIDIAN_SEGMENTS + 1)
+	_meridian_cos.resize(MERIDIAN_SEGMENTS + 1)
+	_meridian_sin.resize(MERIDIAN_SEGMENTS + 1)
+	for i in range(MERIDIAN_SEGMENTS + 1):
+		var phi: float = (float(i) / float(MERIDIAN_SEGMENTS)) * TAU
+		_meridian_cos[i] = cos(phi)
+		_meridian_sin[i] = sin(phi)
+
+
+func _ensure_vp_cache(vp: Vector2) -> void:
+	if vp == _cached_vp:
+		return
+	_cached_vp = vp
+	_grid_lines = PackedVector2Array()
+	var x: float = 0.0
+	while x < vp.x:
+		_grid_lines.append(Vector2(x, 0.0))
+		_grid_lines.append(Vector2(x, vp.y))
+		x += GRID_SPACING
+	var y: float = 0.0
+	while y < vp.y:
+		_grid_lines.append(Vector2(0.0, y))
+		_grid_lines.append(Vector2(vp.x, y))
+		y += GRID_SPACING
+
+	_intersections.clear()
+	var gx: float = GRID_SPACING
+	var col_idx: int = 1
+	while gx < vp.x:
+		var gy: float = GRID_SPACING
+		var row_idx: int = 1
+		while gy < vp.y:
+			var hash_val: float = sin(col_idx * 12.9898 + row_idx * 78.233) * 43758.5453
+			_intersections.append({
+				"x": gx,
+				"y": gy,
+				"phase": fmod(absf(hash_val), TAU),
+			})
+			gy += GRID_SPACING
+			row_idx += 1
+		gx += GRID_SPACING
+		col_idx += 1
 
 
 func _init_particles() -> void:
@@ -165,40 +222,25 @@ func draw(canvas: CanvasItem, vp: Vector2, delta: float = 0.0, theme_color: Colo
 
 
 func _draw_grid(canvas: CanvasItem, vp: Vector2, theme_color: Color = Brand.ACCENT) -> void:
+	_ensure_vp_cache(vp)
 	var grid_color: Color = Brand.with_alpha(theme_color.darkened(0.55), 0.14)
-	var x: float = 0.0
-	while x < vp.x:
-		canvas.draw_line(Vector2(x, 0), Vector2(x, vp.y), grid_color, 1.0)
-		x += GRID_SPACING
-	var y: float = 0.0
-	while y < vp.y:
-		canvas.draw_line(Vector2(0, y), Vector2(vp.x, y), grid_color, 1.0)
-		y += GRID_SPACING
+	if not _grid_lines.is_empty():
+		canvas.draw_multiline(_grid_lines, grid_color, 1.0)
 
 
 func _draw_intersections(canvas: CanvasItem, vp: Vector2, theme_color: Color = Brand.ACCENT) -> void:
+	_ensure_vp_cache(vp)
 	var cross_size: float = 2.0
-	var x: float = GRID_SPACING
-	var col_idx: int = 1
-
-	while x < vp.x:
-		var y: float = GRID_SPACING
-		var row_idx: int = 1
-		while y < vp.y:
-			var hash_val: float = sin(col_idx * 12.9898 + row_idx * 78.233) * 43758.5453
-			var phase: float = fmod(absf(hash_val), 6.28)
-			var pulse: float = sin(_time * 1.8 + phase)
-
-			if pulse > 0.7:
-				var intensity: float = (pulse - 0.7) / 0.3
-				var cross_color: Color = Brand.with_alpha(theme_color, intensity * 0.30)
-				canvas.draw_line(Vector2(x - cross_size, y), Vector2(x + cross_size, y), cross_color, 1.0)
-				canvas.draw_line(Vector2(x, y - cross_size), Vector2(x, y + cross_size), cross_color, 1.0)
-
-			y += GRID_SPACING
-			row_idx += 1
-		x += GRID_SPACING
-		col_idx += 1
+	var t_mul: float = _time * 1.8
+	for pt in _intersections:
+		var pulse: float = sin(t_mul + float(pt["phase"]))
+		if pulse > 0.7:
+			var intensity: float = (pulse - 0.7) / 0.3
+			var cross_color: Color = Brand.with_alpha(theme_color, intensity * 0.30)
+			var x: float = float(pt["x"])
+			var y: float = float(pt["y"])
+			canvas.draw_line(Vector2(x - cross_size, y), Vector2(x + cross_size, y), cross_color, 1.0)
+			canvas.draw_line(Vector2(x, y - cross_size), Vector2(x, y + cross_size), cross_color, 1.0)
 
 
 func _draw_data_pulses(canvas: CanvasItem, vp: Vector2, theme_color: Color = Brand.ACCENT) -> void:
@@ -282,7 +324,7 @@ func _draw_hologram(canvas: CanvasItem, center: Vector2, radius: float, theme_co
 		_draw_projected_ring(canvas, center + Vector2(0, y_off), r_level, rot_x, rot_y, base_alpha, theme_color)
 
 	# 3. Sphere 3D Wireframe Longitudes (meridians rotated around Y)
-	var meridian_count := 6
+	var meridian_count := 4
 	for m in range(meridian_count):
 		var m_angle := rot_y + (m * PI / meridian_count)
 		_draw_projected_meridian(canvas, center, radius, m_angle, rot_x, base_alpha, theme_color)
@@ -300,43 +342,37 @@ func _draw_hologram(canvas: CanvasItem, center: Vector2, radius: float, theme_co
 
 
 func _draw_projected_ring(canvas: CanvasItem, center: Vector2, r: float, tilt_x: float, rot_y: float, base_alpha: float, theme_color: Color = Brand.ACCENT) -> void:
-	var points := PackedVector2Array()
-	var segments := 32
-	var cos_tilt := cos(tilt_x)
 	var sin_tilt := sin(tilt_x)
-
-	for i in range(segments + 1):
-		var theta := (float(i) / float(segments)) * TAU + rot_y
+	var step := TAU / float(RING_SEGMENTS)
+	for i in range(RING_SEGMENTS + 1):
+		var theta := float(i) * step + rot_y
 		var x := cos(theta) * r
-		var z := sin(theta) * r
-		var y := z * sin_tilt
-		points.append(center + Vector2(x, y))
+		var y := sin(theta) * r * sin_tilt
+		_ring_buf[i] = Vector2(center.x + x, center.y + y)
 
 	var ring_col := Brand.with_alpha(theme_color, base_alpha * 0.38)
-	canvas.draw_polyline(points, ring_col, 1.2)
+	canvas.draw_polyline(_ring_buf, ring_col, 1.2)
 
 
 func _draw_projected_meridian(canvas: CanvasItem, center: Vector2, r: float, meridian_y_rot: float, tilt_x: float, base_alpha: float, theme_color: Color = Brand.ACCENT) -> void:
-	var points := PackedVector2Array()
-	var segments := 28
 	var cos_tilt := cos(tilt_x)
 	var sin_tilt := sin(tilt_x)
 	var cos_my := cos(meridian_y_rot)
 	var sin_my := sin(meridian_y_rot)
+	var rx_scale := r * cos_my
+	var rz_scale := r * sin_my * sin_tilt
+	var ry_scale := r * cos_tilt
 
-	for i in range(segments + 1):
-		var phi := (float(i) / float(segments)) * TAU
-		var x3 := r * cos(phi) * cos_my
-		var z3 := r * cos(phi) * sin_my
-		var y3 := r * sin(phi)
-
-		# Tilt around X axis
-		var y_proj := y3 * cos_tilt - z3 * sin_tilt
-		var x_proj := x3
-		points.append(center + Vector2(x_proj, y_proj))
+	for i in range(MERIDIAN_SEGMENTS + 1):
+		var c_phi: float = _meridian_cos[i]
+		var s_phi: float = _meridian_sin[i]
+		_meridian_buf[i] = Vector2(
+			center.x + c_phi * rx_scale,
+			center.y + s_phi * ry_scale - c_phi * rz_scale
+		)
 
 	var arc_col := Brand.with_alpha(theme_color, base_alpha * 0.22)
-	canvas.draw_polyline(points, arc_col, 1.0)
+	canvas.draw_polyline(_meridian_buf, arc_col, 1.0)
 
 
 ## Draws the top-right tactical hexagonal badge.

@@ -14,6 +14,26 @@ var big_font_size: int
 var small_font_size: int
 var tiny_font_size: int
 
+# Cachés de geometría/rutas para evitar recomputar O(E*N) y Dijkstra en cada frame
+var _cached_hops_key: String = ""
+var _cached_hops_val: int = 3
+var _edge_geom_cache_key: String = ""
+var _edge_geom_cache: Dictionary = {}
+var _text_width_cache: Dictionary = {}
+
+
+func _measure_text_w(text: String, fs: int, fallback: float = 50.0) -> float:
+	if font == null:
+		return fallback
+	var key: String = "%d|%s" % [fs, text]
+	if _text_width_cache.has(key):
+		return float(_text_width_cache[key])
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if _text_width_cache.size() > 512:
+		_text_width_cache.clear()
+	_text_width_cache[key] = w
+	return w
+
 
 func _init(
 	p_canvas: CanvasItem,
@@ -307,11 +327,16 @@ func draw_frame(d: Dictionary) -> void:
 			if opt_path.size() > 1:
 				hops = opt_path.size() - 1
 			elif d.get("graph", null) != null and d.player_pos != &"" and d.target != &"":
-				var path_res: Dictionary = DefensivePathfinderClass.find_path_with_cost(d.graph, d.player_pos, d.target, null)
-				if path_res.get("reachable", false) and path_res.get("path", []).size() > 1:
-					hops = path_res["path"].size() - 1
-				else:
-					hops = 3
+				var g_ref = d.graph
+				var h_key: String = "%d|%s|%s" % [g_ref.get_instance_id(), str(d.player_pos), str(d.target)]
+				if h_key != _cached_hops_key:
+					_cached_hops_key = h_key
+					var path_res: Dictionary = DefensivePathfinderClass.find_path_with_cost(g_ref, d.player_pos, d.target, null)
+					if path_res.get("reachable", false) and path_res.get("path", []).size() > 1:
+						_cached_hops_val = path_res["path"].size() - 1
+					else:
+						_cached_hops_val = 3
+				hops = _cached_hops_val
 			else:
 				hops = 3
 
@@ -449,14 +474,14 @@ func draw_background_grid(vp_size: Vector2, pan: Vector2 = Vector2.ZERO, zoom: f
 
 
 func _draw_numeric_chip(pos: Vector2, label: String, val_text: String, val_color: Color) -> float:
-	var lbl_sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4) if font else Vector2(50.0, 12.0)
-	var val_sz := font.get_string_size(val_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2) if font else Vector2(40.0, 14.0)
-	var chip_w := lbl_sz.x + val_sz.x + 20.0
+	var lbl_w: float = _measure_text_w(label, font_size - 4, 50.0)
+	var val_w: float = _measure_text_w(val_text, font_size - 2, 40.0)
+	var chip_w := lbl_w + val_w + 20.0
 	var chip_rect := Rect2(pos.x, pos.y, chip_w, 32.0)
 	draw_rect(chip_rect, Color(1.0, 1.0, 1.0, 0.03))
 	draw_rect(chip_rect, BrandClass.PANEL_BORDER, false, 1.0)
 	draw_string(Vector2(pos.x + 8.0, pos.y + 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, BrandClass.TEXT_DIM)
-	draw_string(Vector2(pos.x + 8.0 + lbl_sz.x + 6.0, pos.y + 20.0), val_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, val_color)
+	draw_string(Vector2(pos.x + 8.0 + lbl_w + 6.0, pos.y + 20.0), val_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, val_color)
 	return chip_w
 
 
@@ -696,7 +721,7 @@ func draw_defender_hud(
 
 
 func _draw_hud_pill(pos: Vector2, text: String, active: bool, color: Color, pulse: bool = false) -> void:
-	var t_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3).x if font else 70.0
+	var t_w := _measure_text_w(text, font_size - 3, 70.0)
 	var pill_h := 36.0  # Altura cómoda >= 36px para touch y mouse
 	var pill_w := t_w + 20.0
 	var pill_rect := Rect2(pos.x, pos.y, pill_w, pill_h)
@@ -733,13 +758,76 @@ func draw_edges(
 	mode: String = "",
 	telegraphed_edge: String = ""
 ) -> void:
-	# Pre-pasada: set de claves para detectar pares bidireccionales (A→B + B→A)
-	# y curvarlos aparte — dibujados rectos se superponen exactamente y las
-	# etiquetas de protocolo se apilan en el mismo punto medio.
-	var claves: Dictionary = {}
-	for e2 in graph.edges:
-		if e2 != null:
-			claves["%s→%s" % [e2.from_id, e2.to_id]] = true
+	# Caché de geometría estática de aristas (evita O(E*N) Geometry2D + Bézier 15 pts cada frame)
+	var geom_key: String = "%d|%d|%d|%.1f" % [
+		graph.get_instance_id(), graph.edges.size(), node_positions.size(), node_radius
+	]
+	if geom_key != _edge_geom_cache_key:
+		_edge_geom_cache_key = geom_key
+		_edge_geom_cache.clear()
+		var claves: Dictionary = {}
+		for e2 in graph.edges:
+			if e2 != null:
+				claves["%s→%s" % [e2.from_id, e2.to_id]] = true
+		for e_init in graph.edges:
+			if e_init == null:
+				continue
+			var fp: Vector2 = node_positions.get(e_init.from_id, Vector2.ZERO) as Vector2
+			var tp: Vector2 = node_positions.get(e_init.to_id, Vector2.ZERO) as Vector2
+			if fp == Vector2.ZERO or tp == Vector2.ZERO:
+				continue
+			var ek_init: String = "%s→%s" % [e_init.from_id, e_init.to_id]
+			var d_vec: Vector2 = (tp - fp).normalized()
+			var tip_v: Vector2 = tp - d_vec * node_radius
+			var ini_v: Vector2 = fp + d_vec * node_radius
+			var cen_v: Vector2 = (fp + tp) * 0.5
+			var prp_v: Vector2 = d_vec.rotated(PI / 2.0)
+			var bnd: float = 0.0
+			if claves.has("%s→%s" % [e_init.to_id, e_init.from_id]):
+				bnd = 15.0 * (1.0 if String(e_init.from_id) < String(e_init.to_id) else -1.0)
+			else:
+				for other_nid in node_positions.keys():
+					if other_nid != e_init.from_id and other_nid != e_init.to_id:
+						var inter_pos: Vector2 = node_positions[other_nid] as Vector2
+						var closest: Vector2 = Geometry2D.get_closest_point_to_segment(inter_pos, fp, tp)
+						if closest.distance_to(inter_pos) < 38.0 and fp.distance_to(tp) > 80.0:
+							var offset_vec := inter_pos - closest
+							var cross_prod := d_vec.x * offset_vec.y - d_vec.y * offset_vec.x
+							bnd = -45.0 if cross_prod >= 0.0 else 45.0
+							break
+			var pts: PackedVector2Array = PackedVector2Array()
+			var ctrl_v: Vector2 = cen_v + prp_v * bnd * 2.0
+			if absf(bnd) < 0.5:
+				pts.append(ini_v)
+				pts.append(tip_v)
+			else:
+				for s in range(15):
+					var t_s := s / 14.0
+					pts.append(ini_v.lerp(ctrl_v, t_s).lerp(ctrl_v.lerp(tip_v, t_s), t_s))
+			var tang: Vector2 = (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized() if pts.size() >= 2 else d_vec
+			var perp_t: Vector2 = tang.rotated(PI / 2.0)
+			var base_f: Vector2 = tip_v - tang * 13.0
+			var arrow_pts := PackedVector2Array([tip_v, base_f + perp_t * 6.0, base_f - perp_t * 6.0])
+			var apex_v: Vector2 = ini_v.lerp(ctrl_v, 0.5).lerp(ctrl_v.lerp(tip_v, 0.5), 0.5) if absf(bnd) >= 0.5 else cen_v
+			var too_close_v: bool = false
+			for np in node_positions.values():
+				if (np as Vector2).distance_to(apex_v) < 48.0:
+					too_close_v = true
+					break
+			_edge_geom_cache[ek_init] = {
+				"puntos": pts,
+				"bend": bnd,
+				"inicio": ini_v,
+				"tip": tip_v,
+				"centro": cen_v,
+				"ctrl": ctrl_v,
+				"arrow": arrow_pts,
+				"apex": apex_v,
+				"too_close": too_close_v,
+				"hash_off": float(hash(ek_init) % 100) * 0.01,
+			}
+
+	var time_sec_frame: float = Time.get_ticks_msec() * 0.001
 
 	for e in graph.edges:
 		if e == null:
@@ -747,12 +835,10 @@ func draw_edges(
 		if hidden_nodes.has(e.from_id) or hidden_nodes.has(e.to_id) or hidden_nodes.has(String(e.from_id)) or hidden_nodes.has(String(e.to_id)):
 			continue
 
-		var from_pos: Vector2 = node_positions.get(e.from_id, Vector2.ZERO) as Vector2
-		var to_pos: Vector2 = node_positions.get(e.to_id, Vector2.ZERO) as Vector2
-		if from_pos == Vector2.ZERO or to_pos == Vector2.ZERO:
-			continue
-
 		var edge_key: String = "%s→%s" % [e.from_id, e.to_id]
+		if not _edge_geom_cache.has(edge_key):
+			continue
+		var geom: Dictionary = _edge_geom_cache[edge_key]
 		# P5/tarea 3: datos en lugar de callables — is_blocked_func se reemplaza
 		# por el snapshot blocked_keys ({edge_key: true}, mismo criterio que
 		# GameState.is_blocked) e is_in_path_func se deriva de current_path.
@@ -772,10 +858,8 @@ func draw_edges(
 					in_enemy_path = true
 					break
 
-		var dir: Vector2 = (to_pos - from_pos).normalized()
 		var edge_color: Color
 		var line_width: float
-
 		var is_hovered: bool = hovered_edge != "" and hovered_edge == edge_key
 
 		if is_blocked:
@@ -834,37 +918,12 @@ func draw_edges(
 					edge_color = Color(0.35, 0.5, 0.7, 0.9)
 					line_width = 1.8
 
-		var tip: Vector2 = to_pos - dir * node_radius
-		var inicio: Vector2 = from_pos + dir * node_radius
-		var centro: Vector2 = (from_pos + to_pos) / 2.0
-		var perp: Vector2 = dir.rotated(PI / 2.0)
-
-		# Par bidireccional → arco cuadrático; el lado es determinístico por
-		# comparación de ids (cada dirección dobla para lados opuestos).
-		var bend: float = 0.0
-		if claves.has("%s→%s" % [e.to_id, e.from_id]):
-			bend = 15.0 * (1.0 if String(e.from_id) < String(e.to_id) else -1.0)
-		elif absf(bend) < 0.5:
-			# Si la arista cruza cerca de un nodo intermedio, curvarla para que nunca lo atraviese
-			for other_nid in node_positions.keys():
-				if other_nid != e.from_id and other_nid != e.to_id:
-					var inter_pos: Vector2 = node_positions[other_nid] as Vector2
-					var closest: Vector2 = Geometry2D.get_closest_point_to_segment(inter_pos, from_pos, to_pos)
-					if closest.distance_to(inter_pos) < 38.0 and from_pos.distance_to(to_pos) > 80.0:
-						var offset_vec := inter_pos - closest
-						var cross_prod := dir.x * offset_vec.y - dir.y * offset_vec.x
-						bend = -45.0 if cross_prod >= 0.0 else 45.0
-						break
-
-		var puntos: PackedVector2Array = PackedVector2Array()
-		if absf(bend) < 0.5:
-			puntos.append(inicio)
-			puntos.append(tip)
-		else:
-			var ctrl: Vector2 = centro + perp * bend * 2.0
-			for s in range(15):
-				var t := s / 14.0
-				puntos.append(inicio.lerp(ctrl, t).lerp(ctrl.lerp(tip, t), t))
+		var puntos: PackedVector2Array = geom["puntos"]
+		var bend: float = float(geom["bend"])
+		var inicio: Vector2 = geom["inicio"]
+		var tip: Vector2 = geom["tip"]
+		var centro: Vector2 = geom["centro"]
+		var ctrl: Vector2 = geom["ctrl"]
 
 		# Sutil halo o glow temático
 		draw_polyline(puntos, Color(edge_color.r, edge_color.g, edge_color.b, 0.16), line_width + 2.5)
@@ -872,12 +931,10 @@ func draw_edges(
 
 		# VFX: Pulso de fotones de datos viajando a lo largo de aristas activas no bloqueadas
 		if not is_blocked and not game_over and puntos.size() >= 2:
-			var time_sec: float = Time.get_ticks_msec() * 0.001
 			var speed_mod: float = 0.85
-			var photon_t: float = fmod((time_sec * speed_mod) + (float(hash(edge_key) % 100) * 0.01), 1.0)
+			var photon_t: float = fmod((time_sec_frame * speed_mod) + float(geom["hash_off"]), 1.0)
 			var photon_pos: Vector2 = puntos[0].lerp(puntos[puntos.size() - 1], photon_t)
 			if absf(bend) >= 0.5:
-				var ctrl: Vector2 = centro + perp * bend * 2.0
 				photon_pos = inicio.lerp(ctrl, photon_t).lerp(ctrl.lerp(tip, photon_t), photon_t)
 			var photon_col := Color("ffffff") if (in_path or in_enemy_path) else edge_color.lightened(0.4)
 			draw_circle(photon_pos, 2.2, photon_col)
@@ -885,9 +942,8 @@ func draw_edges(
 
 		if is_blocked:
 			# Chispas de desconexión perimetral alrededor del bloqueo
-			var time_sec: float = Time.get_ticks_msec() * 0.001
 			for sp_i in range(3):
-				var sp_angle := time_sec * 3.0 + float(sp_i) * (TAU / 3.0)
+				var sp_angle := time_sec_frame * 3.0 + float(sp_i) * (TAU / 3.0)
 				var spark_pos := centro + Vector2(cos(sp_angle), sin(sp_angle)) * 17.0
 				draw_circle(spark_pos, 1.5, Color(1.0, 0.4, 0.2, 0.8))
 
@@ -910,22 +966,8 @@ func draw_edges(
 					var dur_label: String = "%dt" % remaining
 					draw_string(centro + Vector2(18, 5), dur_label, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, dur_color)
 		else:
-			# Punta de flecha sólida (triángulo) — la dirección se lee de un vistazo.
-			var tangente: Vector2 = (
-				(puntos[puntos.size() - 1] - puntos[puntos.size() - 2]).normalized()
-				if puntos.size() >= 2
-				else dir
-			)
-			var perp_t: Vector2 = tangente.rotated(PI / 2.0)
-			var base_f: Vector2 = tip - tangente * 13.0
-			draw_polygon(
-				PackedVector2Array([
-					tip,
-					base_f + perp_t * 6.0,
-					base_f - perp_t * 6.0,
-				]),
-				edge_color
-			)
+			# Punta de flecha sólida (triángulo) — precalculada en caché
+			draw_polygon(geom["arrow"], edge_color)
 
 			var show_badge: bool = false
 			if (player_pos != &"" and player_pos != "") and (e.from_id == player_pos or e.to_id == player_pos or String(e.from_id) == String(player_pos) or String(e.to_id) == String(player_pos)):
@@ -939,27 +981,15 @@ func draw_edges(
 			elif String(e.protocol) != "" and String(e.protocol) != "TCP":
 				show_badge = true
 
-			if show_badge:
-				var apex: Vector2 = (
-					inicio.lerp(centro + perp * bend * 2.0, 0.5).lerp(
-						(centro + perp * bend * 2.0).lerp(tip, 0.5), 0.5)
-					if absf(bend) >= 0.5
-					else centro
-				)
-				# Anti-colisión: omitir etiqueta de protocolo si el punto medio está a menos de 48px de cualquier nodo
-				var too_close := false
-				for np in node_positions.values():
-					if (np as Vector2).distance_to(apex) < 48.0:
-						too_close = true
-						break
-				if not too_close:
-					var label_bg: Color = BrandClass.PANEL_SOLID
-					var label_text: String = str(e.protocol)
-					var text_w: float = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size).x
-					var label_pos: Vector2 = apex + Vector2(-text_w / 2.0, -12.0)
-					draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), label_bg)
-					draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), Color(edge_color.r, edge_color.g, edge_color.b, 0.5), false, 1.0)
-					draw_string(label_pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, Color(0.85, 0.88, 0.95, 0.95))
+			if show_badge and not bool(geom["too_close"]):
+				var apex: Vector2 = geom["apex"]
+				var label_bg: Color = BrandClass.PANEL_SOLID
+				var label_text: String = str(e.protocol)
+				var text_w: float = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size).x
+				var label_pos: Vector2 = apex + Vector2(-text_w / 2.0, -12.0)
+				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), label_bg)
+				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), Color(edge_color.r, edge_color.g, edge_color.b, 0.5), false, 1.0)
+				draw_string(label_pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, Color(0.85, 0.88, 0.95, 0.95))
 
 
 ## Polígono regular centrado en `centro` (identidad visual de nodos, E2).

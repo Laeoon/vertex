@@ -174,6 +174,8 @@ var _codec_overlay: Control = null
 # Un solo show por transición a game_over (ganar/perder/defensor won/lost
 # confluyen en el flag); el hide vive en reset_state().
 var _overlay_shown_for_game_over: bool = false
+var _ambient_redraw_accum: float = 0.0
+const AMBIENT_REDRAW_INTERVAL: float = 1.0 / 30.0
 
 
 func _process(delta: float) -> void:
@@ -183,8 +185,15 @@ func _process(delta: float) -> void:
 		_show_game_over_overlay()
 
 	_process_camera_shake(delta)
-	# Redibujado continuo para animación viva de fotones, shaders, relámpagos y partículas a 60 FPS
-	queue_redraw()
+	var needs_60fps: bool = is_moving or _trauma > 0.0 or (_enemy_tween != null and _enemy_tween.is_valid())
+	if needs_60fps:
+		_ambient_redraw_accum = 0.0
+		queue_redraw()
+	else:
+		_ambient_redraw_accum += delta
+		if _ambient_redraw_accum >= AMBIENT_REDRAW_INTERVAL:
+			_ambient_redraw_accum = 0.0
+			queue_redraw()
 
 
 func _ready() -> void:

@@ -87,8 +87,8 @@ func _ready() -> void:
 	_ensure_audio_buses()
 	_load_saved_volumes()
 	_connect_settings_events()
-	_generate_sounds()
 	_load_disk_sounds()
+	_generate_sounds()
 	_setup_music_player()
 	_setup_sfx_pool()
 	_initialized = true
@@ -154,20 +154,19 @@ func _ensure_audio_buses() -> void:
 
 
 func _ensure_spectrum_analyzer() -> void:
-	for bus_name in ["Music", "Master"]:
-		var b_idx := AudioServer.get_bus_index(bus_name)
-		if b_idx == -1:
-			continue
-		var has_spectrum := false
-		for i in range(AudioServer.get_bus_effect_count(b_idx)):
-			if AudioServer.get_bus_effect(b_idx, i) is AudioEffectSpectrumAnalyzer:
-				has_spectrum = true
-				break
-		if not has_spectrum:
-			var spectrum := AudioEffectSpectrumAnalyzer.new()
-			spectrum.buffer_length = 0.15
-			spectrum.fft_size = AudioEffectSpectrumAnalyzer.FFT_SIZE_1024
-			AudioServer.add_bus_effect(b_idx, spectrum)
+	# Un solo analizador FFT-512 en el bus Music (evita doble FFT-1024 continuo en Music+Master)
+	var b_idx := AudioServer.get_bus_index("Music")
+	if b_idx == -1:
+		b_idx = AudioServer.get_bus_index("Master")
+	if b_idx == -1:
+		return
+	for i in range(AudioServer.get_bus_effect_count(b_idx)):
+		if AudioServer.get_bus_effect(b_idx, i) is AudioEffectSpectrumAnalyzer:
+			return
+	var spectrum := AudioEffectSpectrumAnalyzer.new()
+	spectrum.buffer_length = 0.12
+	spectrum.fft_size = AudioEffectSpectrumAnalyzer.FFT_SIZE_512
+	AudioServer.add_bus_effect(b_idx, spectrum)
 
 
 ## Retorna la instancia activa del analizador de espectro (Music o Master), o null si no está disponible.
@@ -251,24 +250,56 @@ func _load_disk_sounds() -> void:
 		_disk_sounds["dive_in"] = _disk_sounds["bypass"]
 
 
+const PROCEDURAL_SOUND_KEYS: Array[String] = [
+	"move", "block", "win", "lose", "click", "alert", "scan",
+	"exploit", "firewall", "reset", "error", "dive_in", "dive_out", "confirm"
+]
+
+
 func _generate_sounds() -> void:
-	var sr: float = 22050.0
+	# Síntesis liviana a 8000 Hz para fallbacks procedurales (~5x más rápida al arranque)
+	var sr: float = 8000.0
 	var moves := _make_tone(440.0, 0.08, sr)
 	if moves != null:
 		_sounds["move"] = moves
-	_sounds["block"] = _make_tone(220.0, 0.15, sr)
-	_sounds["win"] = _make_chord([523.25, 659.25, 783.99], 0.6, sr)
-	_sounds["lose"] = _make_tone(155.56, 0.8, sr)
+	_sounds["block"] = _make_tone(220.0, 0.14, sr)
+	_sounds["win"] = _make_chord([523.25, 659.25, 783.99], 0.25, sr)
+	_sounds["lose"] = _make_tone(155.56, 0.25, sr)
 	_sounds["click"] = _make_tone(880.0, 0.04, sr)
-	_sounds["alert"] = _make_tone(622.25, 0.2, sr)
-	_sounds["scan"] = _make_sweep(0.3, sr)
-	_sounds["exploit"] = _make_tone(698.46, 0.25, sr)
-	_sounds["firewall"] = _make_tone(130.81, 0.4, sr)
-	_sounds["reset"] = _make_tone(350.0, 0.12, sr)
-	_sounds["error"] = _make_tone(146.83, 0.22, sr)
-	_sounds["dive_in"] = _make_sweep(0.38, sr)
-	_sounds["dive_out"] = _make_sweep_down(0.35, sr)
-	_sounds["confirm"] = _make_chord([523.25, 659.25], 0.12, sr)
+	_sounds["alert"] = _make_tone(622.25, 0.16, sr)
+	_sounds["scan"] = _make_sweep(0.20, sr)
+	_sounds["exploit"] = _make_tone(698.46, 0.18, sr)
+	_sounds["firewall"] = _make_tone(130.81, 0.22, sr)
+	_sounds["reset"] = _make_tone(350.0, 0.10, sr)
+	_sounds["error"] = _make_tone(146.83, 0.16, sr)
+	_sounds["dive_in"] = _make_sweep(0.22, sr)
+	_sounds["dive_out"] = _make_sweep_down(0.22, sr)
+	_sounds["confirm"] = _make_chord([523.25, 659.25], 0.10, sr)
+
+
+func _get_or_generate_procedural_sound(key: String) -> AudioStream:
+	if _sounds.has(key):
+		return _sounds[key]
+	var sr: float = 11025.0
+	var wav: AudioStreamWAV = null
+	match key:
+		"move": wav = _make_tone(440.0, 0.08, sr)
+		"block": wav = _make_tone(220.0, 0.15, sr)
+		"win": wav = _make_chord([523.25, 659.25, 783.99], 0.6, sr)
+		"lose": wav = _make_tone(155.56, 0.8, sr)
+		"click": wav = _make_tone(880.0, 0.04, sr)
+		"alert": wav = _make_tone(622.25, 0.2, sr)
+		"scan": wav = _make_sweep(0.3, sr)
+		"exploit": wav = _make_tone(698.46, 0.25, sr)
+		"firewall": wav = _make_tone(130.81, 0.4, sr)
+		"reset": wav = _make_tone(350.0, 0.12, sr)
+		"error": wav = _make_tone(146.83, 0.22, sr)
+		"dive_in": wav = _make_sweep(0.38, sr)
+		"dive_out": wav = _make_sweep_down(0.35, sr)
+		"confirm": wav = _make_chord([523.25, 659.25], 0.12, sr)
+	if wav != null:
+		_sounds[key] = wav
+	return wav
 
 
 func _make_tone(freq: float, dur: float, sr: float) -> AudioStreamWAV:
@@ -353,7 +384,7 @@ func _resolve_sfx_name(name: String) -> String:
 
 func has_sound(name: String) -> bool:
 	var resolved: String = _resolve_sfx_name(name)
-	return _disk_sounds.has(resolved) or _sounds.has(resolved)
+	return _disk_sounds.has(resolved) or _sounds.has(resolved) or (resolved in PROCEDURAL_SOUND_KEYS)
 
 
 func play_sfx(name: String, pitch_scale: float = 1.0) -> void:
@@ -363,9 +394,9 @@ func play_sfx(name: String, pitch_scale: float = 1.0) -> void:
 	var stream: AudioStream = null
 	if _disk_sounds.has(resolved):
 		stream = _disk_sounds[resolved]
-	elif _sounds.has(resolved):
-		stream = _sounds[resolved]
 	else:
+		stream = _get_or_generate_procedural_sound(resolved)
+	if stream == null:
 		return
 
 	var priority: int = SFX_PRIORITY.get(name, SFX_PRIORITY.get(resolved, 20))

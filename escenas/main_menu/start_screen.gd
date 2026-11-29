@@ -18,6 +18,8 @@ var font_size: int = 14
 var big_font_size: int = 28
 var title_font_size: int = 56
 var _pulse: float = 0.0
+var _redraw_accum: float = 0.0
+const BG_REDRAW_INTERVAL: float = 1.0 / 30.0
 
 var _cyber_bg := CyberBackgroundClass.new()
 var _state: State = State.PRESS_START
@@ -72,7 +74,10 @@ func _process(delta: float) -> void:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0:
 			_toast_message = ""
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= BG_REDRAW_INTERVAL:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _input(event: InputEvent) -> void:

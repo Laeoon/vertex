@@ -39,6 +39,7 @@ var _hovered_card_idx: int = -1
 var _hovered_tab_idx: int = -1
 var _hovered_launch: bool = false
 var _pulse: float = 0.0
+var _bg_redraw_accum: float = 0.0
 var _cyber_bg := CyberBackgroundClass.new()
 var _world_renderer := WorldSelectRendererClass.new()
 var _operator_advisor := OperatorAdvisorClass.new()
@@ -437,7 +438,10 @@ func _process(delta: float) -> void:
 				_transition_stage = 0
 				_transitioning = false
 
-	queue_redraw()
+	_bg_redraw_accum += delta
+	if _transitioning or _bg_redraw_accum >= 0.033:
+		_bg_redraw_accum = 0.0
+		queue_redraw()
 
 
 func set_world_tab(tab_idx: int) -> void:

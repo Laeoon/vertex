@@ -36,9 +36,10 @@ const TITLE_SHAKE_DURATION := 0.6
 const GLYPHS := "01<>/\\[]{}#@*=+-|%$&ß§∆ƒ¬↑↓→←°"
 ## Semilla fija → fondo determinístico entre runs (no parpadea distinto).
 const RAIN_SEED := 0x5EED
-const RAIN_COLUMNS := 64
-const RAIN_CELL := 18.0
-const SCANLINE_STEP := 3
+const RAIN_COLUMNS := 36
+const RAIN_CELL := 22.0
+const SCANLINE_STEP := 6
+const REDRAW_INTERVAL := 1.0 / 30.0
 
 var retry_button: Button
 var next_button: Button
@@ -67,6 +68,7 @@ var _rain_y: PackedFloat32Array = []
 ## Tiempo de entrada para el fade y el temblor del título.
 var _shown_time_ms: int = 0
 var _tween: Tween
+var _redraw_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -148,13 +150,13 @@ func hide_overlay() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	# Avance determinístico de la lluvia de glifos (solo victoria).
-	# FIX auditoría: usar el delta DEL FRAME — acumular con el tiempo desde
-	# show() aceleraba la lluvia cuadráticamente hasta tapar la pantalla.
 	if _is_win:
 		for i in RAIN_COLUMNS:
 			_rain_y[i] += _rain_speed[i] * 60.0 * delta
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= REDRAW_INTERVAL:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:

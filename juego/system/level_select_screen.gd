@@ -72,6 +72,7 @@ var _selected_node: String:
 
 
 var _level_meta_cache: Dictionary = {}  # json_path -> {par_turnos, par_coste}
+var _bg_redraw_accum: float = 0.0
 
 
 func _get_cached_level_meta(json_path: String) -> Dictionary:
@@ -513,7 +514,11 @@ func _process(delta: float) -> void:
 	if _entrance_anim < 1.0:
 		_entrance_anim = minf(1.0, _entrance_anim + delta * 2.4)
 
-	queue_redraw()
+	var anim_active: bool = _entrance_anim < 1.0 or absf(_carousel_offset - float(selected_idx)) > 0.01
+	_bg_redraw_accum += delta
+	if anim_active or _bg_redraw_accum >= 0.033:
+		_bg_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:
