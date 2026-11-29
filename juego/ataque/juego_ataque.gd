@@ -175,7 +175,7 @@ var _codec_overlay: Control = null
 # confluyen en el flag); el hide vive en reset_state().
 var _overlay_shown_for_game_over: bool = false
 var _ambient_redraw_accum: float = 0.0
-const AMBIENT_REDRAW_INTERVAL: float = 1.0 / 30.0
+const AMBIENT_REDRAW_INTERVAL: float = 0.25  # 4 FPS en espera de turno (60 FPS al mover/shake)
 
 
 func _process(delta: float) -> void:
@@ -185,7 +185,8 @@ func _process(delta: float) -> void:
 		_show_game_over_overlay()
 
 	_process_camera_shake(delta)
-	var needs_60fps: bool = is_moving or _trauma > 0.0 or (_enemy_tween != null and _enemy_tween.is_valid())
+	var flash_active: bool = _unblock_flash_time > 0.0 and ((Time.get_ticks_msec() / 1000.0) - _unblock_flash_time) < 0.35
+	var needs_60fps: bool = is_moving or _trauma > 0.0 or flash_active or (_enemy_tween != null and _enemy_tween.is_valid())
 	if needs_60fps:
 		_ambient_redraw_accum = 0.0
 		queue_redraw()

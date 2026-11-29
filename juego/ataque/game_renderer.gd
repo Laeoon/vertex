@@ -1346,7 +1346,8 @@ func draw_nodes(
 			# Núcleo del avatar
 			draw_circle(ppos, 8.0 if is_moving else 7.0, Color(0.0, 1.0, 1.0, 0.95))
 			draw_circle(ppos, 4.0 if is_moving else 3.5, Color.WHITE)
-			draw_string(Vector2(ppos.x - 8, ppos.y + node_radius + 16), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, Color(0.0, 0.9, 1.0))
+			if is_moving:
+				draw_string(Vector2(ppos.x - 8, ppos.y + node_radius + 16), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, Color(0.0, 0.9, 1.0))
 	else:
 		# En modo defensor, dibujamos el token táctico del atacante hostil en su posición actual o interpolada
 		var epos: Vector2 = player_visual_pos if player_visual_pos != Vector2.ZERO else (node_positions.get(brain_enemy_pos, Vector2.ZERO) as Vector2)
@@ -1553,8 +1554,8 @@ func draw_node_info_panel(
 	py += line_h
 
 	# Centralidad deg(v)
-	draw_string(Vector2(px, py), "Centralidad deg(v):", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
-	draw_string(Vector2(px + 140, py), "%d" % deg, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.ACCENT)
+	draw_string(Vector2(px, py), "Grado deg(v):", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
+	draw_string(Vector2(px + 120, py), "%d" % deg, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.ACCENT)
 	py += line_h
 
 	# Latencia BGP simulada
