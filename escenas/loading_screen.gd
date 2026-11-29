@@ -9,7 +9,7 @@ const BrandClass = preload("res://juego/ui/brand.gd")
 const LevelRegistryClass = preload("res://juego/system/level_registry.gd")
 
 const TARGET_GAME_SCENE := "res://juego/ataque/escena_juego.tscn"
-const MIN_DISPLAY_SECONDS := 3.2
+const MIN_DISPLAY_SECONDS := 4.2
 const EARLY_SKIP_SECONDS := 1.2
 
 const TIPS_GENERAL: Array[Dictionary] = [

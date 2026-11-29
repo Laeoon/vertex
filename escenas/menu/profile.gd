@@ -202,6 +202,41 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 
 
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var ke := event as InputEventKey
+	if not ke.pressed or ke.echo:
+		return
+	if _academy_app != null and _academy_app.is_open():
+		return
+	if _active_tab_idx == 4 and _arcade_tab != null and _arcade_tab.is_playing_game():
+		return
+	var vp := get_viewport()
+	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
+	if focus_owner is LineEdit:
+		return
+
+	if ke.keycode == KEY_TAB:
+		_rotate_drum(-1 if ke.shift_pressed else 1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+
+	var num_idx: int = -1
+	match ke.keycode:
+		KEY_1, KEY_KP_1: num_idx = 0
+		KEY_2, KEY_KP_2: num_idx = 1
+		KEY_3, KEY_KP_3: num_idx = 2
+		KEY_4, KEY_KP_4: num_idx = 3
+		KEY_5, KEY_KP_5: num_idx = 4
+		KEY_6, KEY_KP_6: num_idx = 5
+	if num_idx >= 0 and num_idx < _tab_containers.size():
+		_set_active_tab(num_idx)
+		if vp != null:
+			vp.set_input_as_handled()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
