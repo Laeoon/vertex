@@ -275,7 +275,8 @@ func _start_level_music() -> void:
 	var is_boss_level: bool = level_key.ends_with("n5") or level_key.ends_with("_5")
 	if not is_boss_level:
 		var loc_info_boss: Dictionary = LevelRegistryClass.find_level(level_key)
-		if loc_info_boss.get("idx", -1) == 4 or loc_info_boss.get("config", {}).get("difficulty", 0) >= 5:
+		var boss_cfg: Dictionary = loc_info_boss.get("config", {})
+		if loc_info_boss.get("idx", -1) == 4 or bool(boss_cfg.get("is_boss", false)) or bool(boss_cfg.get("is_golden_boss", false)):
 			is_boss_level = true
 
 	var track_idx: int = 1 if is_boss_level else 0

@@ -71,6 +71,21 @@ var _selected_node: String:
 			selected_idx = g_idx % 5
 
 
+var _level_meta_cache: Dictionary = {}  # json_path -> {par_turnos, par_coste}
+
+
+func _get_cached_level_meta(json_path: String) -> Dictionary:
+	if json_path == "":
+		return {}
+	if not _level_meta_cache.has(json_path):
+		var data: Dictionary = LevelRegistry.load_level_data(json_path)
+		_level_meta_cache[json_path] = {
+			"par_turnos": int(data.get("par_turnos", 0)),
+			"par_coste": float(data.get("par_coste", 0.0)),
+		}
+	return _level_meta_cache[json_path]
+
+
 func _ready() -> void:
 	font = BrandClass.font_regular()
 	font_size = ThemeDB.fallback_font_size
@@ -860,16 +875,22 @@ func _draw_bottom_command_strip(vp: Vector2, theme_col: Color) -> void:
 	var level_key := json_path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 
 	# Column 1 (w = 230px, x = 40)
-	var tag_str := "MISIÓN %02d // ACTO %s" % [g_idx + 1, "I" if current_act == 1 else "II"]
+	var act_roman := "I" if current_act == 1 else ("II" if current_act == 2 else "III")
+	var tag_str := "MISIÓN %02d // ACTO %s" % [g_idx + 1, act_roman]
 	draw_string(font, Vector2(40.0, vp.y - 128.0), tag_str, HORIZONTAL_ALIGNMENT_LEFT, 230.0, small_font_size - 1, theme_col)
 	var title_font_sz := font_size + 1
 	if font != null and font.get_string_size(title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 1).x > 225.0:
 		title_font_sz = small_font_size
 	draw_string(font, Vector2(40.0, vp.y - 104.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, 230.0, title_font_sz, BrandClass.TEXT)
 
-	var deg_val := 2.2 + float(g_idx) * 0.4
-	var ms_val := 8 + g_idx * 3
-	var meta_str := "Dif %d/5 · deg(G)=%.1f · %d ms" % [difficulty, deg_val, ms_val]
+	var par_info: Dictionary = _get_cached_level_meta(json_path)
+	var par_t: int = int(par_info.get("par_turnos", 0))
+	var par_c: float = float(par_info.get("par_coste", 0.0))
+	var meta_str := "Dif %d/%d" % [difficulty, LevelRegistry.DIFFICULTY_MAX]
+	if par_t > 0 and par_c > 0.0:
+		meta_str += " · PAR %dT / %.0fC" % [par_t, par_c]
+	elif par_t > 0:
+		meta_str += " · PAR %dT" % par_t
 	draw_string(font, Vector2(40.0, vp.y - 82.0), meta_str, HORIZONTAL_ALIGNMENT_LEFT, 230.0, small_font_size - 2, BrandClass.TEXT_DIM)
 
 	var stars: int = progress.get(level_key, 0)
