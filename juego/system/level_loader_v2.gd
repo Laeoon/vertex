@@ -20,9 +20,14 @@ const NODE_TYPE_MAP: Dictionary = {
 }
 
 
+static var _norm_cache: Dictionary = {}
+
+
 static func load_and_normalize(json_path: String, visited: Array[String] = []) -> Dictionary:
 	if json_path.is_empty() or visited.has(json_path):
 		return {}
+	if visited.is_empty() and _norm_cache.has(json_path):
+		return (_norm_cache[json_path] as Dictionary).duplicate(false)
 	var file: FileAccess = FileAccess.open(json_path, FileAccess.READ)
 	if file == null:
 		push_error("LevelLoaderV2: cannot open %s" % json_path)
@@ -42,7 +47,11 @@ static func load_and_normalize(json_path: String, visited: Array[String] = []) -
 		var base_dict: Dictionary = _load_raw_with_extends(base_path, next_visited)
 		merged = _deep_merge(base_dict, raw)
 
-	return normalize_dict(merged)
+	var normalized: Dictionary = normalize_dict(merged)
+	if visited.is_empty():
+		_norm_cache[json_path] = normalized
+		return normalized.duplicate(false)
+	return normalized
 
 
 static func _load_raw_with_extends(json_path: String, visited: Array[String]) -> Dictionary:

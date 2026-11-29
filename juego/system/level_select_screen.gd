@@ -509,7 +509,6 @@ func _process(delta: float) -> void:
 		return
 	_pulse += delta * 2.2
 	_cyber_bg.update(delta, get_viewport_rect().size)
-	_spectrum_viz.update(delta)
 
 	_carousel_offset = lerpf(_carousel_offset, float(selected_idx), clampf(delta * 12.0, 0.0, 1.0))
 
@@ -519,6 +518,7 @@ func _process(delta: float) -> void:
 	var anim_active: bool = _entrance_anim < 1.0 or absf(_carousel_offset - float(selected_idx)) > 0.01
 	_bg_redraw_accum += delta
 	if anim_active or _bg_redraw_accum >= 0.033:
+		_spectrum_viz.update(maxf(delta, _bg_redraw_accum))
 		_bg_redraw_accum = 0.0
 		queue_redraw()
 

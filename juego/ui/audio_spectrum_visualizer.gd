@@ -91,34 +91,56 @@ func get_bass_energy() -> float:
 	return _bass_energy
 
 
-func _fetch_magnitudes_from_audio_server() -> PackedFloat32Array:
-	var result := PackedFloat32Array()
-	result.resize(band_count)
+var _cached_analyzer_inst = null
+var _analyzer_searched: bool = false
+var _freq_lows: PackedFloat32Array = PackedFloat32Array()
+var _freq_highs: PackedFloat32Array = PackedFloat32Array()
+var _raw_mags_buf: PackedFloat32Array = PackedFloat32Array()
 
-	# Buscar analizador en Music o Master directamente en AudioServer
-	for bus_name in ["Music", "Master"]:
-		var b_idx := AudioServer.get_bus_index(bus_name)
-		if b_idx == -1:
-			continue
-		for i in range(AudioServer.get_bus_effect_count(b_idx)):
-			if AudioServer.get_bus_effect(b_idx, i) is AudioEffectSpectrumAnalyzer:
-				var inst = AudioServer.get_bus_effect_instance(b_idx, i)
-				if inst != null:
-					var f_min := maxf(20.0, min_freq)
-					var f_max := maxf(f_min + 10.0, max_freq)
-					for b in range(band_count):
-						var f_low := f_min * pow(f_max / f_min, float(b) / float(band_count))
-						var f_high := f_min * pow(f_max / f_min, float(b + 1) / float(band_count))
-						var mag_vec: Vector2 = inst.get_magnitude_for_frequency_range(f_low, f_high)
-						var l := mag_vec.length()
-						if l < 0.00004:
-							result[b] = 0.0
-						else:
-							var db := linear_to_db(l)
-							# Rango dinámico sensible de -52 dB a 0 dB
-							result[b] = clampf((db + 52.0) / 52.0, 0.0, 1.0)
-					return result
-	return result
+
+func _ensure_freq_tables() -> void:
+	if _freq_lows.size() == band_count and _raw_mags_buf.size() == band_count:
+		return
+	_freq_lows.resize(band_count)
+	_freq_highs.resize(band_count)
+	_raw_mags_buf.resize(band_count)
+	var f_min := maxf(20.0, min_freq)
+	var f_max := maxf(f_min + 10.0, max_freq)
+	var ratio := f_max / f_min
+	for b in range(band_count):
+		_freq_lows[b] = f_min * pow(ratio, float(b) / float(band_count))
+		_freq_highs[b] = f_min * pow(ratio, float(b + 1) / float(band_count))
+
+
+func _fetch_magnitudes_from_audio_server() -> PackedFloat32Array:
+	_ensure_freq_tables()
+	if not _analyzer_searched:
+		_analyzer_searched = true
+		for bus_name in ["Music", "Master"]:
+			var b_idx := AudioServer.get_bus_index(bus_name)
+			if b_idx == -1:
+				continue
+			for i in range(AudioServer.get_bus_effect_count(b_idx)):
+				if AudioServer.get_bus_effect(b_idx, i) is AudioEffectSpectrumAnalyzer:
+					var inst = AudioServer.get_bus_effect_instance(b_idx, i)
+					if inst != null:
+						_cached_analyzer_inst = inst
+						break
+			if _cached_analyzer_inst != null:
+				break
+	if _cached_analyzer_inst == null:
+		_raw_mags_buf.fill(0.0)
+		return _raw_mags_buf
+
+	for b in range(band_count):
+		var mag_vec: Vector2 = _cached_analyzer_inst.get_magnitude_for_frequency_range(_freq_lows[b], _freq_highs[b])
+		var l := mag_vec.length()
+		if l < 0.00004:
+			_raw_mags_buf[b] = 0.0
+		else:
+			var db := linear_to_db(l)
+			_raw_mags_buf[b] = clampf((db + 52.0) / 52.0, 0.0, 1.0)
+	return _raw_mags_buf
 
 
 ## Dibuja la onda simétrica centrada a lo largo del riel horizontal de nodos (estilo pizarra).
@@ -223,22 +245,16 @@ func draw_track_waveform(
 	var core_bright_col := BrandClass.with_alpha(theme_color.lightened(0.60), 0.95 * alpha_mult)
 	var inner_col := BrandClass.with_alpha(theme_color, 0.35 * alpha_mult)
 
-	# Pase 1: Resplandor amplio suave (width = 8.0, alpha = 0.20)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], glow_wide_col, 8.0)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], glow_wide_col, 8.0)
-
-	# Pase 2: Bloom medio (width = 4.0, alpha = 0.45)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], bloom_med_col, 4.0)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], bloom_med_col, 4.0)
-
-	# Pase 3: Núcleo brillante concentrado (width = 2.5, alpha = 0.95)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], core_bright_col, 2.5)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], core_bright_col, 2.5)
-		canvas.draw_line(inner_top_pts[j], inner_top_pts[j + 1], inner_col, 1.0)
-		canvas.draw_line(inner_bot_pts[j], inner_bot_pts[j + 1], inner_col, 1.0)
+	# Contornos multi-pase por polilíneas (8 llamadas en lugar de ~880 draw_line individuales)
+	if top_pts.size() >= 2:
+		canvas.draw_polyline(top_pts, glow_wide_col, 8.0)
+		canvas.draw_polyline(bot_pts, glow_wide_col, 8.0)
+		canvas.draw_polyline(top_pts, bloom_med_col, 4.0)
+		canvas.draw_polyline(bot_pts, bloom_med_col, 4.0)
+		canvas.draw_polyline(top_pts, core_bright_col, 2.5)
+		canvas.draw_polyline(bot_pts, core_bright_col, 2.5)
+		canvas.draw_polyline(inner_top_pts, inner_col, 1.0)
+		canvas.draw_polyline(inner_bot_pts, inner_col, 1.0)
 
 
 ## Dibuja la onda reactiva a lo largo de una espina diagonal 3D con perspectiva de profundidad.
@@ -318,22 +334,16 @@ func draw_spine_waveform(
 	var core_bright_col := BrandClass.with_alpha(theme_color.lightened(0.60), 0.95 * alpha_mult)
 	var inner_col := BrandClass.with_alpha(theme_color, 0.35 * alpha_mult)
 
-	# Pase 1: Resplandor amplio (width = 8.0)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], glow_wide_col, 8.0)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], glow_wide_col, 8.0)
-
-	# Pase 2: Bloom medio (width = 4.0)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], bloom_med_col, 4.0)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], bloom_med_col, 4.0)
-
-	# Pase 3: Núcleo brillante (width = 2.5)
-	for j in range(top_pts.size() - 1):
-		canvas.draw_line(top_pts[j], top_pts[j + 1], core_bright_col, 2.5)
-		canvas.draw_line(bot_pts[j], bot_pts[j + 1], core_bright_col, 2.5)
-		canvas.draw_line(inner_top_pts[j], inner_top_pts[j + 1], inner_col, 1.0)
-		canvas.draw_line(inner_bot_pts[j], inner_bot_pts[j + 1], inner_col, 1.0)
+	# Contornos multi-pase por polilíneas (8 llamadas en lugar de ~720 draw_line individuales)
+	if top_pts.size() >= 2:
+		canvas.draw_polyline(top_pts, glow_wide_col, 8.0)
+		canvas.draw_polyline(bot_pts, glow_wide_col, 8.0)
+		canvas.draw_polyline(top_pts, bloom_med_col, 4.0)
+		canvas.draw_polyline(bot_pts, bloom_med_col, 4.0)
+		canvas.draw_polyline(top_pts, core_bright_col, 2.5)
+		canvas.draw_polyline(bot_pts, core_bright_col, 2.5)
+		canvas.draw_polyline(inner_top_pts, inner_col, 1.0)
+		canvas.draw_polyline(inner_bot_pts, inner_col, 1.0)
 
 
 ## Dibuja el espectro en un rectángulo de menú (para WorldSelectRenderer)

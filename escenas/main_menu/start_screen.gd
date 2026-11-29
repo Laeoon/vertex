@@ -68,6 +68,8 @@ func _refresh_slots() -> void:
 
 
 func _process(delta: float) -> void:
+	if SceneTransition.is_transitioning():
+		return
 	_pulse += delta * 2.0
 	_cyber_bg.update(delta, get_viewport_rect().size)
 	if _toast_timer > 0.0:

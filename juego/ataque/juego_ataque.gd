@@ -179,6 +179,8 @@ const AMBIENT_REDRAW_INTERVAL: float = 0.25  # 4 FPS en espera de turno (60 FPS 
 
 
 func _process(delta: float) -> void:
+	if SceneTransition.is_transitioning():
+		return
 	if not game_over:
 		_budget_display = lerp(_budget_display, float(movement_points), 0.15)
 	elif not _overlay_shown_for_game_over:

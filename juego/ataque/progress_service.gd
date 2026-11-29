@@ -32,7 +32,7 @@ const HACKER_STEALTH_NOISE_MAX: int = 60
 const HACKER_CRITICAL_NOISE: int = 85
 
 var _game: Node  # referencia a juego_ataque.gd
-var _par_cache: Dictionary = {}  # level_id -> {par_turnos, par_coste} (lazy)
+static var _par_cache: Dictionary = {}  # level_id -> {par_turnos, par_coste} (static lazy)
 
 
 func setup(game: Node) -> void:
@@ -244,16 +244,24 @@ static func load_all() -> Dictionary:
 ## nivel vía LevelRegistry (cacheado — calculate_stars corre por frame).
 ## Vacío si el nivel no define par (fallback a la lógica legacy).
 func _par_del_nivel() -> Dictionary:
-	if _par_cache.is_empty():
-		for world_id in LevelRegistryClass.WORLDS:
-			for cfg in LevelRegistryClass.WORLDS[world_id]["levels"]:
-				var data: Dictionary = LevelRegistryClass.load_level_data(cfg["path"])
+	var key: String = _level_key()
+	if key == "":
+		return {}
+	if not _par_cache.has(key):
+		var loc: Dictionary = LevelRegistryClass.find_level(key)
+		var entry: Dictionary = {}
+		if not loc.is_empty():
+			var cfg: Dictionary = loc.get("config", {})
+			var path: String = str(cfg.get("path", ""))
+			if path != "":
+				var data: Dictionary = LevelRegistryClass.load_level_data(path)
 				if data.has("par_turnos") or data.has("par_coste"):
-					_par_cache[data.get("id", "")] = {
+					entry = {
 						"par_turnos": int(data.get("par_turnos", 0)),
 						"par_coste": float(data.get("par_coste", 0.0)),
 					}
-	return _par_cache.get(_level_key(), {})
+		_par_cache[key] = entry
+	return _par_cache[key]
 
 
 func _level_key() -> String:

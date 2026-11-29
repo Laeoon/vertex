@@ -6,10 +6,9 @@ class_name WorldSelectRenderer extends RefCounted
 
 const BrandClass = preload("res://juego/ui/brand.gd")
 const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
-const AudioSpectrumVisualizerClass = preload("res://juego/ui/audio_spectrum_visualizer.gd")
 
 var _vertical_pulses: Array[Dictionary] = []
-var _spectrum_viz := AudioSpectrumVisualizerClass.new(24)
+var _trunc_cache: Dictionary = {}
 var _time: float = 0.0
 
 
@@ -31,7 +30,6 @@ func _init_vertical_pulses() -> void:
 
 func update(delta: float, vp: Vector2) -> void:
 	_time += delta
-	_spectrum_viz.update(delta)
 	for p: Dictionary in _vertical_pulses:
 		p["y"] = float(p["y"]) + float(p["speed"]) * delta
 		if float(p["y"]) - float(p["length"]) > vp.y:
@@ -273,12 +271,21 @@ func _draw_left_spine_and_cards(
 			title_fs = font_size - 3
 		canvas.draw_string(font, Vector2(text_x, card_rect.position.y + 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs, BrandClass.with_alpha(BrandClass.TEXT, alpha))
 
-		var status_str: String = str(item.get("status_line", item.get("desc", "")))
+		var raw_status: String = str(item.get("status_line", item.get("desc", "")))
 		var max_status_w: float = card_rect.size.x - 86.0
-		if font.get_string_size(status_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x > max_status_w:
-			while status_str.length() > 1 and font.get_string_size(status_str + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x > max_status_w:
-				status_str = status_str.left(status_str.length() - 1)
-			status_str += "..."
+		var trunc_key: String = "%d|%d|%s" % [int(max_status_w), font_size - 4, raw_status]
+		var status_str: String
+		if _trunc_cache.has(trunc_key):
+			status_str = _trunc_cache[trunc_key]
+		else:
+			status_str = raw_status
+			if font.get_string_size(status_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x > max_status_w:
+				while status_str.length() > 1 and font.get_string_size(status_str + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x > max_status_w:
+					status_str = status_str.left(status_str.length() - 1)
+				status_str += "..."
+			if _trunc_cache.size() > 64:
+				_trunc_cache.clear()
+			_trunc_cache[trunc_key] = status_str
 		canvas.draw_string(font, Vector2(text_x, card_rect.position.y + 59.0), status_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, BrandClass.with_alpha(BrandClass.TEXT_DIM, alpha * 0.80))
 
 

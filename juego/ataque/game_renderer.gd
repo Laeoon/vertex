@@ -1196,20 +1196,6 @@ func draw_nodes(
 				border_color = Color("#39ff88")
 
 		if nid_str == selected_neighbor and not game_over:
-			var sel_pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.006) * 0.3
-			# Dual-ring tactical cyber reticle
-			draw_circle(pos, radius + 7.0, Color(0.0, 0.95, 1.0, sel_pulse * 0.8), false, 2.5)
-			draw_circle(pos, radius + 3.5, Color(1.0, 0.85, 0.2, sel_pulse * 0.5), false, 1.5)
-			# 4 corner framing brackets
-			var b_offset: float = radius + 9.0
-			var b_arm: float = 6.0
-			var bracket_color: Color = Color(0.0, 0.95, 1.0, clampf(sel_pulse * 0.9, 0.0, 1.0))
-			for sx in [-1.0, 1.0]:
-				for sy in [-1.0, 1.0]:
-					var corner: Vector2 = pos + Vector2(sx * b_offset, sy * b_offset)
-					draw_line(corner, corner + Vector2(-sx * b_arm, 0.0), bracket_color, 1.5)
-					draw_line(corner, corner + Vector2(0.0, -sy * b_arm), bracket_color, 1.5)
-
 			# Merge cost delta cleanly into unified neighbor top label pill (Artboard 03)
 			var transit_cost: float = 0.0
 			if graph != null and graph.edges != null:
