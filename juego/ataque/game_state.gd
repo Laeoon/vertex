@@ -219,10 +219,14 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 	var def: bool = _game.defender_mode
 	var b = _game._defender_brain
 	var tp = _game.tutorial_player
-	var stars: int = b.calcular_estrellas() if def else _game._progress_service.calculate_stars()
+	var breakdown: Dictionary = b.get_star_breakdown() if def else _game._progress_service.get_star_breakdown()
+	var stars: int = int(breakdown.get("stars", 1))
 	return {
 		"vp_size": vp_size,
 		"defender_mode": def,
+		"par_turnos": int(breakdown.get("par_turnos", 0)),
+		"par_coste": float(breakdown.get("par_coste", 0.0)),
+		"star_breakdown": breakdown,
 		"turn": _game.turn,
 		"max_turns": _game.max_turns,
 		"game_over": _game.game_over,
@@ -254,6 +258,8 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"bonus_visitados": _game.bonus_visitados,
 		"pursuers": _game.pursuers,
 		"alerted_nodes": _game.alerted_nodes,
+		"exposure_level": (_game.exposure_level if "exposure_level" in _game else 0),
+		"telegraphed_edge": (_game._ai_blocker.get_telegraphed_edge() if _game._ai_blocker != null else ""),
 		"movement_points": _game.movement_points,
 		"max_movement_points": _game.max_movement_points,
 		"budget_display": _game._budget_display,

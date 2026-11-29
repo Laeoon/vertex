@@ -25,6 +25,7 @@ var defender_blocks_per_turn: int = 2
 var defender_block_duration: int = 4
 var defender_max_blocks: int = 999
 var node_firewalls: Dictionary = {}  # node_id -> true
+var max_firewalls: int = 1
 var firewall_mode: bool = false
 var min_cut_analysis: Dictionary = {}
 
@@ -60,6 +61,7 @@ func setup(game: Node, params: Dictionary) -> void:
 	defender_blocks_per_turn = params.get("blocks_per_turn", 2)
 	defender_block_duration = params.get("block_duration", 4)
 	firewall_cost = params.get("firewall_cost", 2)
+	max_firewalls = int(params.get("max_firewalls", 1))
 	fog_of_war = params.get("fog_of_war", false)
 
 
@@ -296,24 +298,21 @@ func move_enemy() -> void:
 	var next_step: StringName = &""
 
 	if not candidate_moves.is_empty():
-		# Ordenar candidatos por menor coste
-		candidate_moves.sort_custom(func(a, b): return a["cost"] < b["cost"])
-		var best_cost: float = candidate_moves[0]["cost"]
-
-		if fog_of_war:
-			# Si hay niebla de guerra (nivel 2+): el atacante varía aleatoriamente entre
-			# los caminos viables dentro de un margen competitivo (dentro de un 25% del óptimo)
-			var viable_ties: Array[Dictionary] = []
-			for c in candidate_moves:
-				if c["cost"] <= best_cost * 1.25 or is_equal_approx(c["cost"], best_cost):
-					viable_ties.append(c)
-			var chosen: Dictionary = viable_ties[randi() % viable_ties.size()]
-			next_step = chosen["to_id"]
-			enemy_path = chosen["path"]
-		else:
-			# Nivel 1: comportamiento determinista directo
-			next_step = candidate_moves[0]["to_id"]
-			enemy_path = candidate_moves[0]["path"]
+		# Ordenar candidatos de forma 100% determinista:
+		# 1) menor coste total, 2) menos saltos, 3) desempate léxico estable por ID
+		candidate_moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var cost_a: float = float(a["cost"])
+			var cost_b: float = float(b["cost"])
+			if not is_equal_approx(cost_a, cost_b):
+				return cost_a < cost_b
+			var hops_a: int = (a["path"] as Array).size()
+			var hops_b: int = (b["path"] as Array).size()
+			if hops_a != hops_b:
+				return hops_a < hops_b
+			return String(a["to_id"]) < String(b["to_id"])
+		)
+		next_step = candidate_moves[0]["to_id"]
+		enemy_path = candidate_moves[0]["path"]
 	else:
 		# 2. Movimiento Lateral (MITRE T1021): no hay ruta completa al objetivo; buscar vecino libre accesible
 		var best_neighbor: StringName = &""
@@ -468,6 +467,9 @@ func place_firewall(node_id: StringName) -> void:
 	if node_firewalls.has(node_id):
 		message.emit("⚠ Ese nodo ya tiene firewall")
 		return
+	if node_firewalls.size() >= max_firewalls:
+		message.emit("⚠ Límite de cortafuegos alcanzado (%d/%d)" % [node_firewalls.size(), max_firewalls])
+		return
 	if node_id == &"":
 		return
 
@@ -498,12 +500,6 @@ func place_firewall(node_id: StringName) -> void:
 
 	defender_blocks_placed += firewall_cost
 	defender_blocks_total_used += firewall_cost
-
-	var actual_target: StringName = enemy_target_node if enemy_target_node != &"" else _game.target_node
-	var iso: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, actual_target, _runtime)
-	if not iso["reachable"] or iso["path"].is_empty():
-		_win("¡Firewall estratégico! Aislaste al atacante de %s" % str(actual_target))
-		return
 
 	calc_enemy_path()
 
@@ -561,23 +557,64 @@ func set_hovered_edge(edge: String) -> void:
 
 
 func calcular_estrellas() -> int:
-	var turn: int = _game.turn
-	var max_turns: int = _game.max_turns
-	var turnos_ratio: float = 1.0 - (float(turn) / float(max_turns)) if max_turns > 0 else 1.0
-	var max_blocks_est: int = defender_max_blocks if defender_max_blocks > 0 else (defender_blocks_per_turn * max_turns + 2)
-	var eficiencia: float = 1.0 - (float(defender_blocks_total_used) / float(max_blocks_est)) if max_blocks_est > 0 else 1.0
-	var penalizacion_cuarentena: float = float(quarantined_count) * 0.15
-	var score: float = (eficiencia * 0.5) + (turnos_ratio * 0.5) - penalizacion_cuarentena
+	return int(get_star_breakdown().get("stars", 1))
+
+
+func get_star_breakdown() -> Dictionary:
+	"""Calcula estrellas del modo Defensor con criterios explícitos y medibles."""
+	var turn: int = int(_game.turn) if _game != null else 0
+	var max_turns: int = int(_game.max_turns) if _game != null else 10
+	var par_turnos: int = maxi(4, int(round(float(max_turns) * 0.6)))
+	if _game != null and _game.get("_progress_service") != null and _game._progress_service.has_method("get_par_targets"):
+		var par_data: Dictionary = _game._progress_service.get_par_targets()
+		if int(par_data.get("par_turnos", 0)) > 0:
+			par_turnos = int(par_data["par_turnos"])
+	var par_bloques: int = maxi(4, par_turnos + 1)
+
 	var res: int = 1
-	if score >= 0.65:
+	var turns_3_ok: bool = turn <= par_turnos
+	var blocks_3_ok: bool = defender_blocks_total_used <= par_bloques
+	var turns_2_ok: bool = turn <= int(ceil(float(par_turnos) * 1.35))
+	var blocks_2_ok: bool = defender_blocks_total_used <= int(ceil(float(par_bloques) * 1.5))
+
+	if turns_3_ok and blocks_3_ok and quarantined_count == 0:
 		res = 3
-	elif score >= 0.35:
+	elif turns_2_ok and blocks_2_ok and quarantined_count <= 1:
 		res = 2
+	else:
+		res = 1
+
+	# Anclar todos los nodos dorados rescata +1★ (máx 3★)
+	var bonus_all: bool = false
+	if _game != null and "bonus_nodes" in _game and "bonus_visitados" in _game:
+		var bn: Array = _game.bonus_nodes
+		var bv: Array = _game.bonus_visitados
+		if not bn.is_empty() and bv.size() >= bn.size():
+			bonus_all = true
+			res = mini(3, res + 1)
 
 	# Si se interceptó la telemetría bajo niebla de guerra, el tope es 2 estrellas
 	if telemetry_intercepted:
 		res = mini(res, 2)
-	return res
+
+	var parts: PackedStringArray = []
+	parts.append("Turnos: %d/%d %s" % [turn, par_turnos, "✓" if turns_3_ok else "✗"])
+	parts.append("Bloqueos: %d/%d %s" % [defender_blocks_total_used, par_bloques, "✓" if blocks_3_ok else "✗"])
+	if quarantined_count > 0:
+		parts.append("Cuarentenas: %d ✗" % quarantined_count)
+	else:
+		parts.append("Cuarentenas: 0 ✓")
+	if bonus_all:
+		parts.append("Nodo Dorado ★")
+	if telemetry_intercepted:
+		parts.append("Radar usado (máx 2★)")
+
+	return {
+		"stars": res,
+		"summary": "  ·  ".join(parts),
+		"par_turnos": par_turnos,
+		"par_bloques": par_bloques,
+	}
 
 
 # ─── Helpers internos ─────────────────────────────────────────────

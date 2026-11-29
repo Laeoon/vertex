@@ -9,17 +9,21 @@
     "CriptoVault"
   ],
   "ai_enabled": true,
-  "ai_block_per_turn": 2,
+  "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": false,
-  "max_turns": 25,
-  "max_movement_points": 20,
+  "block_duration": 3,
+  "max_ai_blocks": 6,
+  "max_turns": 13,
+  "max_movement_points": 26,
   "titulo_nivel": "Heist — Escape del Casino Digital",
   "hacker_mode": false,
   "defender_mode": false,
   "difficulty": 3,
   "description": "Infiltra el casino digital, extrae los datos cifrados y escapa por la salida secreta.",
-  "pursuer_delay": 1,
-  "pursuer_speed": 2,
-  "par_turnos": 8,
-  "par_coste": 19.0
+  "pursuer_delay": 2,
+  "pursuer_speed": 1,
+  "max_pursuers": 3,
+  "diversidad_minima": 2,
+  "par_turnos": 9,
+  "par_coste": 23.0
 }

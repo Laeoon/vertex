@@ -85,6 +85,7 @@ var tutorial_path: String = ""
 # Detection & Pursuers
 var alerted_nodes: Array = []
 var pursuers: Array = []
+var exposure_level: int = 0
 var _pursuer_next_id: int = 1
 var pursuer_delay: int = 2
 var pursuer_speed: int = 1
@@ -274,7 +275,8 @@ func _start_level_music() -> void:
 	var is_boss_level: bool = level_key.ends_with("n5") or level_key.ends_with("_5")
 	if not is_boss_level:
 		var loc_info_boss: Dictionary = LevelRegistryClass.find_level(level_key)
-		if loc_info_boss.get("idx", -1) == 4 or loc_info_boss.get("config", {}).get("difficulty", 0) >= 5:
+		var boss_cfg: Dictionary = loc_info_boss.get("config", {})
+		if loc_info_boss.get("idx", -1) == 4 or bool(boss_cfg.get("is_boss", false)) or bool(boss_cfg.get("is_golden_boss", false)):
 			is_boss_level = true
 
 	var track_idx: int = 1 if is_boss_level else 0
@@ -304,8 +306,9 @@ func _show_game_over_overlay() -> void:
 	if _game_over_overlay == null:
 		return
 	var d: Dictionary = _game_state.frame_data(get_viewport_rect().size)
+	var breakdown_summary: String = str(d.get("star_breakdown", {}).get("summary", ""))
 	_game_over_overlay.show_overlay(
-		d.game_won, d.has_next_level, d.defender_mode, d.mensaje_estado, d.stars
+		d.game_won, d.has_next_level, d.defender_mode, d.mensaje_estado, d.stars, breakdown_summary
 	)
 	# Título "TUTORIAL COMPLETADO" sólo en victoria no-defensora de tutorial
 	# (el modo defensor siempre usa "VICTORIA DEFENSIVA").

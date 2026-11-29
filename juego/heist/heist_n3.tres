@@ -167,6 +167,20 @@ from_id = &"Monitoreo"
 to_id = &"RedPrivada"
 transit_cost = 6.0
 
+[sub_resource type="Resource" id="Resource_dir_dc"]
+resource_name = "Direccion_to_Archivo"
+script = ExtResource("1_07ei5")
+from_id = &"Direccion"
+to_id = &"Archivo"
+transit_cost = 2.0
+
+[sub_resource type="Resource" id="Resource_fw_cv"]
+resource_name = "Firewall_to_CriptoVault"
+script = ExtResource("1_07ei5")
+from_id = &"Firewall"
+to_id = &"CriptoVault"
+transit_cost = 3.0
+
 [sub_resource type="Resource" id="Resource_rbpbp"]
 resource_name = "Entrada"
 script = ExtResource("2_mdbpd")
@@ -298,4 +312,4 @@ display_name = "Salida secreta"
 [resource]
 script = ExtResource("3_m0hub")
 nodes = Array[ExtResource("2_mdbpd")]([SubResource("Resource_rbpbp"), SubResource("Resource_5gffq"), SubResource("Resource_smxlf"), SubResource("Resource_xwgpw"), SubResource("Resource_vnudb"), SubResource("Resource_y6wr5"), SubResource("Resource_3reik"), SubResource("Resource_m6gud"), SubResource("Resource_j3bpo"), SubResource("Resource_7qfb7"), SubResource("Resource_066sy"), SubResource("Resource_mujkr"), SubResource("Resource_j3ahn"), SubResource("Resource_f3hyy")])
-edges = Array[ExtResource("1_07ei5")]([SubResource("Resource_kst1r"), SubResource("Resource_11qeo"), SubResource("Resource_jpan2"), SubResource("Resource_247wb"), SubResource("Resource_xcxaa"), SubResource("Resource_l0sr1"), SubResource("Resource_dolho"), SubResource("Resource_rex36"), SubResource("Resource_cyoph"), SubResource("Resource_20we3"), SubResource("Resource_0wxx1"), SubResource("Resource_dh3xf"), SubResource("Resource_vna1i"), SubResource("Resource_k4r5h"), SubResource("Resource_sawnr"), SubResource("Resource_ee8mu"), SubResource("Resource_j8vol"), SubResource("Resource_b1auh"), SubResource("Resource_iekdy"), SubResource("Resource_5rsuv"), SubResource("Resource_0tmcv"), SubResource("Resource_0bdij"), SubResource("Resource_e54qu"), SubResource("Resource_coy5l")])
+edges = Array[ExtResource("1_07ei5")]([SubResource("Resource_kst1r"), SubResource("Resource_11qeo"), SubResource("Resource_jpan2"), SubResource("Resource_247wb"), SubResource("Resource_xcxaa"), SubResource("Resource_l0sr1"), SubResource("Resource_dolho"), SubResource("Resource_rex36"), SubResource("Resource_cyoph"), SubResource("Resource_20we3"), SubResource("Resource_0wxx1"), SubResource("Resource_dh3xf"), SubResource("Resource_vna1i"), SubResource("Resource_k4r5h"), SubResource("Resource_sawnr"), SubResource("Resource_ee8mu"), SubResource("Resource_j8vol"), SubResource("Resource_b1auh"), SubResource("Resource_iekdy"), SubResource("Resource_5rsuv"), SubResource("Resource_0tmcv"), SubResource("Resource_0bdij"), SubResource("Resource_e54qu"), SubResource("Resource_coy5l"), SubResource("Resource_dir_dc"), SubResource("Resource_fw_cv")])

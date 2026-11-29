@@ -774,6 +774,27 @@ func _verify_difficulty_curves(ipt_by_id: Dictionary) -> void:
 	_afirmar(c4 > c1 and ((c3 + c4) * 0.5) > ((c1 + c2) * 0.5),
 		"curva IPT ascendente en cybersecurity (d1=%.1f, c4=%.1f)" % [c1, c4])
 
+	# Escala realista 1..10 para campaña de 3 Actos:
+	# Todos los niveles en 1..10 y el Acto I de mundos principales nunca excede 5/10.
+	var scale_ok: bool = true
+	var scale_msg: String = ""
+	for world_id in Registry.WORLDS:
+		var levels: Array = Registry.get_levels(world_id)
+		for lvl in levels:
+			var diff: int = int(lvl.get("difficulty", 0))
+			var act_num: int = int(lvl.get("act", 1))
+			if diff < 1 or diff > Registry.DIFFICULTY_MAX:
+				scale_ok = false
+				scale_msg = "%s fuera de rango 1..10 (%d)" % [str(lvl.get("title", "")), diff]
+				break
+			if world_id in ["heist", "hacker", "cybersecurity"] and act_num == 1 and diff > 5:
+				scale_ok = false
+				scale_msg = "Acto I %s excede techo 5/10 (%d)" % [str(lvl.get("title", "")), diff]
+				break
+		if not scale_ok:
+			break
+	_afirmar(scale_ok, "escala dificultad 1..10 realista para 3 Actos (Acto I <= 5/10)" if scale_ok else scale_msg)
+
 
 func _run_negative_unit_tests() -> void:
 	# 1. Regresion estilo secret_root.json ('eventos' sin normalizar + node_positions roto)

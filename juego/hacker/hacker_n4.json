@@ -8,9 +8,23 @@
   "ai_enabled": true,
   "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": true,
-  "max_ai_blocks": 4,
-  "max_turns": 25,
+  "ia_predictiva": true,
+  "block_duration": 3,
+  "max_ai_blocks": 6,
+  "max_turns": 18,
   "max_movement_points": 0,
+  "pursuer_delay": 3,
+  "pursuer_speed": 1,
+  "max_pursuers": 3,
+  "eventos_alarma": [
+    {
+      "turno": 5,
+      "efecto": "spawn_pursuer"
+    }
+  ],
+  "diversidad_minima": 2,
+  "par_turnos": 8,
+  "par_coste": 16.0,
   "titulo_nivel": "Hacker — Guerra de Señuelos y Decepción",
   "hacker_mode": true,
   "starting_exploits": {

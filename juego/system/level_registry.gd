@@ -4,6 +4,7 @@ class_name LevelRegistry
 ## Define la estructura de datos, metadatos tácticos y narrativa de cada nivel jugable.
 
 const LevelLoaderV2Class = preload("res://juego/system/level_loader_v2.gd")
+const DIFFICULTY_MAX: int = 10
 
 const WORLDS: Dictionary = {
 	"heist": {
@@ -52,6 +53,7 @@ const WORLDS: Dictionary = {
 				"title": "5. La Bifurcación",
 				"difficulty": 5,
 				"act": 1,
+				"is_boss": true,
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n5",
 				"briefing": "Troncal intersectorial donde las rutas bancarias chocan con redes externas. Asegura el Nodo Dorado en SalidaServicio y cruza la bifurcación.",
@@ -104,6 +106,7 @@ const WORLDS: Dictionary = {
 				"title": "5. Compromiso Root",
 				"difficulty": 5,
 				"act": 1,
+				"is_boss": true,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n5",
 				"briefing": "Asalto al controlador de dominio central. Asegura el Nodo Dorado en Vault_KMS y compromete la Bóveda Cuántica para descubrir el origen de estos archivos.",
@@ -156,6 +159,7 @@ const WORLDS: Dictionary = {
 				"title": "5. Protocolo Zero Trust",
 				"difficulty": 5,
 				"act": 1,
+				"is_boss": true,
 				"operator": "AEGIS",
 				"cinematic_id": "codec_cyber_n4",
 				"briefing": "Última línea defensiva. Ancla el Nodo Dorado en VaultEnclave mediante EDR y aísla todos los accesos externos al núcleo.",
@@ -188,7 +192,7 @@ const WORLDS: Dictionary = {
 			{
 				"path": "res://juego/secret/sector_0_2.json",
 				"title": "0.2 — La Estela Dorada",
-				"difficulty": 5,
+				"difficulty": 6,
 				"act": 1,
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_2",
@@ -197,8 +201,9 @@ const WORLDS: Dictionary = {
 			{
 				"path": "res://juego/secret/sector_0_3.json",
 				"title": "0.3 — Éxodo del Núcleo (3 vs 1)",
-				"difficulty": 5,
+				"difficulty": 6,
 				"act": 1,
+				"is_boss": true,
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_3",
 				"briefing": "Consola maestra de contención: aísla simultáneamente a EXFIL, FUZZ y CORDON en las tres ramas del Hypervisor.",

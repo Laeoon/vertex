@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="NetworkGraphResource" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="NetworkGraphResource" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://core/network/network_graph_resource.gd" id="1_graph"]
 [ext_resource type="Script" path="res://core/network/network_node_resource.gd" id="2_node"]
@@ -234,8 +234,40 @@ transit_cost = 2.0
 mitigation_capacity = 2.0
 protocol = &"HTTPS"
 
+[sub_resource type="Resource" id="Edge_MailServer_WebServer"]
+script = ExtResource("3_edge")
+from_id = &"MailServer"
+to_id = &"WebServer"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_WebServer_FileServer"]
+script = ExtResource("3_edge")
+from_id = &"WebServer"
+to_id = &"FileServer"
+transit_cost = 5.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_AdminPanel_VPNGateway"]
+script = ExtResource("3_edge")
+from_id = &"AdminPanel"
+to_id = &"VPNGateway"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"VPN"
+
+[sub_resource type="Resource" id="Edge_VPNGateway_Core"]
+script = ExtResource("3_edge")
+from_id = &"VPNGateway"
+to_id = &"Core"
+transit_cost = 3.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
 [resource]
 script = ExtResource("1_graph")
 nodes = Array[Resource]([SubResource("Node_DMZ"), SubResource("Node_WebServer"), SubResource("Node_AppServer"), SubResource("Node_DBServer"), SubResource("Node_Core"), SubResource("Node_MailServer"), SubResource("Node_FileServer"), SubResource("Node_Printer"), SubResource("Node_HRPC"), SubResource("Node_VPNGateway"), SubResource("Node_AdminPanel")])
-edges = Array[Resource]([SubResource("Edge_DMZ_WebServer"), SubResource("Edge_DMZ_MailServer"), SubResource("Edge_WebServer_AppServer"), SubResource("Edge_AppServer_DBServer"), SubResource("Edge_DBServer_AdminPanel"), SubResource("Edge_AdminPanel_Core"), SubResource("Edge_MailServer_FileServer"), SubResource("Edge_FileServer_AdminPanel"), SubResource("Edge_MailServer_Printer"), SubResource("Edge_Printer_HRPC"), SubResource("Edge_HRPC_VPNGateway"), SubResource("Edge_VPNGateway_AdminPanel")])
+edges = Array[Resource]([SubResource("Edge_DMZ_WebServer"), SubResource("Edge_DMZ_MailServer"), SubResource("Edge_WebServer_AppServer"), SubResource("Edge_AppServer_DBServer"), SubResource("Edge_DBServer_AdminPanel"), SubResource("Edge_AdminPanel_Core"), SubResource("Edge_MailServer_FileServer"), SubResource("Edge_FileServer_AdminPanel"), SubResource("Edge_MailServer_Printer"), SubResource("Edge_Printer_HRPC"), SubResource("Edge_HRPC_VPNGateway"), SubResource("Edge_VPNGateway_AdminPanel"), SubResource("Edge_MailServer_WebServer"), SubResource("Edge_WebServer_FileServer"), SubResource("Edge_AdminPanel_VPNGateway"), SubResource("Edge_VPNGateway_Core")])
 directed = true

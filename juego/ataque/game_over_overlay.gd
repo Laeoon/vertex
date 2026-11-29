@@ -53,6 +53,7 @@ var _panel_style_lose: StyleBoxFlat
 var _title_label: Label
 var _message_label: Label
 var _stars_label: Label
+var _breakdown_label: Label
 
 ## Estado del fondo (flag win/lose) — los tests lo leen sin mirar píxeles.
 var _is_win: bool = false
@@ -90,7 +91,8 @@ func show_overlay(
 	has_next: bool,
 	defender: bool,
 	mensaje: String = "",
-	stars: int = 0
+	stars: int = 0,
+	breakdown_text: String = ""
 ) -> void:
 	_is_win = game_won
 	_is_lose = not game_won
@@ -102,16 +104,20 @@ func show_overlay(
 	)
 
 	_apply_title(game_won, defender)
-	_message_label.text = mensaje
-	_message_label.visible = mensaje != ""
+	var clean_msg: String = mensaje.replace("★★★", "").replace("★★☆", "").replace("★☆☆", "").replace("☆☆☆", "").strip_edges()
+	_message_label.text = clean_msg
+	_message_label.visible = clean_msg != ""
 	if game_won:
 		var star_text: String = ""
 		for i in range(3):
-			star_text += "★" if i < stars else "☆"
-		_stars_label.text = star_text
+			star_text += "★ " if i < stars else "☆ "
+		_stars_label.text = star_text.strip_edges()
 		_stars_label.visible = true
+		_breakdown_label.text = breakdown_text
+		_breakdown_label.visible = breakdown_text != ""
 	else:
 		_stars_label.visible = false
+		_breakdown_label.visible = false
 
 	# Fade de entrada sobre modulate:a (0 → 1).
 	modulate.a = 0.0
@@ -299,6 +305,16 @@ func _build() -> void:
 	_stars_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stars_label)
 
+	# Desglose de criterios de estrellas.
+	_breakdown_label = Label.new()
+	_breakdown_label.add_theme_font_override("font", BrandClass.font_regular())
+	_breakdown_label.add_theme_font_size_override("font_size", 13)
+	_breakdown_label.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
+	_breakdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_breakdown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breakdown_label.visible = false
+	add_child(_breakdown_label)
+
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", _panel_style_lose)
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -405,6 +421,12 @@ func _layout_content() -> void:
 	var star_size: Vector2 = _stars_label.get_minimum_size()
 	_stars_label.position = Vector2(center_x - star_size.x * 0.5, center_y + 4.0)
 	_stars_label.size = star_size
+
+	# Desglose de criterios de estrellas bajo las estrellas.
+	if _breakdown_label != null:
+		var bd_size: Vector2 = _breakdown_label.get_minimum_size()
+		_breakdown_label.position = Vector2(center_x - bd_size.x * 0.5, center_y + 62.0)
+		_breakdown_label.size = bd_size
 
 	# Fila de botones centrada horizontalmente, debajo del bloque de texto.
 	var panel_size: Vector2 = _panel.get_minimum_size()
