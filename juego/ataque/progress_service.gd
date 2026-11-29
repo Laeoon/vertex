@@ -248,10 +248,10 @@ func _par_del_nivel() -> Dictionary:
 		for world_id in LevelRegistryClass.WORLDS:
 			for cfg in LevelRegistryClass.WORLDS[world_id]["levels"]:
 				var data: Dictionary = LevelRegistryClass.load_level_data(cfg["path"])
-				if data.has("par_turnos") and data.has("par_coste"):
+				if data.has("par_turnos") or data.has("par_coste"):
 					_par_cache[data.get("id", "")] = {
-						"par_turnos": int(data["par_turnos"]),
-						"par_coste": float(data["par_coste"]),
+						"par_turnos": int(data.get("par_turnos", 0)),
+						"par_coste": float(data.get("par_coste", 0.0)),
 					}
 	return _par_cache.get(_level_key(), {})
 

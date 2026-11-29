@@ -23,7 +23,7 @@
   ],
   "diversidad_minima": 2,
   "par_turnos": 10,
-  "par_coste": 21.0,
+  "par_coste": 22.0,
   "titulo_nivel": "Hacker — Persistencia en la Infraestructura",
   "hacker_mode": true,
   "starting_exploits": {
