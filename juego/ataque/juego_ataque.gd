@@ -733,7 +733,10 @@ func _on_enemy_moved() -> void:
 # ─── Tutorial ──────────────────────────────────────────────────────
 
 func _setup_tutorial() -> void:
-	var tutorial_root = preload("res://juego/tutorials/tutorial_player.tscn").instantiate()
+	var tutorial_scene: PackedScene = load("res://juego/tutorials/tutorial_player.tscn") as PackedScene
+	if tutorial_scene == null:
+		return
+	var tutorial_root = tutorial_scene.instantiate()
 	add_child(tutorial_root)
 	tutorial_player = tutorial_root.get_node("Control")
 	tutorial_player.set("game", self)

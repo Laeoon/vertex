@@ -22,7 +22,8 @@ static func launch_level(world_id: String, level_idx: int = 0) -> bool:
 	var fallback_id: String = str(config.get("path", "")).get_file().trim_suffix(".level.json").trim_suffix(".json")
 	SceneParams.level_key = str(data.get("id", fallback_id))
 	_apply_to_scene_params(data)
-	SceneTransition.fade_to_scene("res://juego/ataque/escena_juego.tscn")
+	var target_scene: String = "res://juego/ataque/escena_juego.tscn" if DisplayServer.get_name() == "headless" else "res://escenas/loading_screen.tscn"
+	SceneTransition.fade_to_scene(target_scene)
 	return true
 
 
@@ -36,7 +37,8 @@ static func launch_tutorial(tutorial_json_path: String) -> bool:
 		return false
 	_apply_to_scene_params(parsed)
 	SceneParams.tutorial_path = tutorial_json_path
-	SceneTransition.fade_to_scene("res://juego/ataque/escena_juego.tscn")
+	var target_scene: String = "res://juego/ataque/escena_juego.tscn" if DisplayServer.get_name() == "headless" else "res://escenas/loading_screen.tscn"
+	SceneTransition.fade_to_scene(target_scene)
 	return true
 
 

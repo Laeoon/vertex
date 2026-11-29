@@ -473,6 +473,22 @@ func play_music(stream: AudioStream, volume_db: float = -10.0) -> void:
 		_music_player.play()
 
 
+func cache_music_stream(path: String, stream: AudioStream) -> void:
+	if path != "" and stream != null:
+		if stream is AudioStreamOggVorbis:
+			stream.loop = true
+		_music_cache[path] = stream
+
+
+func get_level_music_path(world_id: String, is_boss: bool = false) -> String:
+	var normalized_world := world_id.to_lower().strip_edges()
+	var playlist: Array = _world_music_playlists.get(normalized_world, [])
+	if playlist.is_empty():
+		return ""
+	var idx: int = 1 if (is_boss and playlist.size() > 1) else 0
+	return str(playlist[idx])
+
+
 func play_track(path: String, volume_db: float = -12.0) -> void:
 	if not _initialized or _music_player == null:
 		return
