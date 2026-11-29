@@ -214,13 +214,16 @@ func _input(event: InputEvent) -> void:
 		return
 	var vp := get_viewport()
 	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
-	if focus_owner is LineEdit:
-		return
 
 	if ke.keycode == KEY_TAB:
+		if focus_owner != null:
+			focus_owner.release_focus()
 		_rotate_drum(-1 if ke.shift_pressed else 1)
 		if vp != null:
 			vp.set_input_as_handled()
+		return
+
+	if focus_owner is LineEdit:
 		return
 
 	var num_idx: int = -1
@@ -252,17 +255,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					_arcade_tab.exit_game()
 					accept_event()
 				return
-			if _active_tab_idx == 3 and _eq_control != null and is_instance_valid(_eq_control) and _eq_control.has_focus():
-				return
-			var focus_owner: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
-			if focus_owner is LineEdit:
-				return
-			if ke.keycode == KEY_UP:
-				_rotate_drum(-1)
-				accept_event()
-			elif ke.keycode == KEY_DOWN:
-				_rotate_drum(1)
-				accept_event()
 
 
 func open_academy_app() -> void:
