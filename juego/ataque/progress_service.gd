@@ -28,6 +28,8 @@ class_name ProgressService extends RefCounted
 
 const DefensivePathfinder = preload("res://core/agents/defensive_pathfinder.gd")
 const LevelRegistryClass = preload("res://juego/system/level_registry.gd")
+const HACKER_STEALTH_NOISE_MAX: int = 60
+const HACKER_CRITICAL_NOISE: int = 85
 
 var _game: Node  # referencia a juego_ataque.gd
 var _par_cache: Dictionary = {}  # level_id -> {par_turnos, par_coste} (lazy)
@@ -38,17 +40,26 @@ func setup(game: Node) -> void:
 	_game = game
 
 
+func get_par_targets() -> Dictionary:
+	return _par_del_nivel()
+
+
 # ─── API pública ────────────────────────────────────────────────────
 
 func calculate_stars() -> int:
-	"""Calcula las estrellas ganadas (portado de `_calcular_estrellas`).
-
-	Tres modos de cálculo (ver `_calculo_base`); el resultado pasa por la
-	regla E3: con bonus_nodes declarados y todos visitados, 3★ es piso."""
+	"""Calcula las estrellas ganadas (Heist + Hacker con sigilo)."""
 	if _game == null:
 		return 1
 
 	var estrellas: int = _calculo_base()
+
+	# Modo Hacker: 3★ exige disciplina de sigilo (ruido < 60%); alerta crítica (>= 85%) topea en 1★.
+	if bool(_game.get("hacker_mode")) and _game.hacker_state is Dictionary:
+		var noise: int = int(_game.hacker_state.get("noise", 0))
+		if noise >= HACKER_CRITICAL_NOISE:
+			estrellas = mini(estrellas, 1)
+		elif noise >= HACKER_STEALTH_NOISE_MAX:
+			estrellas = mini(estrellas, 2)
 
 	# Regla E3: visitar TODOS los nodos bonus garantiza 3★ como piso —
 	# max(calculado, 3) sobre cualquier rama de cálculo (par, presupuesto
@@ -58,6 +69,47 @@ func calculate_stars() -> int:
 	if bool(_game.get("route_hint_used")):
 		estrellas = mini(estrellas, 2)
 	return estrellas
+
+
+func get_star_breakdown() -> Dictionary:
+	"""Devuelve el desglose legible de criterios de estrellas para UI/Overlay."""
+	var stars: int = calculate_stars()
+	if _game == null:
+		return {"stars": stars, "summary": "", "par_turnos": 0, "par_coste": 0.0}
+
+	var par: Dictionary = _par_del_nivel()
+	var par_t: int = int(par.get("par_turnos", 0))
+	var par_c: float = float(par.get("par_coste", 0.0))
+	var parts: PackedStringArray = []
+
+	if par_t > 0:
+		var t_ok: bool = _game.turn <= par_t
+		parts.append("Turnos: %d/%d %s" % [_game.turn, par_t, "✓" if t_ok else "✗"])
+	else:
+		parts.append("Turnos: %d" % _game.turn)
+
+	if par_c > 0.0:
+		var c_ok: bool = _game.player_total_cost <= par_c + 0.001
+		parts.append("Coste: %.1f/%.1f %s" % [_game.player_total_cost, par_c, "✓" if c_ok else "✗"])
+
+	if bool(_game.get("hacker_mode")) and _game.hacker_state is Dictionary:
+		var noise: int = int(_game.hacker_state.get("noise", 0))
+		var s_ok: bool = noise < HACKER_STEALTH_NOISE_MAX
+		parts.append("Ruido: %d%%/<%d%% %s" % [noise, HACKER_STEALTH_NOISE_MAX, "✓" if s_ok else "✗"])
+
+	if not _game.bonus_nodes.is_empty():
+		var b_ok: bool = _game.bonus_visitados.size() >= _game.bonus_nodes.size()
+		parts.append("Bonus: %d/%d %s" % [_game.bonus_visitados.size(), _game.bonus_nodes.size(), "★" if b_ok else "·"])
+
+	if bool(_game.get("route_hint_used")):
+		parts.append("Pista usada (máx 2★)")
+
+	return {
+		"stars": stars,
+		"summary": "  ·  ".join(parts),
+		"par_turnos": par_t,
+		"par_coste": par_c,
+	}
 
 
 func _calculo_base() -> int:

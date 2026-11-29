@@ -671,7 +671,7 @@ func _draw_spine_mission_node(
 
 	# Calificación de estrellas abajo: "★ ★ ☆"
 	var json_path: String = lvl_data.get("path", "")
-	var level_key: String = json_path.get_file().trim_suffix(".json")
+	var level_key: String = json_path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 	if level_key == "":
 		level_key = "%s_%d" % [world_id, global_idx]
 	var stars: int = progress.get(level_key, 0)
@@ -857,7 +857,7 @@ func _draw_bottom_command_strip(vp: Vector2, theme_col: Color) -> void:
 	var difficulty: int = lvl_data.get("difficulty", 1)
 	var briefing_text: String = LevelRegistry.get_level_briefing(world_id, g_idx)
 	var operator_id: String = LevelRegistry.get_level_operator(world_id, g_idx)
-	var level_key := json_path.get_file().trim_suffix(".json")
+	var level_key := json_path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 
 	# Column 1 (w = 230px, x = 40)
 	var tag_str := "MISIÓN %02d // ACTO %s" % [g_idx + 1, "I" if current_act == 1 else "II"]

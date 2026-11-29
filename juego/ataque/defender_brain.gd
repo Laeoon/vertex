@@ -557,23 +557,64 @@ func set_hovered_edge(edge: String) -> void:
 
 
 func calcular_estrellas() -> int:
-	var turn: int = _game.turn
-	var max_turns: int = _game.max_turns
-	var turnos_ratio: float = 1.0 - (float(turn) / float(max_turns)) if max_turns > 0 else 1.0
-	var max_blocks_est: int = defender_max_blocks if defender_max_blocks > 0 else (defender_blocks_per_turn * max_turns + 2)
-	var eficiencia: float = 1.0 - (float(defender_blocks_total_used) / float(max_blocks_est)) if max_blocks_est > 0 else 1.0
-	var penalizacion_cuarentena: float = float(quarantined_count) * 0.15
-	var score: float = (eficiencia * 0.5) + (turnos_ratio * 0.5) - penalizacion_cuarentena
+	return int(get_star_breakdown().get("stars", 1))
+
+
+func get_star_breakdown() -> Dictionary:
+	"""Calcula estrellas del modo Defensor con criterios explícitos y medibles."""
+	var turn: int = int(_game.turn) if _game != null else 0
+	var max_turns: int = int(_game.max_turns) if _game != null else 10
+	var par_turnos: int = maxi(4, int(round(float(max_turns) * 0.6)))
+	if _game != null and _game.get("_progress_service") != null and _game._progress_service.has_method("get_par_targets"):
+		var par_data: Dictionary = _game._progress_service.get_par_targets()
+		if int(par_data.get("par_turnos", 0)) > 0:
+			par_turnos = int(par_data["par_turnos"])
+	var par_bloques: int = maxi(4, par_turnos + 1)
+
 	var res: int = 1
-	if score >= 0.65:
+	var turns_3_ok: bool = turn <= par_turnos
+	var blocks_3_ok: bool = defender_blocks_total_used <= par_bloques
+	var turns_2_ok: bool = turn <= int(ceil(float(par_turnos) * 1.35))
+	var blocks_2_ok: bool = defender_blocks_total_used <= int(ceil(float(par_bloques) * 1.5))
+
+	if turns_3_ok and blocks_3_ok and quarantined_count == 0:
 		res = 3
-	elif score >= 0.35:
+	elif turns_2_ok and blocks_2_ok and quarantined_count <= 1:
 		res = 2
+	else:
+		res = 1
+
+	# Anclar todos los nodos dorados rescata +1★ (máx 3★)
+	var bonus_all: bool = false
+	if _game != null and "bonus_nodes" in _game and "bonus_visitados" in _game:
+		var bn: Array = _game.bonus_nodes
+		var bv: Array = _game.bonus_visitados
+		if not bn.is_empty() and bv.size() >= bn.size():
+			bonus_all = true
+			res = mini(3, res + 1)
 
 	# Si se interceptó la telemetría bajo niebla de guerra, el tope es 2 estrellas
 	if telemetry_intercepted:
 		res = mini(res, 2)
-	return res
+
+	var parts: PackedStringArray = []
+	parts.append("Turnos: %d/%d %s" % [turn, par_turnos, "✓" if turns_3_ok else "✗"])
+	parts.append("Bloqueos: %d/%d %s" % [defender_blocks_total_used, par_bloques, "✓" if blocks_3_ok else "✗"])
+	if quarantined_count > 0:
+		parts.append("Cuarentenas: %d ✗" % quarantined_count)
+	else:
+		parts.append("Cuarentenas: 0 ✓")
+	if bonus_all:
+		parts.append("Nodo Dorado ★")
+	if telemetry_intercepted:
+		parts.append("Radar usado (máx 2★)")
+
+	return {
+		"stars": res,
+		"summary": "  ·  ".join(parts),
+		"par_turnos": par_turnos,
+		"par_bloques": par_bloques,
+	}
 
 
 # ─── Helpers internos ─────────────────────────────────────────────

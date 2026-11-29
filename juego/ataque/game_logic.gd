@@ -108,8 +108,8 @@ func mover_jugador(destino: StringName) -> void:
 					HackerMechanicsClass.decay_noise(_game.hacker_state)
 				_game._check_hacker_consequences()
 			_game.mostrar_ruta()
-	if _game._ai_blocker != null:
-		_game._ai_blocker.update_telegraphed_edge()
+			if _game._ai_blocker != null:
+				_game._ai_blocker.update_telegraphed_edge()
 			_game.queue_redraw()
 			return
 		else:
@@ -193,14 +193,11 @@ func ganar() -> void:
 	var target: StringName = _game._target_actual()
 	var stars: int = _game._progress_service.calculate_stars()
 	_game._progress_service.save(stars)
-	var star_str: String = ""
-	for i in range(3):
-		star_str += "★" if i < stars else "☆"
 
 	if is_tutorial_level:
-		_game.mensaje_estado = "TUTORIAL COMPLETADO! Llegaste a %s en %d turnos  %s\nPresiona [Q] para volver al menú" % [target, _game.turn, star_str]
+		_game.mensaje_estado = "TUTORIAL COMPLETADO! Llegaste a %s en %d turnos\nPresiona [Q] para volver al menú" % [target, _game.turn]
 	else:
-		_game.mensaje_estado = "GANASTE! Llegaste a %s en %d turnos  %s" % [target, _game.turn, star_str]
+		_game.mensaje_estado = "GANASTE! Llegaste a %s en %d turnos" % [target, _game.turn]
 	GameLogger.info("JuegoAtaque", "VICTORIA en turno %d | estrellas: %d | coste: %.1f" % [_game.turn, stars, _game.player_total_cost])
 	_game.queue_redraw()
 
