@@ -38,11 +38,11 @@ from_id = &"Vestibulo"
 to_id = &"Generador"
 
 [sub_resource type="Resource" id="Resource_fab0u"]
-resource_name = "Generador_to_DataCenter"
+resource_name = "Generador_to_Oficinas"
 script = ExtResource("1_nraa8")
 from_id = &"Generador"
-to_id = &"DataCenter"
-transit_cost = 4.0
+to_id = &"Oficinas"
+transit_cost = 2.0
 
 [sub_resource type="Resource" id="Resource_qmkm3"]
 resource_name = "Monitoreo_to_DataCenter"
@@ -138,6 +138,33 @@ transit_cost = 4.0
 mitigation_capacity = 2.0
 protocol = &"HTTPS"
 
+[sub_resource type="Resource" id="Resource_gen_arch"]
+resource_name = "Generador_to_Archivo"
+script = ExtResource("1_nraa8")
+from_id = &"Generador"
+to_id = &"Archivo"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Resource_ofic_arch"]
+resource_name = "Oficinas_to_Archivo"
+script = ExtResource("1_nraa8")
+from_id = &"Oficinas"
+to_id = &"Archivo"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Resource_serv_crip"]
+resource_name = "Servidores_to_Cripto"
+script = ExtResource("1_nraa8")
+from_id = &"Servidores"
+to_id = &"Cripto"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
 [sub_resource type="Resource" id="Resource_ct7w4"]
 resource_name = "Entrada"
 script = ExtResource("2_k0fcx")
@@ -163,6 +190,7 @@ id = &"Generador"
 node_type = 4
 position = Vector2(240, 630)
 metadata = {
+"detection_chance": 0.65,
 "label": "Generador de respaldo"
 }
 
@@ -173,7 +201,7 @@ id = &"Monitoreo"
 node_type = 2
 position = Vector2(420, 280)
 metadata = {
-"detection_chance": 0.1,
+"detection_chance": 0.5,
 "label": "Centro de monitoreo"
 }
 
@@ -198,7 +226,7 @@ id = &"Servidores"
 node_type = 1
 position = Vector2(600, 430)
 metadata = {
-"detection_chance": 0.08,
+"detection_chance": 0.4,
 "label": "Sala de servidores"
 }
 
@@ -208,7 +236,7 @@ script = ExtResource("2_k0fcx")
 id = &"Cripto"
 position = Vector2(760, 650)
 metadata = {
-"detection_chance": 0.08,
+"detection_chance": 0.45,
 "label": "Sala criptográfica"
 }
 
@@ -218,7 +246,7 @@ script = ExtResource("2_k0fcx")
 id = &"DataCenter"
 position = Vector2(790, 290)
 metadata = {
-"detection_chance": 0.12,
+"detection_chance": 0.55,
 "label": "Data center"
 }
 
@@ -235,4 +263,4 @@ metadata = {
 [resource]
 script = ExtResource("3_jywaj")
 nodes = Array[ExtResource("2_k0fcx")]([SubResource("Resource_ct7w4"), SubResource("Resource_mjlw5"), SubResource("Resource_ktwss"), SubResource("Resource_hy8ys"), SubResource("Resource_g4p1l"), SubResource("Resource_itdm1"), SubResource("Resource_xfw2w"), SubResource("Resource_3hn67"), SubResource("Resource_4ktv3"), SubResource("Resource_vpyws")])
-edges = Array[ExtResource("1_nraa8")]([SubResource("Resource_o3v6m"), SubResource("Resource_d6vti"), SubResource("Resource_dli7f"), SubResource("Resource_x7kl8"), SubResource("Resource_ld0qp"), SubResource("Resource_fab0u"), SubResource("Resource_qmkm3"), SubResource("Resource_owdss"), SubResource("Resource_6krsq"), SubResource("Resource_qwp5e"), SubResource("Resource_vmqop"), SubResource("Resource_ekgv7"), SubResource("Resource_4cl46"), SubResource("Resource_4n7wf"), SubResource("Resource_xee7w"), SubResource("Resource_jahvh"), SubResource("Resource_2khsh"), SubResource("Resource_entr_gen"), SubResource("Resource_crip_bov")])
+edges = Array[ExtResource("1_nraa8")]([SubResource("Resource_o3v6m"), SubResource("Resource_d6vti"), SubResource("Resource_dli7f"), SubResource("Resource_x7kl8"), SubResource("Resource_ld0qp"), SubResource("Resource_fab0u"), SubResource("Resource_qmkm3"), SubResource("Resource_owdss"), SubResource("Resource_6krsq"), SubResource("Resource_qwp5e"), SubResource("Resource_vmqop"), SubResource("Resource_ekgv7"), SubResource("Resource_4cl46"), SubResource("Resource_4n7wf"), SubResource("Resource_xee7w"), SubResource("Resource_jahvh"), SubResource("Resource_2khsh"), SubResource("Resource_entr_gen"), SubResource("Resource_crip_bov"), SubResource("Resource_gen_arch"), SubResource("Resource_ofic_arch"), SubResource("Resource_serv_crip")])

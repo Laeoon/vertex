@@ -758,7 +758,7 @@ func draw_edges(
 	selected_neighbor: StringName = &"",
 	is_secret_sector: bool = false,
 	mode: String = "",
-	telegraphed_edge: String = ""
+	_telegraphed_edge: String = ""
 ) -> void:
 	# Caché de geometría estática de aristas (evita O(E*N) Geometry2D + Bézier 15 pts cada frame)
 	var geom_key: String = "%d|%d|%d|%.1f" % [
@@ -884,10 +884,6 @@ func draw_edges(
 		elif is_hovered:
 			edge_color = Color(1.0, 0.6, 0.0, 0.95)
 			line_width = 4.0
-		elif telegraphed_edge != "" and edge_key == telegraphed_edge and not game_over:
-			var warn_pulse: float = 0.55 + sin(Time.get_ticks_msec() * 0.008) * 0.35
-			edge_color = Color(1.0, 0.72, 0.12, warn_pulse)
-			line_width = 3.2
 		elif is_secret_sector:
 			# Sector 0 Triad Daemon branch coloring
 			var f_str := String(e.from_id)
