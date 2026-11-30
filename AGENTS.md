@@ -4,3 +4,11 @@
 2. **Zero-Hang Headless Testing**: All tests must run cleanly in headless mode. Use `call_deferred("_run_tests")`, bounded timeouts, and avoid blocking waits or waiting for physical input devices.
 3. **Custom Rendering & UI Safety**: In custom `_draw()` renderers (`game_renderer.gd`, `level_select_screen.gd`, `profile_renderer.gd`, `database_renderer.gd`), draw full-screen backgrounds before applying camera transforms `draw_set_transform(pan, 0.0, Vector2(zoom, zoom))` and prevent HUD text/chip overlaps.
 4. **Architecture & Localization**: Maintain clean architecture and formal neutral Spanish for canonical narrative strings alongside `es`/`en`/`pt` localization keys.
+
+## Project Skills
+
+- `vertex-level-authoring-and-balance` (`.agents/skills/vertex-level-authoring-and-balance/SKILL.md`): Trigger: `VERTEX level, balance level, heist, hacker, cybersecurity, par_turnos, IPT, difficulty 1..10, validate_levels`. Crear, auditar y rebalancear niveles respetando schemas v1/v2, determinismo y la escala `1..10` de 3 Actos.
+
+## Bitácora Local
+
+- Antes de planificar o retomar trabajo en VERTEX, consultar `.local/VERTEX_BITACORA.md` (si existe localmente; está excluida de Git) y el espejo en Engram (`project: "vertex"`, `topic_key: "vertex/bitacora-roadmap"`). Actualizar ambos al cerrar cada hito.
