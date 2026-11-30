@@ -332,6 +332,8 @@ func reset_state() -> void:
 		_game.topology_zoom = 1.0
 	if _game._move_tween != null and _game._move_tween.is_valid():
 		_game._move_tween.kill()
+	if _game._enemy_tween != null and _game._enemy_tween.is_valid():
+		_game._enemy_tween.kill()
 	_game.current_waypoint_idx = -1 if _game.waypoints.is_empty() else 0
 	# Detección/persecución: limpieza en `_pursuit_system.reset()` (porta el
 	# viejo `alerted_nodes.clear()` + `pursuers.clear()` + `_pursuer_next_id=1`).

@@ -33,6 +33,8 @@ var _cinematic_overlay: Control
 
 # Mini-map cache: json_path -> Dictionary {nodes, edges}
 var _minimap_cache: Dictionary = {}
+var _wrapped_briefing_key: String = ""
+var _wrapped_briefing_lines: Array[String] = []
 
 # Rects interactivos para mouse y pantalla táctil
 var _back_rect: Rect2 = Rect2()
@@ -122,7 +124,7 @@ func _ready() -> void:
 
 	_entrance_anim = 0.0
 	_calculate_act_rects(_get_viewport_size())
-	queue_redraw()
+	call_deferred("_prewarm_current_act_caches")
 
 
 func setup(p_world_id: String) -> void:
@@ -145,6 +147,20 @@ func _load_world_data() -> void:
 		level_nodes = reg_world.get("levels", [])
 	_entrance_anim = 0.0
 	_calculate_act_rects(_get_viewport_size())
+	call_deferred("_prewarm_current_act_caches")
+
+
+func _prewarm_current_act_caches() -> void:
+	var act_levels: Array = _get_current_act_levels()
+	for i in range(act_levels.size()):
+		var lvl_data: Dictionary = act_levels[i] as Dictionary
+		var g_idx: int = _get_global_level_index(i)
+		if not _is_level_unlocked(g_idx):
+			continue
+		var json_path: String = str(lvl_data.get("path", ""))
+		if json_path != "":
+			_get_cached_level_meta(json_path)
+			_get_or_load_minimap(json_path)
 
 
 func set_act(act_num: int) -> void:
@@ -155,6 +171,7 @@ func set_act(act_num: int) -> void:
 		_carousel_offset = 0.0
 		_entrance_anim = 0.0
 		_play_sfx("click")
+		call_deferred("_prewarm_current_act_caches")
 		queue_redraw()
 
 
@@ -921,9 +938,12 @@ func _draw_bottom_command_strip(vp: Vector2, theme_col: Color) -> void:
 		lore_text = "Acceso denegado. Se requiere completar la misión anterior para desbloquear el vector de intrusión."
 	var full_desc := "%s %s" % [prefix, lore_text]
 	var col3_w := (cta_x - 14.0) - 514.0
-	var wrapped := _wrap_text(full_desc, font, small_font_size, col3_w)
+	var wrap_key: String = "%s|%d" % [full_desc, int(col3_w)]
+	if wrap_key != _wrapped_briefing_key:
+		_wrapped_briefing_key = wrap_key
+		_wrapped_briefing_lines = _wrap_text(full_desc, font, small_font_size, col3_w)
 	var ly := vp.y - 124.0
-	for line in wrapped:
+	for line in _wrapped_briefing_lines:
 		draw_string(font, Vector2(514.0, ly), line, HORIZONTAL_ALIGNMENT_LEFT, col3_w, small_font_size, BrandClass.TEXT)
 		ly += 18.0
 
@@ -968,11 +988,15 @@ func _draw_live_minimap(rect: Rect2, json_path: String, theme_col: Color, is_unl
 		return
 
 	var edge_col := BrandClass.with_alpha(theme_col, 0.35)
+	var edge_pts: PackedVector2Array = PackedVector2Array()
 	for e: Vector2i in edges:
 		if e.x < nodes.size() and e.y < nodes.size():
 			var p1: Vector2 = _norm_to_rect(nodes[e.x]["pos"], rect)
 			var p2: Vector2 = _norm_to_rect(nodes[e.y]["pos"], rect)
-			draw_line(p1, p2, edge_col, 1.5)
+			edge_pts.append(p1)
+			edge_pts.append(p2)
+	if not edge_pts.is_empty():
+		draw_multiline(edge_pts, edge_col, 1.5)
 
 	for i in range(nodes.size()):
 		var n: Dictionary = nodes[i]

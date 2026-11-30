@@ -37,6 +37,9 @@ var small_font_size: int = 12
 var _skip_rect: Rect2 = Rect2()
 var _advance_rect: Rect2 = Rect2()
 var _hovered_skip: bool = false
+var _redraw_accum: float = 0.0
+var _scanline_points: PackedVector2Array = PackedVector2Array()
+var _scanline_cached_vp: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -217,7 +220,10 @@ func _process(delta: float) -> void:
 		if sw["alpha"] <= 0.0:
 			_shockwaves.remove_at(i)
 
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.033:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -290,13 +296,19 @@ func _draw() -> void:
 	# Fondo opaco estilo terminal táctica
 	draw_rect(Rect2(Vector2.ZERO, vp), Color(0.04, 0.05, 0.08, 0.94))
 
-	# Scanlines sutiles
-	var scan_gap := 4.0
-	var scan_col := Color(theme_color.r, theme_color.g, theme_color.b, 0.025)
-	var y := 0.0
-	while y < vp.y:
-		draw_line(Vector2(0, y), Vector2(vp.x, y), scan_col, 1.0)
-		y += scan_gap
+	# Scanlines sutiles (cacheadas por viewport y dibujadas en una sola llamada)
+	if _scanline_cached_vp != vp:
+		_scanline_cached_vp = vp
+		_scanline_points.clear()
+		var scan_gap: float = 4.0
+		var y: float = 0.0
+		while y < vp.y:
+			_scanline_points.append(Vector2(0.0, y))
+			_scanline_points.append(Vector2(vp.x, y))
+			y += scan_gap
+	if not _scanline_points.is_empty():
+		var scan_col := Color(theme_color.r, theme_color.g, theme_color.b, 0.025)
+		draw_multiline(_scanline_points, scan_col, 1.0)
 
 	# Encabezado superior
 	_draw_header(vp, theme_color, op_data)

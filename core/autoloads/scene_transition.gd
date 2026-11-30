@@ -63,6 +63,7 @@ func _ready() -> void:
 		_dive_warp_sin.append(sin(a))
 
 	_resize_rect()
+	set_process(false)
 
 
 func _cache_dive_banner(is_in: bool, target_path: String) -> void:
@@ -196,6 +197,7 @@ func dive_in_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duration
 	_is_transitioning = true
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dive_mode = DiveMode.IN
+	set_process(true)
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = path
@@ -224,6 +226,7 @@ func dive_in_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duration
 	await tween2.finished
 
 	_dive_mode = DiveMode.NONE
+	set_process(false)
 	_dive_progress = 0.0
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
@@ -246,6 +249,7 @@ func dive_out_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duratio
 	_is_transitioning = true
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dive_mode = DiveMode.OUT
+	set_process(true)
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = path
@@ -268,6 +272,7 @@ func dive_out_to_scene(path: String, origin_pos: Vector2 = Vector2.ZERO, duratio
 	await tween.finished
 
 	_dive_mode = DiveMode.NONE
+	set_process(false)
 	_dive_progress = 0.0
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
@@ -289,6 +294,7 @@ func dive_in_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, target
 	_is_transitioning = true
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dive_mode = DiveMode.IN
+	set_process(true)
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = target_tag
@@ -315,6 +321,7 @@ func dive_in_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, target
 	await tween2.finished
 
 	_dive_mode = DiveMode.NONE
+	set_process(false)
 	_dive_progress = 0.0
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
@@ -336,6 +343,7 @@ func dive_out_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, durat
 	_is_transitioning = true
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dive_mode = DiveMode.OUT
+	set_process(true)
 	_dive_progress = 0.0
 	_dive_center = origin_pos
 	_dive_target_path = ""
@@ -357,6 +365,7 @@ func dive_out_action(action: Callable, origin_pos: Vector2 = Vector2.ZERO, durat
 	await tween.finished
 
 	_dive_mode = DiveMode.NONE
+	set_process(false)
 	_dive_progress = 0.0
 	_dive_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false

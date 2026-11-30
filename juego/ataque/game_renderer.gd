@@ -19,6 +19,8 @@ var _cached_hops_key: String = ""
 var _cached_hops_val: int = 3
 var _edge_geom_cache_key: String = ""
 var _edge_geom_cache: Dictionary = {}
+var _node_proximity_cache_key: String = ""
+var _node_proximity_cache: Dictionary = {}
 var _text_width_cache: Dictionary = {}
 
 
@@ -1039,6 +1041,27 @@ func draw_nodes(
 		if n != null:
 			nodos_res[n.id] = n
 
+	var prox_key: String = "%d|%d" % [graph.get_instance_id() if graph != null else 0, node_positions.size()]
+	if prox_key != _node_proximity_cache_key:
+		_node_proximity_cache_key = prox_key
+		_node_proximity_cache.clear()
+		for pid_a in node_positions.keys():
+			var pa: Vector2 = node_positions[pid_a] as Vector2
+			var close_h: bool = false
+			var higher_x: bool = false
+			for pid_b in node_positions.keys():
+				if pid_b == pid_a:
+					continue
+				var pb: Vector2 = node_positions[pid_b] as Vector2
+				var dx: float = absf(pb.x - pa.x)
+				var dy: float = absf(pb.y - pa.y)
+				if dx > 0.1 and dx < 155.0 and dy < 32.0:
+					close_h = true
+					if pa.x > pb.x:
+						higher_x = true
+					break
+			_node_proximity_cache[pid_a] = {"close": close_h, "higher_x": higher_x}
+
 	for nid in node_positions.keys():
 		var nid_str: StringName = nid as StringName
 		if hidden_nodes.has(nid_str) or hidden_nodes.has(String(nid_str)):
@@ -1220,26 +1243,15 @@ func draw_nodes(
 		var used_font_size: int = font_size
 		var label_y_offset: float = 0.0
 
-		var has_close_horizontal_node: bool = false
-		var is_higher_x_than_close_node: bool = false
-		for other_id in node_positions.keys():
-			if other_id == nid:
-				continue
-			var other_p: Vector2 = node_positions[other_id] as Vector2
-			var dx: float = absf(other_p.x - pos.x)
-			var dy: float = absf(other_p.y - pos.y)
-			if dx > 0.1 and dx < 155.0 and dy < 32.0:
-				has_close_horizontal_node = true
-				if pos.x > other_p.x:
-					is_higher_x_than_close_node = true
-				break
+		var prox_info: Dictionary = _node_proximity_cache.get(nid, {}) as Dictionary
+		var has_close_horizontal_node: bool = bool(prox_info.get("close", false))
+		var is_higher_x_than_close_node: bool = bool(prox_info.get("higher_x", false))
 
 		if label_text.length() > 16 and has_close_horizontal_node:
 			used_font_size = tiny_font_size
 			label_y_offset = -8.0 if is_higher_x_than_close_node else 6.0
 
-		var text_sz: Vector2 = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, used_font_size) if font else Vector2(label_text.length() * 8.0, 14.0)
-		var text_w: float = text_sz.x
+		var text_w: float = _measure_text_w(label_text, used_font_size, label_text.length() * 8.0)
 		var label_x: float = pos.x - text_w / 2.0
 		var label_y: float = pos.y - radius - 8.0 + label_y_offset
 		var box_h: float = 14.0 if used_font_size == tiny_font_size else 18.0
@@ -1431,7 +1443,14 @@ func draw_optimal_overlay(
 		var to_id: StringName = StringName(optimal_path[i + 1])
 		if hidden_nodes.has(from_id) or hidden_nodes.has(to_id) or hidden_nodes.has(String(from_id)) or hidden_nodes.has(String(to_id)):
 			continue
-		var pts: PackedVector2Array = compute_edge_curve_points(from_id, to_id, node_positions, node_radius, graph)
+		var edge_key: String = "%s→%s" % [from_id, to_id]
+		var pts: PackedVector2Array = PackedVector2Array()
+		if _edge_geom_cache.has(edge_key):
+			var cached_geom: Dictionary = _edge_geom_cache[edge_key] as Dictionary
+			if cached_geom.has("puntos"):
+				pts = cached_geom["puntos"] as PackedVector2Array
+		if pts.is_empty():
+			pts = compute_edge_curve_points(from_id, to_id, node_positions, node_radius, graph)
 		if pts.size() < 2:
 			continue
 
@@ -1478,8 +1497,8 @@ func draw_optimal_overlay(
 		var badge_pos := pos + Vector2(node_radius + 7.0, -node_radius - 5.0)
 		draw_circle(badge_pos, 9.0, Color(0.04, 0.15, 0.08, 0.92))
 		draw_circle(badge_pos, 9.0, Color(0.22, 1.0, 0.53, 0.85), false, 1.2)
-		var num_sz := font.get_string_size(step_str, HORIZONTAL_ALIGNMENT_CENTER, -1, tiny_font_size) if font else Vector2(7.0, 10.0)
-		draw_string(Vector2(badge_pos.x - num_sz.x * 0.5, badge_pos.y + 4.0), step_str, HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, Color(0.85, 1.0, 0.9))
+		var num_w: float = _measure_text_w(step_str, tiny_font_size, 7.0)
+		draw_string(Vector2(badge_pos.x - num_w * 0.5, badge_pos.y + 4.0), step_str, HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, Color(0.85, 1.0, 0.9))
 
 
 func draw_node_info_panel(
