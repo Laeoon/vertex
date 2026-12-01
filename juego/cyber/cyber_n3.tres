@@ -7,11 +7,12 @@
 [sub_resource type="Resource" id="Node_Defensor"]
 script = ExtResource("2_node")
 id = &"Defensor"
-display_name = "Defensor SOC"
+display_name = "Defensor"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(100, 140)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.0,
 "label": "Consola SOC / EDR"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_InfiltrationPoint"]
 script = ExtResource("2_node")
 id = &"InfiltrationPoint"
-display_name = "Punto de Infiltración"
+display_name = "InfiltrationPoint"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(100, 380)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.3,
 "label": "Vector de intrusión inicial"
 }
@@ -31,11 +33,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_PerimeterFirewall"]
 script = ExtResource("2_node")
 id = &"PerimeterFirewall"
-display_name = "Firewall Perimetral"
+display_name = "PerimeterFirewall"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(280, 230)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.2,
 "has_firewall": true,
 "label": "Inspección perimetral"
@@ -44,11 +47,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_IngressController"]
 script = ExtResource("2_node")
 id = &"IngressController"
-display_name = "Ingress Controller"
+display_name = "IngressController"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(280, 390)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.15,
 "label": "Balanceador Ingress K8s"
 }
@@ -56,11 +60,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Honeypot_Decoy"]
 script = ExtResource("2_node")
 id = &"Honeypot_Decoy"
-display_name = "Honeypot Trampa"
+display_name = "Honeypot Decoy"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(280, 550)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.85,
 "is_honeypot": true,
 "label": "Señuelo de telemetría forense"
@@ -69,11 +74,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_DMZ_WebService"]
 script = ExtResource("2_node")
 id = &"DMZ_WebService"
-display_name = "Web Service DMZ"
+display_name = "DMZ WebService"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(480, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15,
 "label": "Frontend público"
 }
@@ -81,11 +87,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_K8s_ServiceMesh"]
 script = ExtResource("2_node")
 id = &"K8s_ServiceMesh"
-display_name = "Cluster Service Mesh"
+display_name = "K8s ServiceMesh"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(480, 370)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.2,
 "label": "Malla Istio / Microservicios"
 }
@@ -93,11 +100,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_EDR_Collector"]
 script = ExtResource("2_node")
 id = &"EDR_Collector"
-display_name = "Sensor EDR Central"
+display_name = "EDR Collector"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(480, 540)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.4,
 "label": "Sonda Forense y Telemetría"
 }
@@ -105,11 +113,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Auth_Service"]
 script = ExtResource("2_node")
 id = &"Auth_Service"
-display_name = "Servidor Auth / IAM"
+display_name = "Auth Service"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(690, 180)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.25,
 "label": "Gestor de identidades OAuth/SAML"
 }
@@ -117,11 +126,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_App_Microservice"]
 script = ExtResource("2_node")
 id = &"App_Microservice"
-display_name = "Microservicio Core"
+display_name = "App Microservice"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(690, 350)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.15,
 "label": "Lógica de negocio interna"
 }
@@ -129,11 +139,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Event_Broker"]
 script = ExtResource("2_node")
 id = &"Event_Broker"
-display_name = "Broker de Eventos"
+display_name = "Event Broker"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(690, 520)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.15,
 "label": "Bus Kafka / Mensajería"
 }
@@ -141,11 +152,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Internal_Firewall"]
 script = ExtResource("2_node")
 id = &"Internal_Firewall"
-display_name = "Firewall Interno"
+display_name = "Internal Firewall"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(890, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.3,
 "has_firewall": true,
 "label": "Aislamiento de zona crítica"
@@ -154,11 +166,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Worker_Node"]
 script = ExtResource("2_node")
 id = &"Worker_Node"
-display_name = "Nodo Worker K8s"
+display_name = "Worker Node"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(890, 360)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.2,
 "label": "Procesamiento de cargas de trabajo"
 }
@@ -166,11 +179,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Analytics_DB"]
 script = ExtResource("2_node")
 id = &"Analytics_DB"
-display_name = "Base de Datos Analítica"
+display_name = "Analytics DB"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(890, 530)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.2,
 "label": "Data Warehouse y telemetría"
 }
@@ -178,11 +192,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Bastion_Host"]
 script = ExtResource("2_node")
 id = &"Bastion_Host"
-display_name = "Host Bastión"
+display_name = "Bastion Host"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(1090, 240)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.35,
 "label": "Acceso privilegiado SSH/MFA"
 }
@@ -190,11 +205,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_CrownJewels"]
 script = ExtResource("2_node")
 id = &"CrownJewels"
-display_name = "Crown Jewels Vault"
+display_name = "CrownJewels"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(1090, 430)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.0,
 "label": "Bóveda de Secretos y Criptografía"
 }

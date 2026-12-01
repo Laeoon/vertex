@@ -7,11 +7,12 @@
 [sub_resource type="Resource" id="Node_Inicio"]
 script = ExtResource("2_node")
 id = &"Inicio"
-display_name = "Inicio"
+display_name = "Gateway WAN"
 node_type = 0
 initial_state = &"disponible"
 position = Vector2(60, 300)
 metadata = {
+"icon_variant": "gateway_wan",
 "detection_chance": 0.0,
 "label": "Punto de entrada"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Perimetro"]
 script = ExtResource("2_node")
 id = &"Perimetro"
-display_name = "Perímetro"
+display_name = "Perimetro"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(200, 150)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.05,
 "label": "Capa perimetral"
 }
@@ -31,11 +33,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Lobby"]
 script = ExtResource("2_node")
 id = &"Lobby"
-display_name = "Lobby"
+display_name = "Router Acceso"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(350, 150)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.08,
 "label": "Zona de acceso público"
 }
@@ -48,6 +51,7 @@ node_type = 4
 initial_state = &"disponible"
 position = Vector2(500, 150)
 metadata = {
+"icon_variant": "workstation_desktop",
 "detection_chance": 0.12,
 "label": "Oficinas administrativas"
 }
@@ -55,11 +59,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_ServerRoom"]
 script = ExtResource("2_node")
 id = &"ServerRoom"
-display_name = "Servidor"
+display_name = "ServerRoom"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(650, 200)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.10,
 "has_firewall": true,
 "label": "Cuarto de servidores"
@@ -68,11 +73,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Boveda"]
 script = ExtResource("2_node")
 id = &"Boveda"
-display_name = "Bóveda"
+display_name = "Bóveda SQL"
 node_type = 5
 initial_state = &"disponible"
 position = Vector2(820, 300)
 metadata = {
+"icon_variant": "database_shard",
 "detection_chance": 0.0,
 "label": "Base de datos principal"
 }
@@ -80,11 +86,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Almacen"]
 script = ExtResource("2_node")
 id = &"Almacen"
-display_name = "Almacén"
+display_name = "Almacen"
 node_type = 4
 initial_state = &"disponible"
 position = Vector2(300, 450)
 metadata = {
+"icon_variant": "workstation_desktop",
 "detection_chance": 0.06,
 "label": "Archivo general"
 }
@@ -92,11 +99,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Cajas"]
 script = ExtResource("2_node")
 id = &"Cajas"
-display_name = "Cajas Fuertes"
+display_name = "Terminal Bóveda"
 node_type = 5
 initial_state = &"disponible"
 position = Vector2(480, 420)
 metadata = {
+"icon_variant": "database_shard",
 "detection_chance": 0.15,
 "security_spawn": true,
 "label": "Cajas de seguridad"
@@ -105,11 +113,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_SegExt"]
 script = ExtResource("2_node")
 id = &"SegExt"
-display_name = "Seg. Externa"
+display_name = "SegExt"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(200, 500)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.10,
 "has_firewall": true,
 "label": "Puesto de seguridad"
@@ -123,6 +132,7 @@ node_type = 1
 initial_state = &"disponible"
 position = Vector2(400, 530)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.20,
 "label": "Centro de monitoreo"
 }
@@ -130,11 +140,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Pasillo"]
 script = ExtResource("2_node")
 id = &"Pasillo"
-display_name = "Pasillo"
+display_name = "Switch Troncal"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(500, 300)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.0,
 "label": "Conexión interna"
 }
@@ -142,11 +153,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Acceso"]
 script = ExtResource("2_node")
 id = &"Acceso"
-display_name = "Acceso Restringido"
+display_name = "Acceso"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(660, 420)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.18,
 "has_firewall": true,
 "security_spawn": true,

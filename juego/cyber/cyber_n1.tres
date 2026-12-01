@@ -12,6 +12,7 @@ node_type = 1
 initial_state = &"disponible"
 position = Vector2(60, 100)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.0,
 "label": "Puesto de control"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Internet"]
 script = ExtResource("2_node")
 id = &"Internet"
-display_name = "Internet"
+display_name = "Gateway Internet"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(60, 300)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.25,
 "label": "Fuente de amenazas"
 }
@@ -31,11 +33,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_FirewallPer"]
 script = ExtResource("2_node")
 id = &"FirewallPer"
-display_name = "Firewall Perimetral"
+display_name = "FirewallPer"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.10,
 "has_firewall": true,
 "label": "Primera línea de defensa"
@@ -44,11 +47,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_DMZ"]
 script = ExtResource("2_node")
 id = &"DMZ"
-display_name = "DMZ"
+display_name = "Subred DMZ"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(380, 200)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.08,
 "label": "Zona desmilitarizada"
 }
@@ -56,11 +60,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_InternalFW"]
 script = ExtResource("2_node")
 id = &"InternalFW"
-display_name = "Internal FW"
+display_name = "InternalFW"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(540, 250)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.12,
 "has_firewall": true,
 "security_spawn": true,
@@ -70,11 +75,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_ServInterno"]
 script = ExtResource("2_node")
 id = &"ServInterno"
-display_name = "Servidor Interno"
+display_name = "ServInterno"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(700, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15,
 "label": "Servidor de aplicaciones"
 }
@@ -82,11 +88,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Database"]
 script = ExtResource("2_node")
 id = &"Database"
-display_name = "Database"
+display_name = "Base de Datos"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(820, 350)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.0,
 "label": "Datos críticos — PROTEGER"
 }
@@ -99,6 +106,7 @@ node_type = 2
 initial_state = &"disponible"
 position = Vector2(250, 450)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.15,
 "label": "Proxy inverso"
 }
@@ -106,11 +114,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_MailServer"]
 script = ExtResource("2_node")
 id = &"MailServer"
-display_name = "Mail Server"
+display_name = "Servidor Correo"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(420, 450)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.10,
 "label": "Servidor de correo"
 }
@@ -123,6 +132,7 @@ node_type = 2
 initial_state = &"disponible"
 position = Vector2(250, 550)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.20,
 "label": "Sistema de Detección"
 }
@@ -135,6 +145,7 @@ node_type = 2
 initial_state = &"disponible"
 position = Vector2(500, 550)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.12,
 "label": "Monitoreo de tráfico"
 }

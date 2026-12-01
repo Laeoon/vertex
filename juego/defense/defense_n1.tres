@@ -7,11 +7,12 @@
 [sub_resource type="Resource" id="Node_Internet"]
 script = ExtResource("2_node")
 id = &"Internet"
-display_name = "Internet"
+display_name = "Gateway Internet"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(60, 300)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.0,
 "label": "Origen del ataque"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_FirewallExt"]
 script = ExtResource("2_node")
 id = &"FirewallExt"
-display_name = "FW Externo"
+display_name = "FirewallExt"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 150)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.0,
 "has_firewall": true,
 "label": "Primera línea"
@@ -32,11 +34,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_DMZ"]
 script = ExtResource("2_node")
 id = &"DMZ"
-display_name = "DMZ"
+display_name = "Subred DMZ"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(420, 150)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.0,
 "label": "Zona desmilitarizada"
 }
@@ -44,11 +47,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_FirewallInt"]
 script = ExtResource("2_node")
 id = &"FirewallInt"
-display_name = "FW Interno"
+display_name = "FirewallInt"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(600, 250)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.0,
 "has_firewall": true,
 "label": "Capa interna"
@@ -57,11 +61,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_DataCenter"]
 script = ExtResource("2_node")
 id = &"DataCenter"
-display_name = "Data Center"
+display_name = "Core DataCenter"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(800, 300)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.0,
 "label": "Datos críticos"
 }
@@ -74,6 +79,7 @@ node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 450)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.0,
 "label": "Proxy inverso"
 }
@@ -81,11 +87,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_BackupRoute"]
 script = ExtResource("2_node")
 id = &"BackupRoute"
-display_name = "Ruta Backup"
+display_name = "BackupRoute"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(420, 450)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.0,
 "label": "Enlace secundario"
 }

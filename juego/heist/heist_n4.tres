@@ -169,9 +169,11 @@ protocol = &"INTERNAL"
 resource_name = "Entrada"
 script = ExtResource("2_k0fcx")
 id = &"Entrada"
+display_name = "Gateway WAN"
 node_type = 0
 position = Vector2(90, 400)
 metadata = {
+"icon_variant": "gateway_wan",
 "label": "Entrada principal",
 "security_spawn": true
 }
@@ -180,16 +182,22 @@ metadata = {
 resource_name = "Vestibulo"
 script = ExtResource("2_k0fcx")
 id = &"Vestibulo"
+display_name = "Switch Borde"
 node_type = 2
 position = Vector2(240, 400)
+metadata = {
+"icon_variant": "router_edge"
+}
 
 [sub_resource type="Resource" id="Resource_ktwss"]
 resource_name = "Generador"
 script = ExtResource("2_k0fcx")
 id = &"Generador"
+display_name = "Nodo UPS"
 node_type = 4
 position = Vector2(240, 630)
 metadata = {
+"icon_variant": "workstation_terminal",
 "detection_chance": 0.65,
 "label": "Generador de respaldo"
 }
@@ -198,9 +206,11 @@ metadata = {
 resource_name = "Monitoreo"
 script = ExtResource("2_k0fcx")
 id = &"Monitoreo"
+display_name = "Terminal NOC"
 node_type = 2
 position = Vector2(420, 280)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.5,
 "label": "Centro de monitoreo"
 }
@@ -209,23 +219,33 @@ metadata = {
 resource_name = "Oficinas"
 script = ExtResource("2_k0fcx")
 id = &"Oficinas"
+display_name = "Workstation L2"
 node_type = 4
 position = Vector2(430, 540)
+metadata = {
+"icon_variant": "workstation_laptop"
+}
 
 [sub_resource type="Resource" id="Resource_itdm1"]
 resource_name = "Archivo"
 script = ExtResource("2_k0fcx")
 id = &"Archivo"
+display_name = "Rack Archivo"
 node_type = 4
 position = Vector2(600, 650)
+metadata = {
+"icon_variant": "workstation_terminal"
+}
 
 [sub_resource type="Resource" id="Resource_xfw2w"]
 resource_name = "Servidores"
 script = ExtResource("2_k0fcx")
 id = &"Servidores"
+display_name = "Rack Blade-01"
 node_type = 1
 position = Vector2(600, 430)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.4,
 "label": "Sala de servidores"
 }
@@ -234,8 +254,10 @@ metadata = {
 resource_name = "Cripto"
 script = ExtResource("2_k0fcx")
 id = &"Cripto"
+display_name = "HSM Cripto"
 position = Vector2(760, 650)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.45,
 "label": "Sala criptográfica"
 }
@@ -244,8 +266,10 @@ metadata = {
 resource_name = "DataCenter"
 script = ExtResource("2_k0fcx")
 id = &"DataCenter"
+display_name = "Core DataCenter"
 position = Vector2(790, 290)
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.55,
 "label": "Data center"
 }
@@ -254,8 +278,10 @@ metadata = {
 resource_name = "Boveda"
 script = ExtResource("2_k0fcx")
 id = &"Boveda"
+display_name = "Bóveda SQL"
 position = Vector2(980, 380)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.1,
 "label": "Bóveda de datos"
 }

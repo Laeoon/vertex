@@ -7,11 +7,12 @@
 [sub_resource type="Resource" id="Node_Defensor"]
 script = ExtResource("2_node")
 id = &"Defensor"
-display_name = "SOC Central"
+display_name = "Defensor"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(80, 80)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.0,
 "label": "Centro de Operaciones de Seguridad"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_ThreatActor"]
 script = ExtResource("2_node")
 id = &"AdvancedThreatActor"
-display_name = "APT Threat Actor"
+display_name = "Firewall WAF"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(80, 360)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.35,
 "label": "Vector de intrusión avanzada"
 }
@@ -31,11 +33,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_EdgeFirewall"]
 script = ExtResource("2_node")
 id = &"EdgeFirewall"
-display_name = "NGFW Perimetral"
+display_name = "EdgeFirewall"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(240, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "has_firewall": true,
 "label": "Firewall de nueva generación"
 }
@@ -43,22 +46,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_BgpRouter"]
 script = ExtResource("2_node")
 id = &"BgpRouter"
-display_name = "Enlace BGP"
+display_name = "BgpRouter"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(240, 500)
 metadata = {
+"icon_variant": "router_core",
 "label": "Ruta exterior troncal"
 }
 
 [sub_resource type="Resource" id="Node_WAF"]
 script = ExtResource("2_node")
 id = &"WAF_Cluster"
-display_name = "Cluster WAF"
+display_name = "WAF Cluster"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 160)
 metadata = {
+"icon_variant": "router_edge",
 "has_firewall": true,
 "label": "Filtro de aplicaciones web"
 }
@@ -66,33 +71,36 @@ metadata = {
 [sub_resource type="Resource" id="Node_DMZ_Gateway"]
 script = ExtResource("2_node")
 id = &"DMZ_Gateway"
-display_name = "Gateway DMZ"
+display_name = "DMZ Gateway"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 360)
 metadata = {
+"icon_variant": "switch_l3",
 "label": "Pivote de zona desmilitarizada"
 }
 
 [sub_resource type="Resource" id="Node_VPN_Concentrator"]
 script = ExtResource("2_node")
 id = &"VPN_Concentrator"
-display_name = "Concentrador VPN"
+display_name = "VPN Concentrator"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 540)
 metadata = {
+"icon_variant": "router_core",
 "label": "Túnel de acceso remoto"
 }
 
 [sub_resource type="Resource" id="Node_HoneypotTrap"]
 script = ExtResource("2_node")
 id = &"HoneypotTrap"
-display_name = "Honeypot Señuelo"
+display_name = "HoneypotTrap"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 100)
 metadata = {
+"icon_variant": "router_edge",
 "is_decoy": true,
 "is_honeypot": true,
 "label": "Trampa reactiva de engaño"
@@ -101,22 +109,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_K8sIngress"]
 script = ExtResource("2_node")
 id = &"K8sIngress"
-display_name = "K8s Ingress"
+display_name = "K8sIngress"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 260)
 metadata = {
+"icon_variant": "switch_l3",
 "label": "Ingreso a microservicios"
 }
 
 [sub_resource type="Resource" id="Node_IdentityBroker"]
 script = ExtResource("2_node")
 id = &"IdentityBroker"
-display_name = "Broker Zero-Trust"
+display_name = "IdentityBroker"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 440)
 metadata = {
+"icon_variant": "router_core",
 "has_firewall": true,
 "label": "Validación continua de identidad"
 }
@@ -124,33 +134,36 @@ metadata = {
 [sub_resource type="Resource" id="Node_BranchOffice"]
 script = ExtResource("2_node")
 id = &"BranchOffice"
-display_name = "Sucursal Lateral"
+display_name = "BranchOffice"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 600)
 metadata = {
+"icon_variant": "router_edge",
 "label": "Red secundaria corporativa"
 }
 
 [sub_resource type="Resource" id="Node_Microservices"]
 script = ExtResource("2_node")
 id = &"MicroservicesMesh"
-display_name = "Mesh de Servicios"
+display_name = "MicroservicesMesh"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(760, 220)
 metadata = {
+"icon_variant": "switch_l3",
 "label": "Red interna de microservicios"
 }
 
 [sub_resource type="Resource" id="Node_PrivilegedBastion"]
 script = ExtResource("2_node")
 id = &"PrivilegedBastion"
-display_name = "Bastión PAM"
+display_name = "PrivilegedBastion"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(760, 380)
 metadata = {
+"icon_variant": "router_core",
 "has_firewall": true,
 "label": "Gestor de accesos privilegiados"
 }
@@ -158,22 +171,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_DataLakeRouter"]
 script = ExtResource("2_node")
 id = &"DataLakeRouter"
-display_name = "Router Data Lake"
+display_name = "DataLakeRouter"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(760, 540)
 metadata = {
+"icon_variant": "router_edge",
 "label": "Segmento de almacenamiento masivo"
 }
 
 [sub_resource type="Resource" id="Node_VaultEnclave"]
 script = ExtResource("2_node")
 id = &"VaultEnclave"
-display_name = "Enclave de Claves"
+display_name = "VaultEnclave"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(940, 300)
 metadata = {
+"icon_variant": "switch_l3",
 "has_firewall": true,
 "label": "Custodia HSM de alta seguridad"
 }
@@ -181,22 +196,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_IsolationSwitch"]
 script = ExtResource("2_node")
 id = &"IsolationSwitch"
-display_name = "Switch Kill-Switch"
+display_name = "IsolationSwitch"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(940, 480)
 metadata = {
+"icon_variant": "router_core",
 "label": "Aislamiento de red física"
 }
 
 [sub_resource type="Resource" id="Node_QuantumCore"]
 script = ExtResource("2_node")
 id = &"QuantumCore"
-display_name = "Quantum Core Vault"
+display_name = "QuantumCore"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(1140, 360)
 metadata = {
+"icon_variant": "server_blade",
 "has_firewall": true,
 "label": "Núcleo crítico cuántico"
 }

@@ -7,11 +7,12 @@
 [sub_resource type="Resource" id="Node_DMZ"]
 script = ExtResource("2_node")
 id = &"DMZ"
-display_name = "DMZ"
+display_name = "Subred DMZ"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(60, 300)
 metadata = {
+"icon_variant": "firewall_perimeter",
 "detection_chance": 0.0,
 "label": "Zona desmilitarizada"
 }
@@ -19,11 +20,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_WebServer"]
 script = ExtResource("2_node")
 id = &"WebServer"
-display_name = "Web Server"
+display_name = "Servidor Web"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 150)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.10,
 "label": "Servidor web público",
 "exploit_type": "bypass"
@@ -32,22 +34,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_AppServer"]
 script = ExtResource("2_node")
 id = &"AppServer"
-display_name = "App Server"
+display_name = "AppServer"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 150)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15
 }
 
 [sub_resource type="Resource" id="Node_DBServer"]
 script = ExtResource("2_node")
 id = &"DBServer"
-display_name = "DB Server"
+display_name = "DBServer"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 150)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.20,
 "has_firewall": true
 }
@@ -55,11 +59,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_Core"]
 script = ExtResource("2_node")
 id = &"Core"
-display_name = "Core"
+display_name = "Switch Core L3"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(800, 300)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.0,
 "label": "Base de datos central"
 }
@@ -67,22 +72,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_MailServer"]
 script = ExtResource("2_node")
 id = &"MailServer"
-display_name = "Mail Server"
+display_name = "Servidor Correo"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 450)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.08
 }
 
 [sub_resource type="Resource" id="Node_FileServer"]
 script = ExtResource("2_node")
 id = &"FileServer"
-display_name = "File Server"
+display_name = "FileServer"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 450)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.12
 }
 
@@ -94,6 +101,7 @@ node_type = 2
 initial_state = &"disponible"
 position = Vector2(200, 550)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.05,
 "label": "Impresora de red (vulnerable)",
 "exploit_type": "bypass"
@@ -102,11 +110,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_HRPC"]
 script = ExtResource("2_node")
 id = &"HRPC"
-display_name = "HR PC"
+display_name = "HRPC"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(400, 550)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.10,
 "label": "PC del departamento de RRHH"
 }
@@ -114,11 +123,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_VPNGateway"]
 script = ExtResource("2_node")
 id = &"VPNGateway"
-display_name = "VPN Gateway"
+display_name = "VPNGateway"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(580, 500)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.15,
 "has_firewall": true,
 "exploit_type": "escalate"
@@ -127,11 +137,12 @@ metadata = {
 [sub_resource type="Resource" id="Node_AdminPanel"]
 script = ExtResource("2_node")
 id = &"AdminPanel"
-display_name = "Admin Panel"
+display_name = "Laptop Admin"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(700, 400)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.20,
 "security_spawn": true,
 "label": "Panel de administración",

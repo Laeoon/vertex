@@ -187,7 +187,10 @@ script = ExtResource("2_mdbpd")
 id = &"Entrada"
 position = Vector2(80, 80)
 node_type = 0
-display_name = "Entrada"
+display_name = "Gateway WAN"
+metadata = {
+"icon_variant": "gateway_wan"
+}
 
 [sub_resource type="Resource" id="Resource_5gffq"]
 resource_name = "Vestibulo"
@@ -195,7 +198,10 @@ script = ExtResource("2_mdbpd")
 id = &"Vestibulo"
 position = Vector2(200, 150)
 node_type = 2
-display_name = "Vestíbulo"
+display_name = "Switch Borde"
+metadata = {
+"icon_variant": "router_edge"
+}
 
 [sub_resource type="Resource" id="Resource_smxlf"]
 resource_name = "Seguridad"
@@ -203,7 +209,10 @@ script = ExtResource("2_mdbpd")
 id = &"Seguridad"
 position = Vector2(120, 280)
 node_type = 1
-display_name = "Puesto de seguridad"
+display_name = "Firewall WAF"
+metadata = {
+"icon_variant": "firewall_perimeter"
+}
 
 [sub_resource type="Resource" id="Resource_xwgpw"]
 resource_name = "Monitoreo"
@@ -211,8 +220,9 @@ script = ExtResource("2_mdbpd")
 id = &"Monitoreo"
 position = Vector2(300, 300)
 node_type = 1
-display_name = "Centro de monitoreo"
+display_name = "Terminal NOC"
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.1,
 "label": "Monitoreo activo"
 }
@@ -223,7 +233,10 @@ script = ExtResource("2_mdbpd")
 id = &"Oficinas"
 position = Vector2(200, 450)
 node_type = 4
-display_name = "Oficinas"
+display_name = "Workstation L2"
+metadata = {
+"icon_variant": "workstation_laptop"
+}
 
 [sub_resource type="Resource" id="Resource_y6wr5"]
 resource_name = "Archivo"
@@ -231,7 +244,10 @@ script = ExtResource("2_mdbpd")
 id = &"Archivo"
 position = Vector2(350, 460)
 node_type = 4
-display_name = "Archivo general"
+display_name = "Rack Archivo"
+metadata = {
+"icon_variant": "workstation_terminal"
+}
 
 [sub_resource type="Resource" id="Resource_3reik"]
 resource_name = "Cafeteria"
@@ -239,7 +255,10 @@ script = ExtResource("2_mdbpd")
 id = &"Cafeteria"
 position = Vector2(100, 550)
 node_type = 4
-display_name = "Cafetería"
+display_name = "Cafeteria"
+metadata = {
+"icon_variant": "workstation_desktop"
+}
 
 [sub_resource type="Resource" id="Resource_m6gud"]
 resource_name = "DataCenter"
@@ -247,8 +266,9 @@ script = ExtResource("2_mdbpd")
 id = &"DataCenter"
 position = Vector2(450, 350)
 node_type = 3
-display_name = "Centro de datos"
+display_name = "Core DataCenter"
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.1,
 "label": "Centro de datos"
 }
@@ -259,8 +279,9 @@ script = ExtResource("2_mdbpd")
 id = &"Servidores"
 position = Vector2(550, 280)
 node_type = 3
-display_name = "Sala de servidores"
+display_name = "Rack Blade-01"
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.12,
 "label": "Sala de servidores"
 }
@@ -271,8 +292,9 @@ script = ExtResource("2_mdbpd")
 id = &"CriptoVault"
 position = Vector2(650, 180)
 node_type = 5
-display_name = "Bóveda cripto"
+display_name = "CriptoVault"
 metadata = {
+"icon_variant": "database_shard",
 "detection_chance": 0.1,
 "label": "Bóveda cripto"
 }
@@ -283,7 +305,10 @@ script = ExtResource("2_mdbpd")
 id = &"RedPrivada"
 position = Vector2(750, 300)
 node_type = 2
-display_name = "Red privada"
+display_name = "RedPrivada"
+metadata = {
+"icon_variant": "router_edge"
+}
 
 [sub_resource type="Resource" id="Resource_mujkr"]
 resource_name = "Firewall"
@@ -292,6 +317,9 @@ id = &"Firewall"
 position = Vector2(650, 450)
 node_type = 1
 display_name = "Firewall"
+metadata = {
+"icon_variant": "firewall_waf"
+}
 
 [sub_resource type="Resource" id="Resource_j3ahn"]
 resource_name = "Direccion"
@@ -299,7 +327,10 @@ script = ExtResource("2_mdbpd")
 id = &"Direccion"
 position = Vector2(500, 550)
 node_type = 4
-display_name = "Dirección"
+display_name = "Direccion"
+metadata = {
+"icon_variant": "workstation_desktop"
+}
 
 [sub_resource type="Resource" id="Resource_f3hyy"]
 resource_name = "SalidaSecreta"
@@ -307,9 +338,12 @@ script = ExtResource("2_mdbpd")
 id = &"SalidaSecreta"
 position = Vector2(800, 500)
 node_type = 3
-display_name = "Salida secreta"
+display_name = "SalidaSecreta"
 
 [resource]
 script = ExtResource("3_m0hub")
 nodes = Array[ExtResource("2_mdbpd")]([SubResource("Resource_rbpbp"), SubResource("Resource_5gffq"), SubResource("Resource_smxlf"), SubResource("Resource_xwgpw"), SubResource("Resource_vnudb"), SubResource("Resource_y6wr5"), SubResource("Resource_3reik"), SubResource("Resource_m6gud"), SubResource("Resource_j3bpo"), SubResource("Resource_7qfb7"), SubResource("Resource_066sy"), SubResource("Resource_mujkr"), SubResource("Resource_j3ahn"), SubResource("Resource_f3hyy")])
 edges = Array[ExtResource("1_07ei5")]([SubResource("Resource_kst1r"), SubResource("Resource_11qeo"), SubResource("Resource_jpan2"), SubResource("Resource_247wb"), SubResource("Resource_xcxaa"), SubResource("Resource_l0sr1"), SubResource("Resource_dolho"), SubResource("Resource_rex36"), SubResource("Resource_cyoph"), SubResource("Resource_20we3"), SubResource("Resource_0wxx1"), SubResource("Resource_dh3xf"), SubResource("Resource_vna1i"), SubResource("Resource_k4r5h"), SubResource("Resource_sawnr"), SubResource("Resource_ee8mu"), SubResource("Resource_j8vol"), SubResource("Resource_b1auh"), SubResource("Resource_iekdy"), SubResource("Resource_5rsuv"), SubResource("Resource_0tmcv"), SubResource("Resource_0bdij"), SubResource("Resource_e54qu"), SubResource("Resource_coy5l"), SubResource("Resource_dir_dc"), SubResource("Resource_fw_cv")])
+metadata = {
+"icon_variant": "server_blade"
+}

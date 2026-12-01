@@ -159,20 +159,30 @@ transit_cost = 5.0
 resource_name = "Inicio"
 script = ExtResource("2_m0rku")
 id = &"Inicio"
+display_name = "Gateway WAN"
 position = Vector2(80, 350)
+metadata = {
+"icon_variant": "server_rack"
+}
 
 [sub_resource type="Resource" id="Resource_ny744"]
 resource_name = "PuertaExterior"
 script = ExtResource("2_m0rku")
 id = &"PuertaExterior"
+display_name = "PuertaExterior"
 position = Vector2(200, 250)
+metadata = {
+"icon_variant": "server_blade"
+}
 
 [sub_resource type="Resource" id="Resource_g4kwd"]
 resource_name = "FirewallPerimetral"
 script = ExtResource("2_m0rku")
 id = &"FirewallPerimetral"
+display_name = "FirewallPerimetral"
 position = Vector2(200, 450)
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.15,
 "has_firewall": true,
 "label": "Firewall perimetral"
@@ -182,8 +192,10 @@ metadata = {
 resource_name = "DMZ"
 script = ExtResource("2_m0rku")
 id = &"DMZ"
+display_name = "Subred DMZ"
 position = Vector2(350, 200)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.10,
 "exploit_type": "bypass",
 "label": "DMZ corporativa"
@@ -193,8 +205,10 @@ metadata = {
 resource_name = "SegmentoInterno"
 script = ExtResource("2_m0rku")
 id = &"SegmentoInterno"
+display_name = "SegmentoInterno"
 position = Vector2(350, 500)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.15,
 "is_decoy": true,
 "label": "Honeypot interno"
@@ -204,8 +218,10 @@ metadata = {
 resource_name = "ServidorWeb"
 script = ExtResource("2_m0rku")
 id = &"ServidorWeb"
+display_name = "ServidorWeb"
 position = Vector2(500, 150)
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.12,
 "exploit_type": "bypass",
 "label": "Servidor web"
@@ -215,8 +231,10 @@ metadata = {
 resource_name = "BaseDatos"
 script = ExtResource("2_m0rku")
 id = &"BaseDatos"
+display_name = "BaseDatos"
 position = Vector2(500, 300)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.20,
 "has_firewall": true,
 "security_spawn": true,
@@ -227,14 +245,20 @@ metadata = {
 resource_name = "AuthServer"
 script = ExtResource("2_m0rku")
 id = &"AuthServer"
+display_name = "AuthServer"
 position = Vector2(500, 450)
+metadata = {
+"icon_variant": "server_blade"
+}
 
 [sub_resource type="Resource" id="Resource_ke35x"]
 resource_name = "LogsCentral"
 script = ExtResource("2_m0rku")
 id = &"LogsCentral"
+display_name = "LogsCentral"
 position = Vector2(650, 200)
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.15,
 "label": "Central de logs"
 }
@@ -243,8 +267,10 @@ metadata = {
 resource_name = "CriptoModulo"
 script = ExtResource("2_m0rku")
 id = &"CriptoModulo"
+display_name = "CriptoModulo"
 position = Vector2(650, 400)
 metadata = {
+"icon_variant": "server_rack",
 "detection_chance": 0.18,
 "has_firewall": true,
 "exploit_type": "escalate",
@@ -255,15 +281,23 @@ metadata = {
 resource_name = "VaultDatos"
 script = ExtResource("2_m0rku")
 id = &"VaultDatos"
+display_name = "VaultDatos"
 position = Vector2(800, 300)
+metadata = {
+"icon_variant": "server_blade"
+}
 
 [sub_resource type="Resource" id="Resource_mt357"]
 resource_name = "Salida"
 script = ExtResource("2_m0rku")
 id = &"Salida"
+display_name = "Salida"
 position = Vector2(900, 350)
 
 [resource]
 script = ExtResource("3_lsu3d")
 nodes = Array[ExtResource("2_m0rku")]([SubResource("Resource_ovuv1"), SubResource("Resource_ny744"), SubResource("Resource_g4kwd"), SubResource("Resource_1fulj"), SubResource("Resource_s6nqa"), SubResource("Resource_jgcvk"), SubResource("Resource_npemv"), SubResource("Resource_gigp6"), SubResource("Resource_ke35x"), SubResource("Resource_whpuu"), SubResource("Resource_3n7we"), SubResource("Resource_mt357")])
 edges = Array[ExtResource("1_0r1jk")]([SubResource("Resource_he2ly"), SubResource("Resource_nier1"), SubResource("Resource_5n8pg"), SubResource("Resource_2vmm2"), SubResource("Resource_aen1l"), SubResource("Resource_uqb1p"), SubResource("Resource_o7e3i"), SubResource("Resource_ai4d5"), SubResource("Resource_relup"), SubResource("Resource_bmkek"), SubResource("Resource_d5n60"), SubResource("Resource_yacjy"), SubResource("Resource_wygdf"), SubResource("Resource_14cvr"), SubResource("Resource_go5ev"), SubResource("Resource_6fm15"), SubResource("Resource_1ded5"), SubResource("Resource_1n0ra"), SubResource("Resource_ujrbw"), SubResource("Resource_1foeu"), SubResource("Resource_taxgg"), SubResource("Resource_gwmli")])
+metadata = {
+"icon_variant": "server_proxy"
+}

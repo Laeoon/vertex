@@ -498,8 +498,11 @@ protocol = &"SSH"
 script = ExtResource("2_1rrm4")
 id = &"VPC_Ingress"
 node_type = 1
-display_name = "VPC_Ingress"
+display_name = "VPC Ingress"
 position = Vector2(60, 340)
+metadata = {
+"icon_variant": "firewall_perimeter"
+}
 
 [sub_resource type="Resource" id="Resource_shsdr"]
 script = ExtResource("2_1rrm4")
@@ -508,6 +511,7 @@ node_type = 2
 display_name = "CloudflareEdge"
 position = Vector2(180, 180)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.08
 }
 
@@ -515,9 +519,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"CDN_Cache"
 node_type = 2
-display_name = "CDN_Cache"
+display_name = "CDN Cache"
 position = Vector2(180, 340)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.1
 }
 
@@ -525,9 +530,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"DNS_Resolver"
 node_type = 2
-display_name = "DNS_Resolver"
+display_name = "DNS Resolver"
 position = Vector2(180, 500)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.08
 }
 
@@ -535,9 +541,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"DMZ_Router"
 node_type = 2
-display_name = "DMZ_Router"
+display_name = "DMZ Router"
 position = Vector2(320, 340)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.12
 }
 
@@ -548,6 +555,7 @@ node_type = 2
 display_name = "PublicAPI"
 position = Vector2(440, 160)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15,
 "exploit_type": "bypass"
 }
@@ -559,6 +567,7 @@ node_type = 2
 display_name = "FrontendSvc"
 position = Vector2(440, 280)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.12
 }
 
@@ -569,6 +578,7 @@ node_type = 2
 display_name = "PaymentGateway"
 position = Vector2(440, 400)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.2
 }
 
@@ -579,6 +589,7 @@ node_type = 2
 display_name = "PartnerGateway"
 position = Vector2(440, 520)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15
 }
 
@@ -589,6 +600,7 @@ node_type = 2
 display_name = "CorpFirewall"
 position = Vector2(580, 160)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.25,
 "has_firewall": true
 }
@@ -600,6 +612,7 @@ node_type = 2
 display_name = "InternalVPN"
 position = Vector2(580, 280)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.2
 }
 
@@ -610,6 +623,7 @@ node_type = 2
 display_name = "JumpServer"
 position = Vector2(580, 420)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.22
 }
 
@@ -617,9 +631,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"AD_DomainController"
 node_type = 2
-display_name = "AD_DomainController"
+display_name = "Router Core"
 position = Vector2(720, 340)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.3,
 "exploit_type": "escalate"
 }
@@ -631,6 +646,7 @@ node_type = 2
 display_name = "DevCluster"
 position = Vector2(840, 160)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.15
 }
 
@@ -638,9 +654,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"Vault_KMS"
 node_type = 2
-display_name = "Vault_KMS"
+display_name = "Vault KMS"
 position = Vector2(840, 280)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.25,
 "exploit_type": "decoy"
 }
@@ -652,6 +669,7 @@ node_type = 2
 display_name = "CoreSwitch"
 position = Vector2(840, 400)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.22
 }
 
@@ -662,6 +680,7 @@ node_type = 2
 display_name = "StagingDB"
 position = Vector2(840, 520)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.18
 }
 
@@ -669,9 +688,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"DB_Cluster_Secondary"
 node_type = 2
-display_name = "DB_Cluster_Secondary"
+display_name = "Switch L3"
 position = Vector2(980, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.25
 }
 
@@ -679,9 +699,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"DB_Cluster_Primary"
 node_type = 2
-display_name = "DB_Cluster_Primary"
+display_name = "DB Cluster Primary"
 position = Vector2(980, 340)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.28,
 "has_firewall": true
 }
@@ -690,9 +711,10 @@ metadata = {
 script = ExtResource("2_1rrm4")
 id = &"Mainframe_Connector"
 node_type = 2
-display_name = "Mainframe_Connector"
+display_name = "Router Borde"
 position = Vector2(980, 480)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.25
 }
 
@@ -703,6 +725,7 @@ node_type = 2
 display_name = "ZeroTrustEnclave"
 position = Vector2(1120, 200)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.25,
 "security_spawn": true
 }
@@ -714,6 +737,7 @@ node_type = 2
 display_name = "SanctionedExfil"
 position = Vector2(1120, 340)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.22
 }
 
@@ -724,6 +748,7 @@ node_type = 2
 display_name = "AirGapBridge"
 position = Vector2(1120, 480)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.28
 }
 
@@ -734,6 +759,7 @@ node_type = 2
 display_name = "SecurityMonitor"
 position = Vector2(1120, 600)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.25
 }
 
@@ -744,6 +770,7 @@ node_type = 2
 display_name = "BackupStorage"
 position = Vector2(720, 520)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.15
 }
 
@@ -753,6 +780,7 @@ id = &"QuantumVault"
 display_name = "QuantumVault"
 position = Vector2(1260, 340)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.0
 }
 

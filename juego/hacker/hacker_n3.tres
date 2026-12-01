@@ -332,6 +332,9 @@ id = &"InternetGate"
 node_type = 1
 display_name = "InternetGate"
 position = Vector2(80, 320)
+metadata = {
+"icon_variant": "firewall_perimeter"
+}
 
 [sub_resource type="Resource" id="Resource_t5d7i"]
 script = ExtResource("2_6lbtw")
@@ -340,6 +343,7 @@ node_type = 2
 display_name = "ProxyInverso"
 position = Vector2(220, 200)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.08
 }
 
@@ -350,6 +354,7 @@ node_type = 2
 display_name = "WAFPerimetral"
 position = Vector2(220, 440)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.12,
 "has_firewall": true
 }
@@ -358,9 +363,10 @@ metadata = {
 script = ExtResource("2_6lbtw")
 id = &"DMZ_Web"
 node_type = 2
-display_name = "DMZ_Web"
+display_name = "DMZ Web"
 position = Vector2(360, 140)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.1,
 "exploit_type": "bypass"
 }
@@ -369,9 +375,10 @@ metadata = {
 script = ExtResource("2_6lbtw")
 id = &"DMZ_Api"
 node_type = 2
-display_name = "DMZ_Api"
+display_name = "DMZ Api"
 position = Vector2(360, 320)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.15
 }
 
@@ -379,9 +386,10 @@ metadata = {
 script = ExtResource("2_6lbtw")
 id = &"DMZ_Mail"
 node_type = 2
-display_name = "DMZ_Mail"
+display_name = "DMZ Mail"
 position = Vector2(360, 500)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.08
 }
 
@@ -392,6 +400,7 @@ node_type = 2
 display_name = "AuthLDAP"
 position = Vector2(520, 200)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.2,
 "exploit_type": "escalate"
 }
@@ -403,6 +412,7 @@ node_type = 2
 display_name = "AppInternal"
 position = Vector2(520, 320)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.15
 }
 
@@ -413,6 +423,7 @@ node_type = 2
 display_name = "FileStore"
 position = Vector2(520, 460)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.1
 }
 
@@ -423,6 +434,7 @@ node_type = 2
 display_name = "DBReplica"
 position = Vector2(680, 180)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.25
 }
 
@@ -433,6 +445,7 @@ node_type = 2
 display_name = "SecurityGateway"
 position = Vector2(680, 320)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.2,
 "has_firewall": true
 }
@@ -444,6 +457,7 @@ node_type = 2
 display_name = "AdminVault"
 position = Vector2(680, 460)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.15,
 "exploit_type": "persist"
 }
@@ -455,6 +469,7 @@ node_type = 2
 display_name = "CoreServices"
 position = Vector2(820, 240)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.2
 }
 
@@ -465,6 +480,7 @@ node_type = 2
 display_name = "SIEMCollector"
 position = Vector2(820, 400)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.25,
 "security_spawn": true
 }
@@ -475,6 +491,7 @@ id = &"MasterVault"
 display_name = "MasterVault"
 position = Vector2(960, 320)
 metadata = {
+"icon_variant": "server_proxy",
 "detection_chance": 0.0
 }
 

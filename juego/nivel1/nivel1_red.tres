@@ -7,22 +7,24 @@
 [sub_resource type="Resource" id="Node_Inicio"]
 script = ExtResource("2_node")
 id = &"Inicio"
-display_name = "Inicio"
+display_name = "Gateway WAN"
 node_type = 0
 initial_state = &"disponible"
 position = Vector2(60, 300)
 metadata = {
+"icon_variant": "gateway_wan",
 "detection_chance": 0.0
 }
 
 [sub_resource type="Resource" id="Node_Puerta"]
 script = ExtResource("2_node")
 id = &"Puerta"
-display_name = "Puerta Enlace"
+display_name = "Router Perimetral"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 150)
 metadata = {
+"icon_variant": "router_edge",
 "detection_chance": 0.08,
 "has_firewall": true
 }
@@ -30,22 +32,24 @@ metadata = {
 [sub_resource type="Resource" id="Node_RPA"]
 script = ExtResource("2_node")
 id = &"RPA"
-display_name = "RPA Interno"
+display_name = "RPA"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 450)
 metadata = {
+"icon_variant": "switch_l3",
 "detection_chance": 0.05
 }
 
 [sub_resource type="Resource" id="Node_Seguridad"]
 script = ExtResource("2_node")
 id = &"Seguridad"
-display_name = "Seguridad"
+display_name = "Firewall WAF"
 node_type = 1
 initial_state = &"disponible"
 position = Vector2(400, 300)
 metadata = {
+"icon_variant": "firewall_waf",
 "detection_chance": 0.15,
 "has_firewall": true,
 "security_spawn": true
@@ -59,39 +63,43 @@ node_type = 3
 initial_state = &"disponible"
 position = Vector2(580, 150)
 metadata = {
+"icon_variant": "server_blade",
 "detection_chance": 0.20
 }
 
 [sub_resource type="Resource" id="Node_Cajas"]
 script = ExtResource("2_node")
 id = &"Cajas"
-display_name = "Cajas Fuertes"
+display_name = "Terminal Bóveda"
 node_type = 5
 initial_state = &"disponible"
 position = Vector2(580, 450)
 metadata = {
+"icon_variant": "database_shard",
 "detection_chance": 0.18
 }
 
 [sub_resource type="Resource" id="Node_Sala"]
 script = ExtResource("2_node")
 id = &"Sala"
-display_name = "Sala Principal"
+display_name = "Sala"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(740, 300)
 metadata = {
+"icon_variant": "router_core",
 "detection_chance": 0.12
 }
 
 [sub_resource type="Resource" id="Node_Boveda"]
 script = ExtResource("2_node")
 id = &"Boveda"
-display_name = "Boveda"
+display_name = "Bóveda SQL"
 node_type = 5
 initial_state = &"disponible"
 position = Vector2(880, 300)
 metadata = {
+"icon_variant": "database_shard",
 "detection_chance": 0.0
 }
 
