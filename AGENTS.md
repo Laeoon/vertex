@@ -12,3 +12,10 @@
 ## Bitácora Local
 
 - Antes de planificar o retomar trabajo en VERTEX, consultar `.local/VERTEX_BITACORA.md` (si existe localmente; está excluida de Git) y el espejo en Engram (`project: "vertex"`, `topic_key: "vertex/bitacora-roadmap"`). Actualizar ambos al cerrar cada hito.
+
+## Documentación y Convenciones de Markdown
+
+- **Cero `.md` sueltos:** No crear archivos `.md` de planes, auditorías, notas temporales o reportes dentro del repositorio.
+- **Fuente única privada (local, sin subir a Git):** Todo roadmap, estado entre sesiones y métricas vive exclusivamente en `.local/VERTEX_BITACORA.md` y Engram.
+- **Fuente única pública (GitHub):** Mantener únicamente `README.md`, `CREDITS.md`, `AGENTS.md`, `docs/ARCHITECTURE.md` y `docs/NARRATIVE.md` (más `design/` solo para referencias visuales activas). Toda actualización técnica o narrativa edita esos archivos existentes en lugar de crear documentos paralelos.
+- **Tareas ODD:** No acumular historiales en `odd/tasks/`; si se usa un documento temporal para una feature extensa, eliminarlo al cerrar e integrar la feature.

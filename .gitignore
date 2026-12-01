@@ -64,3 +64,10 @@ builds/
 # CodeGraph cache
 .codegraph/
 
+# Material local de defensa académica (no versionado)
+defensa/
+
+# Local living roadmap / private notes
+.local/
+
+
