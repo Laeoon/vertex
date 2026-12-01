@@ -20,6 +20,7 @@ const TABS: Array[Dictionary] = [
 	{"id": "terminal_lab", "code": "03", "name": "TERMINAL & LAB", "sub": "VTX-SH // YAZI", "label": "03 // TERMINAL & LAB", "color": Color("#FFC857")},
 	{"id": "musicbox", "code": "04", "name": "MUSICBOX FFT", "sub": "22 TRACKS // AUDIO", "label": "04 // MUSICBOX FFT", "color": Color("#FF2E88")},
 	{"id": "cosmeticos", "code": "05", "name": "ARCADE /usr/games/", "sub": "CARTUCHOS 3D", "label": "05 // ARCADE /usr/games/", "color": Color("#BF5AF2")},
+	{"id": "aspectos", "code": "06", "name": "ASPECTOS", "sub": "NODO // ESTELA // COLOR", "label": "06 // ASPECTOS", "color": Color("#FF9F1C")},
 ]
 
 

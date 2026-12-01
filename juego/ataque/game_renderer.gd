@@ -2,6 +2,7 @@ class_name GameRenderer extends RefCounted
 
 const BrandClass = preload("res://juego/ui/brand.gd")
 const DefensivePathfinderClass = preload("res://core/agents/defensive_pathfinder.gd")
+const CosmeticCatalogClass = preload("res://core/config/cosmetic_catalog.gd")
 
 ## Capa de rendering separada de la lógica de juego.
 ## Recibe un CanvasItem (Node2D) como target de dibujo y todo el estado
@@ -262,18 +263,19 @@ func draw_frame(d: Dictionary) -> void:
 	var hidden_nodes: Array = d.get("hidden_nodes", [])
 	var should_draw_enemy_path: bool = d.get("brain_path_revealed", true) if d.defender_mode else false
 	var telegraphed_edge: String = "" if d.defender_mode else str(d.get("telegraphed_edge", ""))
-	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge)
+	var active_loadout: Dictionary = d.get("active_loadout", {}) as Dictionary
+	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge, active_loadout)
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
 		var enemy_start_node: StringName = d.graph.nodes[0].id if d.graph != null and d.graph.nodes.size() > 0 else &""
 		if d.get("enemy_start_node", &"") != &"":
 			enemy_start_node = d.get("enemy_start_node")
 		var enemy_vis: Vector2 = d.get("enemy_visual_pos", Vector2.ZERO)
-		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], d.current_path, d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, d.brain_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, d.brain_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector)
+		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], d.current_path, d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, d.brain_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, d.brain_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector, active_loadout)
 		if should_draw_enemy_path and d.brain_enemy_path.size() >= 2:
 			draw_optimal_overlay(d.brain_enemy_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
 	else:
-		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, d.current_path, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector)
+		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, d.current_path, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout)
 
 	draw_pursuers(d.pursuers, d.node_positions, d.node_radius)
 	var m_daemons: Array = d.get("multi_daemons", [])
@@ -758,7 +760,8 @@ func draw_edges(
 	selected_neighbor: StringName = &"",
 	is_secret_sector: bool = false,
 	mode: String = "",
-	_telegraphed_edge: String = ""
+	_telegraphed_edge: String = "",
+	active_loadout: Dictionary = {}
 ) -> void:
 	# Caché de geometría estática de aristas (evita O(E*N) Geometry2D + Bézier 15 pts cada frame)
 	var geom_key: String = "%d|%d|%d|%.1f" % [
@@ -927,6 +930,27 @@ func draw_edges(
 		draw_polyline(puntos, Color(edge_color.r, edge_color.g, edge_color.b, 0.16), line_width + 2.5)
 		draw_polyline(puntos, edge_color, line_width)
 
+		# Estela personalizada del operador en la ruta activa (current_path)
+		if in_path and not is_blocked and not game_over and puntos.size() >= 2:
+			var trail_col: Color = active_loadout.get("color", Color(0.0, 0.95, 1.0)) as Color
+			var trail_style: String = str(active_loadout.get("trail_style", "stream_purple"))
+			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.28), line_width + 4.0)
+			if trail_style == "grid_cyan" or trail_style == "double_rail":
+				var seg_dir: Vector2 = (tip - inicio).normalized()
+				var nrm: Vector2 = Vector2(-seg_dir.y, seg_dir.x) * 3.0
+				var rail_a := PackedVector2Array()
+				var rail_b := PackedVector2Array()
+				for pt: Vector2 in puntos:
+					rail_a.append(pt + nrm)
+					rail_b.append(pt - nrm)
+				draw_polyline(rail_a, BrandClass.with_alpha(trail_col, 0.85), 1.4)
+				draw_polyline(rail_b, BrandClass.with_alpha(trail_col, 0.85), 1.4)
+			elif trail_style == "dashed_neon" or trail_style == "crimson_pulse" or trail_style == "glitch_green":
+				for idx_p: int in range(0, puntos.size() - 1, 2):
+					draw_line(puntos[idx_p], puntos[idx_p + 1], BrandClass.with_alpha(trail_col, 0.95), 2.4)
+			else:
+				draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.9), 2.2)
+
 		# VFX: Pulso de fotones de datos viajando a lo largo de aristas activas no bloqueadas
 		if not is_blocked and not game_over and puntos.size() >= 2:
 			var speed_mod: float = 0.85
@@ -1027,7 +1051,8 @@ func draw_nodes(
 	quarantine_mode_active: bool = false,
 	enemy_start_node: StringName = &"",
 	enemy_target_node: StringName = &"",
-	is_secret_sector: bool = false
+	is_secret_sector: bool = false,
+	active_loadout: Dictionary = {}
 ) -> void:
 	# Identidad por tipo (E2): forma geométrica según NodeType.
 	# INTERNET=doble anillo · FIREWALL=triángulo · ROUTER=círculo ·
@@ -1166,6 +1191,21 @@ func draw_nodes(
 			borde.append(borde[0])
 			draw_polyline(borde, border_color, 2.5)
 
+		# Ícono SVG vectorial de hardware (o variante corrupta en Sector 0)
+		var node_icon_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(node_res, is_secret_sector)
+		if node_icon_tex != null and not (is_player and not is_moving and not defender_mode):
+			var icon_sz: float = radius * 1.15
+			var icon_pos: Vector2 = pos - Vector2(icon_sz * 0.5, icon_sz * 0.5)
+			if is_secret_sector:
+				var glitch_dx: float = sin(Time.get_ticks_msec() * 0.013 + pos.x * 0.1) * 1.2
+				icon_pos.x += glitch_dx
+			var icon_tint: Color = Color(0.92, 0.96, 1.0, 0.88)
+			if is_target:
+				icon_tint = Color(1.0, 0.85, 0.85, 0.95)
+			elif is_golden:
+				icon_tint = Color(1.0, 0.94, 0.65, 0.95)
+			_canvas.draw_texture_rect(node_icon_tex, Rect2(icon_pos, Vector2(icon_sz, icon_sz)), false, icon_tint)
+
 		if nid_str in alerted_nodes:
 			var pulse: float = 0.5 + sin(Time.get_ticks_msec() * 0.008) * 0.3
 			draw_circle(pos, radius + 6.0, Color(1.0, 0.15, 0.0, pulse * 0.5), false, 3.0)
@@ -1201,8 +1241,11 @@ func draw_nodes(
 
 		var label_bg_color: Color = Color(0.03, 0.03, 0.07, 0.9)
 		var label_text: String = str(nid_str)
-		if node_res != null and String(node_res.display_name) != "":
-			label_text = node_res.display_name
+		if node_res != null:
+			if String(node_res.display_name) != "":
+				label_text = node_res.display_name
+			elif str(node_res.metadata.get("label", "")) != "":
+				label_text = str(node_res.metadata.get("label", ""))
 
 		# Sector 0 Triad Daemon branch accenting
 		if is_secret_sector:
@@ -1332,16 +1375,23 @@ func draw_nodes(
 		if ppos != Vector2.ZERO and not game_over and player_pos != &"":
 			var pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.007) * 0.25
 			# Anillo de energía exterior
+			var loadout_col: Color = active_loadout.get("color", Color(0.0, 0.95, 1.0)) as Color
 			var ring_r: float = (node_radius + 6.0) if is_moving else (node_radius + 4.0)
 			var ring_alpha: float = 0.9 if is_moving else (pulse * 0.6)
-			draw_circle(ppos, ring_r, Color(0.0, 0.95, 1.0, ring_alpha), false, 2.5 if is_moving else 2.0)
+			draw_circle(ppos, ring_r, Color(loadout_col.r, loadout_col.g, loadout_col.b, ring_alpha), false, 2.5 if is_moving else 2.0)
 			if is_moving:
-				draw_circle(ppos, node_radius + 11.0, Color(0.0, 0.8, 1.0, 0.4), false, 1.5)
-			# Núcleo del avatar
-			draw_circle(ppos, 8.0 if is_moving else 7.0, Color(0.0, 1.0, 1.0, 0.95))
-			draw_circle(ppos, 4.0 if is_moving else 3.5, Color.WHITE)
+				draw_circle(ppos, node_radius + 11.0, Color(loadout_col.r, loadout_col.g, loadout_col.b, 0.4), false, 1.5)
+			# Token SVG del operador/aspecto equipado
+			var skin_path: String = str(active_loadout.get("skin_icon_path", ""))
+			var skin_tex: Texture2D = CosmeticCatalogClass.get_svg_texture(skin_path) if skin_path != "" else null
+			if skin_tex != null:
+				var sk_sz: float = (node_radius * 1.35) if is_moving else (node_radius * 1.25)
+				_canvas.draw_texture_rect(skin_tex, Rect2(ppos - Vector2(sk_sz * 0.5, sk_sz * 0.5), Vector2(sk_sz, sk_sz)), false, Color.WHITE.lerp(loadout_col, 0.45))
+			else:
+				draw_circle(ppos, 8.0 if is_moving else 7.0, Color(loadout_col.r, loadout_col.g, loadout_col.b, 0.95))
+				draw_circle(ppos, 4.0 if is_moving else 3.5, Color.WHITE)
 			if is_moving:
-				draw_string(Vector2(ppos.x - 8, ppos.y + node_radius + 16), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, Color(0.0, 0.9, 1.0))
+				draw_string(Vector2(ppos.x - 8, ppos.y + node_radius + 16), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, loadout_col)
 	else:
 		# En modo defensor, dibujamos el token táctico del atacante hostil en su posición actual o interpolada
 		var epos: Vector2 = player_visual_pos if player_visual_pos != Vector2.ZERO else (node_positions.get(brain_enemy_pos, Vector2.ZERO) as Vector2)

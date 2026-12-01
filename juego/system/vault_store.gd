@@ -12,6 +12,11 @@ const DEFAULT_PLAYER_NAME: String = "Jugador"
 const DEFAULT_FEATURED_BADGE: String = "ENLACE INICIAL"
 const DEFAULT_PINNED_MENU_TRACK: String = "Pink Bloom"
 const DEFAULT_PINNED_GAME_TRACK: String = "Neon Subroutines"
+const DEFAULT_COSMETICS: Dictionary = {
+	"node_skin": "skin_vex",
+	"trail_style": "stream_purple",
+	"color_theme": "vex_purple",
+}
 
 
 static func _ensure_slot_dir(slot_id: int) -> void:
@@ -112,7 +117,33 @@ static func load_vault(slot_id: int = -1) -> Dictionary:
 		"decrypted_enc_files": resolve_decrypted_enc_files(enc_unlocked),
 		"pinned_menu_track": pinned_menu,
 		"pinned_game_track": pinned_game,
+		"cosmetics": load_cosmetics(slot_id),
 	}
+
+
+static func load_cosmetics(slot_id: int = -1) -> Dictionary:
+	var result: Dictionary = DEFAULT_COSMETICS.duplicate()
+	var cfg := ConfigFile.new()
+	var path: String = SlotManagerClass.get_vault_path(slot_id)
+	if cfg.load(path) == OK:
+		result["node_skin"] = str(cfg.get_value("cosmetics", "node_skin", DEFAULT_COSMETICS["node_skin"]))
+		result["trail_style"] = str(cfg.get_value("cosmetics", "trail_style", DEFAULT_COSMETICS["trail_style"]))
+		result["color_theme"] = str(cfg.get_value("cosmetics", "color_theme", DEFAULT_COSMETICS["color_theme"]))
+	return result
+
+
+static func save_cosmetics(cosmetics: Dictionary, slot_id: int = -1) -> Error:
+	_ensure_slot_dir(slot_id)
+	var path: String = SlotManagerClass.get_vault_path(slot_id)
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("cosmetics", "node_skin", str(cosmetics.get("node_skin", DEFAULT_COSMETICS["node_skin"])))
+	cfg.set_value("cosmetics", "trail_style", str(cosmetics.get("trail_style", DEFAULT_COSMETICS["trail_style"])))
+	cfg.set_value("cosmetics", "color_theme", str(cosmetics.get("color_theme", DEFAULT_COSMETICS["color_theme"])))
+	var err: Error = cfg.save(path)
+	if err == OK:
+		SlotManagerClass.invalidate_cache()
+	return err
 
 
 static func save_vault(

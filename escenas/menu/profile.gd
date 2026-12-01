@@ -18,6 +18,7 @@ const VaultAcademiaTab = preload("res://escenas/menu/vault/vault_academia_tab.gd
 const VaultAcademyApp = preload("res://escenas/menu/vault/vault_academy_app.gd")
 const VaultMusicboxTab = preload("res://escenas/menu/vault/vault_musicbox_tab.gd")
 const VaultArcadeTab = preload("res://escenas/menu/vault/vault_arcade_tab.gd")
+const VaultCosmeticsTab = preload("res://escenas/menu/vault/vault_cosmetics_tab.gd")
 
 var font: Font
 var font_size: int = 14
@@ -25,7 +26,7 @@ var big_font_size: int = 28
 var _pulse: float = 0.0
 
 var _shell_engine: UnixShellEngine = UnixShellEngine.new()
-var _tab_built: Array[bool] = [false, false, false, false, false]
+var _tab_built: Array[bool] = [false, false, false, false, false, false]
 var _badges_canvas: Control = null
 var _termlink_canvas: Control = null
 var _academia_canvas: Control = null
@@ -35,6 +36,7 @@ var _eq_control: Control = null
 var _cosmetics_control: Control = null
 var _musicbox_tab: VaultMusicboxTab = null
 var _arcade_tab: VaultArcadeTab = null
+var _cosmetics_tab: VaultCosmeticsTab = null
 var _courses_completed: Dictionary = {}
 
 var player_name: String = "Jugador"
@@ -152,6 +154,8 @@ func _process(delta: float) -> void:
 		_musicbox_tab.tick(delta)
 	elif _active_tab_idx == 4 and _arcade_tab != null:
 		_arcade_tab.tick(delta)
+	elif _active_tab_idx == 5 and _cosmetics_tab != null:
+		_cosmetics_tab.tick(delta)
 
 
 func _draw() -> void:
@@ -320,7 +324,7 @@ func _set_active_tab(idx: int) -> void:
 		_academia_canvas.grab_focus()
 	elif _active_tab_idx == 3 and _eq_control != null and is_instance_valid(_eq_control):
 		_eq_control.grab_focus()
-	elif _active_tab_idx == 4 and _cosmetics_control != null and is_instance_valid(_cosmetics_control):
+	elif _active_tab_idx == 5 and _cosmetics_control != null and is_instance_valid(_cosmetics_control):
 		_cosmetics_control.grab_focus()
 	queue_redraw()
 
@@ -500,7 +504,7 @@ func _build_ui() -> void:
 	content_margin.add_theme_constant_override("margin_bottom", 0)
 	_content_panel.add_child(content_margin)
 
-	for tab_i in range(5):
+	for tab_i in range(ProfileRendererClass.TABS.size()):
 		var tc := Control.new()
 		tc.set_anchors_preset(Control.PRESET_FULL_RECT)
 		tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -548,6 +552,11 @@ func _build_tab_content(tab_idx: int, container: Control) -> void:
 			_arcade_tab = arcade_tab
 			_tab_modules.append(arcade_tab)
 			arcade_tab.build(container)
+		5:
+			var cosmetics_tab := VaultCosmeticsTab.new(self)
+			_cosmetics_tab = cosmetics_tab
+			_tab_modules.append(cosmetics_tab)
+			cosmetics_tab.build(container)
 
 
 func update_featured_badge_label() -> void:

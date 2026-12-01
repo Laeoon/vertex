@@ -19,6 +19,9 @@ const HackerMechanicsClass = preload("res://juego/system/hacker_mechanics.gd")
 const NetworkGraphResource = preload("res://core/network/network_graph_resource.gd")
 const DefensivePathfinderClass = preload("res://core/agents/defensive_pathfinder.gd")
 const LevelRegistryClass = preload("res://juego/system/level_registry.gd")
+const CosmeticCatalogClass = preload("res://core/config/cosmetic_catalog.gd")
+const VaultStoreClass = preload("res://juego/system/vault_store.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 
 var _game: Node
 
@@ -263,6 +266,7 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"movement_points": _game.movement_points,
 		"max_movement_points": _game.max_movement_points,
 		"budget_display": _game._budget_display,
+		"active_loadout": _game.active_loadout,
 		"hacker_mode": _game.hacker_mode,
 		"hacker_state": _game.hacker_state,
 		"scan_results": _game.scan_results,
@@ -412,6 +416,15 @@ func reset_state() -> void:
 
 	_game.mostrar_ruta()
 	_game._auto_select_vecino()
+
+	var l_key: String = str(SceneParams.level_key)
+	var prog: Dictionary = ProgressUtilClass.cargar_progreso()
+	var is_replay: bool = l_key.begins_with("free_ops") or (not l_key.is_empty() and int(prog.get(l_key, 0)) > 0)
+	_game.is_level_replay = is_replay
+	var is_sec: bool = (_game.graph_path.find("secret") != -1 or l_key.begins_with("sector_0") or l_key == "secret_root")
+	var mode_str: String = "secret" if is_sec else ("defender" if _game.defender_mode else ("hacker" if _game.hacker_mode else "heist"))
+	_game.active_loadout = CosmeticCatalogClass.resolve_active_loadout(mode_str, is_replay, VaultStoreClass.load_cosmetics())
+
 	_game.queue_redraw()
 
 

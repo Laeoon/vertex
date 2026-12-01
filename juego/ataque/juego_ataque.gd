@@ -147,6 +147,8 @@ var _game_over_time: float = -1.0
 var _budget_display: float = 0.0
 var enemy_visual_pos: Vector2 = Vector2.ZERO
 var _enemy_tween: Tween = null
+var active_loadout: Dictionary = {}
+var is_level_replay: bool = false
 
 # Componentes extraídos tipados mediante constantes preload para compatibilidad
 # tanto en editor como en ejecución headless CLI.

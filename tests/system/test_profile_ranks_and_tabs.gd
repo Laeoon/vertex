@@ -73,7 +73,7 @@ func test_profile_tab_switching_5tabs() -> void:
 	var profile = ProfileScript.new()
 	add_child(profile)
 
-	_assert(ProfileRendererScript.TABS.size() == 5, "Profile has exactly 5 tabs in LA BÓVEDA")
+	_assert(ProfileRendererScript.TABS.size() == 6, "Profile has exactly 6 tabs in LA BÓVEDA")
 	_assert(profile._active_tab_idx == 0, "Initial active tab is 0 (Expediente)")
 
 	# Switch tabs
@@ -87,7 +87,10 @@ func test_profile_tab_switching_5tabs() -> void:
 	_assert(profile._active_tab_idx == 3, "Active tab switched to 3 (MusicBox)")
 
 	profile._set_active_tab(4)
-	_assert(profile._active_tab_idx == 4, "Active tab switched to 4 (Cosméticos)")
+	_assert(profile._active_tab_idx == 4, "Active tab switched to 4 (Arcade)")
+
+	profile._set_active_tab(5)
+	_assert(profile._active_tab_idx == 5, "Active tab switched to 5 (Aspectos)")
 
 	# Test CLI course start & step progression
 	profile.start_cli_course(0)
@@ -103,21 +106,21 @@ func test_profile_tab_switching_5tabs() -> void:
 	profile._set_active_tab(3)
 	_assert(is_equal_approx(profile._drum_target, 3.0) and is_equal_approx(profile._drum_lock_flash, 1.0), "Drum target and lock flash sync on tab switch")
 
-	profile._rotate_drum(2)
-	_assert(profile._active_tab_idx == 0, "Drum rotation wraps forward 3 + 2 -> 0")
+	profile._rotate_drum(3)
+	_assert(profile._active_tab_idx == 0, "Drum rotation wraps forward 3 + 3 -> 0")
 	profile._rotate_drum(-1)
-	_assert(profile._active_tab_idx == 4, "Drum rotation wraps backward 0 - 1 -> 4")
-	_assert(absf(profile._drum_target - profile._drum_angle) <= 1.01, "Drum wrap 0 -> 4 takes shortest 1-step arc")
-	profile._drum_angle = 4.0
+	_assert(profile._active_tab_idx == 5, "Drum rotation wraps backward 0 - 1 -> 5")
+	_assert(absf(profile._drum_target - profile._drum_angle) <= 1.01, "Drum wrap 0 -> 5 takes shortest 1-step arc")
+	profile._drum_angle = 5.0
 	profile._rotate_drum(1)
-	_assert(profile._active_tab_idx == 0 and absf(profile._drum_target - profile._drum_angle) <= 1.01, "Drum wrap 4 -> 0 takes shortest 1-step arc")
+	_assert(profile._active_tab_idx == 0 and absf(profile._drum_target - profile._drum_angle) <= 1.01, "Drum wrap 5 -> 0 takes shortest 1-step arc")
 
 	var shell_hbs: Array[Dictionary] = ProfileRendererScript.compute_shell_hitboxes(Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)), profile._drum_target)
 	var hb_ids: Array[String] = []
 	for hb: Dictionary in shell_hbs:
 		hb_ids.append(str(hb.get("id", "")))
-	_assert(hb_ids.has("volver") and hb_ids.has("slot") and hb_ids.has("drum_0") and hb_ids.has("drum_4"),
-		"Drum shell computes volver, slot and drum_0..drum_4 hitboxes")
+	_assert(hb_ids.has("volver") and hb_ids.has("slot") and hb_ids.has("drum_0") and hb_ids.has("drum_5"),
+		"Drum shell computes volver, slot and drum_0..drum_5 hitboxes")
 
 	# Test Phase B2: 5 Topological Skill-Trees & Camouflaged Termlink
 	_assert(VaultModules.TREE_KEYS.size() == 5 and VaultModules.SKILL_TREES.has("HEIST") and VaultModules.SKILL_TREES.has("UNIX"),
