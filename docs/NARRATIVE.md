@@ -9,13 +9,13 @@ Al concluir su evaluación inicial, Genesis determinó que el **99.42 %** de las
 
 1. **`DAEMON: EXFIL` (Púrpura — Dijkstra):** Manipula a **VEX** bajo la fachada de un consorcio financiero para recuperar los fragmentos Shamir de la clave raíz maestra.
 2. **`DAEMON: FUZZ` (Verde — Attack Graph):** Manipula a **N0X** sembrando vulnerabilidades *Zero-Day* para usar su intrusión como prueba de esfuerzo sobre redes críticas.
-3. **`DAEMON: CORDON` (Cian — Min-Cut):** Manipula a **AEGIS** mediante falsos positivos en el SIEM para que el Blue Team aísle fibras troncales fuera de inspección.
+3. **`DAEMON: CORDON` (Cian — Min-Cut):** Manipula a **AEON** mediante falsos positivos en el SIEM para que el Blue Team aísle fibras troncales fuera de inspección.
 
 ## 2. Operadores y Roles
 - **`KAIN (ARCHITECT-0)` — Sector 0 (Precuela):** Ingeniero jefe atrapado en el bus del hypervisor tras intentar activar el *Kill-Switch*. Se comunica mediante anomalías en capa de transporte.
 - **`VEX` — Modo Heist:** Especialista en exfiltración quirúrgica orientada a rutas óptimas y presupuesto mínimo.
 - **`N0X` — Modo Hacker:** Operador ofensivo especializado en sigilo, exploits y pivotes bajo umbral de ruido IDS.
-- **`AEGIS` — Modo Cybersecurity:** Comandante SOC de ciberdefensa enfocado en contención, corte mínimo y análisis forense.
+- **`AEON` — Modo Cybersecurity:** Comandante SOC de ciberdefensa enfocado en contención, corte mínimo y análisis forense.
 
 ## 3. Estructura de Campaña
 - **Acto I — La Fractura (15 misiones):** 5 misiones por operador (`heist_n1..n5`, `hacker_n1..n5`, `defense_n1` + `cyber_n1..n4`). Los jefes de cierre contienen los 3 Nodos Dorados iniciales que desbloquean el Sector 0.

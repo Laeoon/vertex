@@ -116,9 +116,9 @@ func _ready() -> void:
 			"icon_tex": null,
 			"vector_icon": "cyber",
 			"sec_code": "04",
-			"display_title": "04 // CYBERSECURITY // OP: AEGIS",
-			"operator": "AEGIS [BLUE TEAM SOC]",
-			"status_line": "OPERADOR: AEGIS · EDMONDS-KARP (FLUJO / CORTE)",
+			"display_title": "04 // CYBERSECURITY // OP: AEON",
+			"operator": "AEON [BLUE TEAM SOC]",
+			"status_line": "OPERADOR: AEON · EDMONDS-KARP (FLUJO / CORTE)",
 			"algorithm": "Edmonds-Karp O(V·E²) Max-Flow / Min-Cut",
 			"unlock_req": "Completar el Tutorial de Cyber (Abierto en prueba)",
 			"dossier_desc": "Defensa perimetral activa basada en el teorema de Flujo Máximo y Corte Mínimo (S-T Min-Cut). Segmenta aristas, despliega Firewalls/Cuarentena y completa el rastreo EDR."

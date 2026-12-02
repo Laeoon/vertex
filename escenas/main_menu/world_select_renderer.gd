@@ -616,7 +616,7 @@ func _sim_sector0(canvas: CanvasItem, rect: Rect2, alpha: float, pulse: float) -
 		BrandClass.get_world_color("hacker"),
 		BrandClass.get_world_color("cybersecurity")
 	]
-	var triad_labels: Array[String] = ["VEX · DIJKSTRA", "N0X · PIVOTEO", "AEGIS · CORTE"]
+	var triad_labels: Array[String] = ["VEX · DIJKSTRA", "N0X · PIVOTEO", "AEON · CORTE"]
 
 	for i: int in range(3):
 		var ang: float = _time * 0.6 + float(i) * (TAU / 3.0)

@@ -73,7 +73,7 @@ var _fs: Dictionary = {
 	"/secrets": {
 		"type": "dir",
 		"root_only": true,
-		"children": ["blueprint.txt", "kain_notes.txt", "vex_hr_purged.dat", "aegis_biometric.sha", "dossier_unlock.tok"]
+		"children": ["blueprint.txt", "kain_notes.txt", "vex_hr_purged.dat", "aeon_biometric.sha", "dossier_unlock.tok"]
 	},
 	"/secrets/blueprint.txt": {
 		"type": "file",
@@ -90,10 +90,10 @@ var _fs: Dictionary = {
 		"root_only": true,
 		"content": "EXPEDIENTE PURGADO // EMP-0042: VEX\nRol previo: Arquitecto Principal de Ruteo Dinámico AS-65000.\nNota: Historial borrado tras incidente Genesis. Contratado a ciegas por EXFIL."
 	},
-	"/secrets/aegis_biometric.sha": {
+	"/secrets/aeon_biometric.sha": {
 		"type": "file",
 		"root_only": true,
-		"content": "SHA256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nSUJETO: COMANDANTE AEGIS // ESTADO: Máscara vocal encapsulada por protocolo autónomo CORDON."
+		"content": "SHA256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nSUJETO: COMANDANTE AEON // ESTADO: Máscara vocal encapsulada por protocolo autónomo CORDON."
 	},
 	"/secrets/dossier_unlock.tok": {
 		"type": "file",

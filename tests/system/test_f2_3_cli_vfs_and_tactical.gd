@@ -238,8 +238,8 @@ func _test_dynamic_identity_and_lazy_vault_tabs() -> void:
 	ctx_heist.hacker_mode = false
 	ctx_heist.defender_mode = true
 	engine.set_game_context(ctx_heist)
-	_assert(engine.operator_user == "aegis" and engine.execute("whoami").stdout == "aegis",
-		"identidad dinamica Defensa -> 'aegis'")
+	_assert(engine.operator_user == "aeon" and engine.execute("whoami").stdout == "aeon",
+		"identidad dinamica Defensa -> 'aeon'")
 
 	SceneParams.level_key = "sector_0_1"
 	engine.set_game_context(ctx_heist)

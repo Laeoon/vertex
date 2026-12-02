@@ -101,7 +101,7 @@ func test_level_registry_acts_and_briefings() -> void:
 	_assert(op_hacker == "N0X", "Hacker operator is N0X (got %s)" % op_hacker)
 
 	var op_cyber := LevelRegistryClass.get_level_operator("cybersecurity", 0)
-	_assert(op_cyber == "AEGIS", "Cybersecurity operator is AEGIS (got %s)" % op_cyber)
+	_assert(op_cyber == "AEON", "Cybersecurity operator is AEON (got %s)" % op_cyber)
 
 	var op_secret := LevelRegistryClass.get_level_operator("secret", 0)
 	_assert(op_secret == "ZERO", "Sector 0 operator is ZERO (got %s)" % op_secret)

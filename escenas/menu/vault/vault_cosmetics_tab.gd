@@ -34,6 +34,7 @@ func build(container: Control) -> void:
 	ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ctrl.focus_mode = Control.FOCUS_ALL
 	ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ctrl.draw.connect(func() -> void:
 		_draw_panel(ctrl, Rect2(Vector2.ZERO, ctrl.size))
 	)
@@ -224,10 +225,10 @@ func _draw_panel(canvas: CanvasItem, rect: Rect2) -> void:
 		# Mini preview ícono o swatch
 		var icon_center := Vector2(rr.position.x + 22.0, rr.position.y + row_h * 0.5)
 		if _cat_idx == 0:
-			var tex: Texture2D = CosmeticCatalogClass.get_svg_texture(str(item.get("icon", "")))
+			var tex: Texture2D = CosmeticCatalogClass.get_sprite_texture(str(item.get("icon", "")))
 			if tex != null:
-				var tint: Color = accent if unlocked else Color(0.45, 0.48, 0.55, 0.6)
-				canvas.draw_texture_rect(tex, Rect2(icon_center - Vector2(11, 11), Vector2(22, 22)), false, tint)
+				var tint: Color = Color.WHITE if unlocked else Color(0.45, 0.48, 0.55, 0.55)
+				canvas.draw_texture_rect(tex, Rect2(icon_center - Vector2(16, 16), Vector2(32, 32)), false, tint)
 		elif _cat_idx == 2:
 			var sw_col: Color = item.get("color", Color.WHITE) as Color
 			canvas.draw_circle(icon_center, 9.0, sw_col if unlocked else BrandClass.with_alpha(sw_col, 0.35))
@@ -249,41 +250,27 @@ func _draw_panel(canvas: CanvasItem, rect: Rect2) -> void:
 	canvas.draw_rect(prev_rect, BrandClass.with_alpha(accent, 0.4), false, 1.2)
 	canvas.draw_string(font, Vector2(prev_rect.position.x + 16.0, prev_rect.position.y + 24.0), "[ VISTA PREVIA EN VIVO ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_fs, accent)
 
-	var p_center := Vector2(prev_rect.position.x + prev_rect.size.x * 0.68, prev_rect.position.y + prev_rect.size.y * 0.42)
-	var p_start := Vector2(prev_rect.position.x + 42.0, p_center.y + 24.0)
+	var p_center := Vector2(prev_rect.position.x + prev_rect.size.x * 0.68, prev_rect.position.y + prev_rect.size.y * 0.44)
+	var p_start := Vector2(prev_rect.position.x + 44.0, p_center.y + 22.0)
 	var trail_id: String = str(_equipped.get("trail_style", "stream_purple"))
 
-	# Preview de estela
-	canvas.draw_line(p_start, p_center, BrandClass.with_alpha(accent, 0.25), 6.0)
-	if trail_id == "grid_cyan" or trail_id == "double_rail":
-		var nrm := (p_center - p_start).normalized()
-		var perp := Vector2(-nrm.y, nrm.x) * 3.5
-		canvas.draw_line(p_start + perp, p_center + perp, accent, 1.5)
-		canvas.draw_line(p_start - perp, p_center - perp, accent, 1.5)
-	elif trail_id == "dashed_neon" or trail_id == "crimson_pulse" or trail_id == "glitch_green":
-		for seg: int in range(6):
-			var t0: float = float(seg) / 6.0
-			var t1: float = t0 + 0.09
-			canvas.draw_line(p_start.lerp(p_center, t0), p_start.lerp(p_center, t1), accent, 2.5)
-	else:
-		canvas.draw_line(p_start, p_center, accent, 2.6)
+	# Preview de estela (mismo motor de 8 estilos que el tablero táctico)
+	CosmeticCatalogClass.draw_trail_fx(canvas, PackedVector2Array([p_start, p_center]), trail_id, accent, _pulse * 0.42, font, null, 1.0)
 
-	var pkt_t: float = fmod(_pulse * 0.35, 1.0)
-	canvas.draw_circle(p_start.lerp(p_center, pkt_t), 3.5, Color.WHITE)
-
-	# Nodo origen y nodo jugador equipado
+	# Nodo origen y nodo jugador equipado (Hi-Bit sprite con flotación suave)
 	canvas.draw_circle(p_start, 14.0, Color(0.12, 0.16, 0.22))
 	canvas.draw_circle(p_start, 14.0, BrandClass.with_alpha(accent, 0.7), false, 1.5)
 
-	var pulse_r: float = 34.0 + sin(_pulse * 2.0) * 3.0
+	var pulse_r: float = 42.0 + sin(_pulse * 2.0) * 3.0
 	canvas.draw_circle(p_center, pulse_r, BrandClass.with_alpha(accent, 0.14))
-	canvas.draw_circle(p_center, 30.0, Color(0.06, 0.10, 0.15))
-	canvas.draw_circle(p_center, 30.0, accent, false, 2.2)
+	canvas.draw_circle(p_center, 34.0, BrandClass.with_alpha(accent, 0.35), false, 1.5)
 
 	var skin_path: String = CosmeticCatalogClass.get_skin_icon_path(str(_equipped.get("node_skin", "skin_vex")))
-	var skin_tex: Texture2D = CosmeticCatalogClass.get_svg_texture(skin_path, 3.0)
+	var skin_tex: Texture2D = CosmeticCatalogClass.get_sprite_texture(skin_path)
 	if skin_tex != null:
-		canvas.draw_texture_rect(skin_tex, Rect2(p_center - Vector2(18, 18), Vector2(36, 36)), false, accent)
+		var bob_y: float = sin(_pulse * 1.5) * 3.0
+		var sk_sz: float = 84.0
+		canvas.draw_texture_rect(skin_tex, Rect2(p_center - Vector2(sk_sz * 0.5, sk_sz * 0.5) + Vector2(0.0, bob_y), Vector2(sk_sz, sk_sz)), false, Color.WHITE)
 
 	# Botón equipar y estado
 	var btn_y: float = prev_rect.position.y + prev_rect.size.y - 54.0

@@ -32,7 +32,7 @@ vertex/
 ## 3. Modos de Juego y Primitivas Matemáticas
 - **Heist (`VEX`)**: Optimización de rutas bajo presupuesto de movimiento y presión determinista (`DefensivePathfinder` / Dijkstra + `AIBlocker` + `PursuitSystem` con exposición `0..100`).
 - **Hacker (`N0X`)**: Intrusión ofensiva con mecánicas de sigilo, ruido IDS y exploits (`BYPASS`, `ESCALATE`, `PERSIST`, `HONEYPOT`, `SCAN`).
-- **Cybersecurity (`AEGIS`)**: Defensa asimétrica por turnos (`DefenderBrain`, corte mínimo / flujo máximo Edmonds-Karp, firewalls, cuarentena y niebla de guerra).
+- **Cybersecurity (`AEON`)**: Defensa asimétrica por turnos (`DefenderBrain`, corte mínimo / flujo máximo Edmonds-Karp, firewalls, cuarentena y niebla de guerra).
 - **Sector 0 (`KAIN`)**: Niveles especiales multi-etapa y multi-grafo encadenados (`MultiStageDirector`, `MultiDaemonController`).
 
 ## 4. Schemas de Niveles (`LevelLoaderV2`)

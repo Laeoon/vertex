@@ -9,6 +9,7 @@ signal slide_changed(slide_idx: int)
 
 const BrandClass = preload("res://juego/ui/brand.gd")
 const CinematicRegistryClass = preload("res://juego/system/cinematic_registry.gd")
+const CosmeticCatalogClass = preload("res://core/config/cosmetic_catalog.gd")
 
 var current_cinematic: Dictionary = {}
 var current_slide_idx: int = 0
@@ -43,6 +44,7 @@ var _scanline_cached_vp: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = BrandClass.font_regular()
 	font_size = ThemeDB.fallback_font_size
 	big_font_size = font_size + 8
@@ -370,7 +372,7 @@ func _draw_codec_mode(vp: Vector2, theme_col: Color, slide: Dictionary, op_data:
 		match op_id:
 			"VEX": caller_id = "EXFIL"
 			"N0X": caller_id = "FUZZ"
-			"AEGIS": caller_id = "CORDON"
+			"AEON", "AEGIS": caller_id = "CORDON"
 			_: caller_id = "KAIN"
 
 	var caller_data := CinematicRegistryClass.get_operator(caller_id)
@@ -394,10 +396,7 @@ func _draw_codec_mode(vp: Vector2, theme_col: Color, slide: Dictionary, op_data:
 	draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 16), "[ INCOMING // CALLER ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, caller_col)
 
 	var left_center := Vector2(left_rect.position.x + left_rect.size.x * 0.5, left_rect.position.y + 98.0)
-	if caller_id == "KAIN" or caller_id == "ZERO":
-		_draw_wireframe_node_face(left_center, caller_col, is_caller_speaking)
-	else:
-		_draw_operator_silhouette(left_center, caller_id, caller_col)
+	_draw_operator_silhouette(left_center, caller_id, caller_col)
 
 	# Scanline vertical en el retrato izquierdo
 	var l_scan_y := left_rect.position.y + fmod(_time * 70.0, left_rect.size.y)
@@ -627,7 +626,27 @@ func _draw_continue_prompt(pos: Vector2, theme_col: Color) -> void:
 
 
 func _draw_operator_silhouette(center: Vector2, op_id: String, col: Color) -> void:
-	# Dibujo procedural vectorial característico para cada operador
+	var portrait_tex: Texture2D = CosmeticCatalogClass.get_portrait_texture(op_id)
+	if portrait_tex != null:
+		var box_sz: float = 136.0
+		var tex_w: float = maxf(1.0, float(portrait_tex.get_width()))
+		var tex_h: float = maxf(1.0, float(portrait_tex.get_height()))
+		var scale_f: float = minf(box_sz / tex_w, box_sz / tex_h)
+		var dst_sz := Vector2(tex_w * scale_f, tex_h * scale_f)
+		var jitter := Vector2.ZERO
+		if op_id == "KAIN" or op_id == "ZERO" or op_id.begins_with("DAEMON"):
+			if fmod(_time * 7.0, 1.0) > 0.88:
+				jitter = Vector2(sin(_time * 91.0) * 2.5, 0.0)
+		var dst_rect := Rect2(center - dst_sz * 0.5 + jitter, dst_sz)
+		draw_texture_rect(portrait_tex, dst_rect, false, Color.WHITE)
+		# Scanlines CRT sutiles sobre el retrato Codec
+		var sy: float = dst_rect.position.y + 2.0
+		while sy < dst_rect.end.y:
+			draw_line(Vector2(dst_rect.position.x, sy), Vector2(dst_rect.end.x, sy), Color(col.r, col.g, col.b, 0.07), 1.0)
+			sy += 4.0
+		return
+
+	# Fallback procedural vectorial si faltase el sprite PNG
 	match op_id:
 		"ZERO":
 			# Núcleo Hexagonal con glifo de Anillo 0 y corona geométrica
@@ -680,7 +699,7 @@ func _draw_operator_silhouette(center: Vector2, op_id: String, col: Color) -> vo
 				var tx := center.x - 14.0 + float(t) * 9.0
 				draw_line(Vector2(tx, center.y + 24), Vector2(tx, center.y + 36), col, 2.0)
 
-		"AEGIS":
+		"AEON", "AEGIS":
 			# Escudo crestado de alta tecnología con núcleo centinela
 			var shield_pts := PackedVector2Array([
 				center + Vector2(0, -50),

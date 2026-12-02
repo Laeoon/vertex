@@ -118,7 +118,7 @@ func set_game_context(game_node: Object) -> void:
 	if lvl_key.begins_with("secret") or lvl_key.begins_with("sector_0") or world_id == "secret":
 		set_identity("kain", "genesis-s0", "AS-65000 // KAIN KERNEL TTY0")
 	elif bool(game_node.get("defender_mode")) or world_id == "cybersecurity" or lvl_key.begins_with("cyber") or lvl_key.begins_with("defense"):
-		set_identity("aegis", "cordon-soc", "CORDON-SOC // AEGIS DEFENSE SHELL")
+		set_identity("aeon", "cordon-soc", "CORDON-SOC // AEON DEFENSE SHELL")
 	elif bool(game_node.get("hacker_mode")) or world_id == "hacker" or lvl_key.begins_with("hacker"):
 		set_identity("n0x", "fuzz-rig", "FUZZ-RIG // N0X EXPLOIT SHELL")
 	elif world_id == "free_ops" or lvl_key.begins_with("free_ops"):
@@ -509,7 +509,7 @@ func _execute_single(cmd_line: String) -> Dictionary:
 					var is_dir: bool = it_str.ends_with("/")
 					var clean_name: String = it_str.trim_suffix("/")
 					var perm: String = "drwxr-xr-x" if is_dir else "-rw-r--r--"
-					var owner: String = "root" if (clean_name in ["blueprint.txt", "kain_notes.txt", "kain_trace.log", "vex_hr_purged.dat", "aegis_biometric.sha", "dossier_unlock.tok"]) else "operator"
+					var owner: String = "root" if (clean_name in ["blueprint.txt", "kain_notes.txt", "kain_trace.log", "vex_hr_purged.dat", "aeon_biometric.sha", "dossier_unlock.tok"]) else "operator"
 					lines.append("%s 1 %s %s 4096 Nov 22 21:00 %s" % [perm, owner, owner, it_str])
 				return {"success": true, "output": "\n".join(lines)}
 			return {"success": true, "output": "  ".join(items)}

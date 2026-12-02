@@ -202,7 +202,8 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
-	# Fuente de identidad (JetBrains Mono, OFL) en vez del fallback de Godot.
+	# Fuente de identidad (JetBrains Mono, OFL) y filtrado Nearest para pixel art Hi-Bit.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = BrandClass.font_regular()
 	font_size = ThemeDB.fallback_font_size
 

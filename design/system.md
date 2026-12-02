@@ -19,7 +19,7 @@ Extracted from `juego/ui/brand.gd` (canonical visual identity tokens for VERTEX)
 | `TEXT_DIM` | `#8a90b8` | Secondary muted metadata/label text | `juego/ui/brand.gd` |
 | `WORLD_HEIST` | `#bf5af2` | Synthwave purple — Heist mode accent (VEX) | `juego/ui/brand.gd` |
 | `WORLD_HACKER` | `#39ff88` | Terminal green — Hacker mode accent (N0X) | `juego/ui/brand.gd` |
-| `WORLD_CYBER` | `#00d2ff` | Cyber cyan — Cybersecurity mode accent (AEGIS) | `juego/ui/brand.gd` |
+| `WORLD_CYBER` | `#00d2ff` | Cyber cyan — Cybersecurity mode accent (AEON) | `juego/ui/brand.gd` |
 | `WORLD_SECRET` | `#ff2a6d` | Glitch crimson — Sector 0 accent (ARCHITECT-0) | `juego/ui/brand.gd` |
 | `BG_HEIST` | `#120918` | Deep synthwave purple-black canvas | `juego/ui/brand.gd` |
 | `BG_HACKER` | `#09120e` | Deep terminal green-black canvas | `juego/ui/brand.gd` |

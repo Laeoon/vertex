@@ -156,12 +156,12 @@ const BADGES: Array[Dictionary] = [
 		"req": "Requisito: Descifrar el expediente .ENC de N0X."
 	},
 	{
-		"id": "aegis_dossier",
-		"title": "DOSSIER AEGIS",
-		"desc": "Registros de defensa Aegis decodificados.",
+		"id": "aeon_dossier",
+		"title": "DOSSIER AEON",
+		"desc": "Registros de defensa Aeon decodificados.",
 		"glyph": "⛨",
 		"rarity": "ÉLITE",
-		"req": "Requisito: Descifrar el expediente .ENC de Aegis."
+		"req": "Requisito: Descifrar el expediente .ENC de Aeon."
 	},
 	{
 		"id": "ghost_tier",
@@ -285,7 +285,7 @@ const SKILL_TREES: Dictionary = {
 			{"id": "cy_cut", "title": "CORTE MÍNIMO", "glyph": "⬡", "rarity": "ÉLITE", "unlocked": true, "progress": 1.0, "pos": Vector2(0.54, 0.50), "desc": "Subred aislada con S-T Min-Cut.", "req": "Aislar infección en menos de 5s."},
 			{"id": "cy_ids", "title": "CENTINELA IDS", "glyph": "◉", "rarity": "ÉLITE", "unlocked": false, "progress": 0.60, "pos": Vector2(0.68, 0.25), "desc": "Detección temprana de intrusiones.", "req": "Detectar 5 ataques antes del impacto."},
 			{"id": "cy_zero", "title": "RESPUESTA CERO", "glyph": "⊕", "rarity": "ÉLITE", "unlocked": false, "progress": 0.45, "pos": Vector2(0.68, 0.75), "desc": "Contramedida automática al instante.", "req": "Responder en < 1.5s a un daemon."},
-			{"id": "cy_aegis", "title": "BLINDAJE AEGIS", "glyph": "⛨", "rarity": "ÉLITE", "unlocked": false, "progress": 0.30, "pos": Vector2(0.85, 0.36), "desc": "Protocolo Aegis sincronizado.", "req": "Sostener defensa perfecta 3 rondas."},
+			{"id": "cy_aeon", "title": "BLINDAJE AEON", "glyph": "⛨", "rarity": "ÉLITE", "unlocked": false, "progress": 0.30, "pos": Vector2(0.85, 0.36), "desc": "Protocolo Aeon sincronizado.", "req": "Sostener defensa perfecta 3 rondas."},
 			{"id": "cyber_shield", "title": "ESCUDO CIBERNÉTICO", "glyph": "⬢", "rarity": "MÍTICA // Ω", "unlocked": true, "progress": 1.0, "pos": Vector2(0.85, 0.64), "desc": "Cybersecurity asegurado frente a Daemons.", "req": "Neutralizar 10 Daemons de red."},
 		],
 		"edges": [
@@ -304,7 +304,7 @@ const SKILL_TREES: Dictionary = {
 			{"id": "ux_pipes", "title": "MAGO DE PIPES", "glyph": "║", "rarity": "TÁCTICA", "unlocked": true, "progress": 1.0, "pos": Vector2(0.38, 0.25), "desc": "Uso limpio de grep y tuberías.", "req": "Usar grep o atajos ingeniosos."},
 			{"id": "ux_master", "title": "MAESTRO UNIX", "glyph": "⌘", "rarity": "ÉLITE", "unlocked": true, "progress": 1.0, "pos": Vector2(0.38, 0.72), "desc": "Todos los módulos prácticos superados.", "req": "Completar los 4 módulos de Academy."},
 			{"id": "ux_termlink", "title": "TERMLINK .ENC", "glyph": "▣", "rarity": "TÁCTICA", "unlocked": true, "progress": 1.0, "pos": Vector2(0.62, 0.25), "desc": "Primer archivo .ENC descifrado.", "req": "Descifrar un volcado RobCo."},
-			{"id": "ux_dossiers", "title": "DOSSIERS VEX/N0X", "glyph": "◢", "rarity": "ÉLITE", "unlocked": false, "progress": 0.50, "pos": Vector2(0.62, 0.72), "desc": "Expedientes confidenciales abiertos.", "req": "Descifrar VEX, N0X y AEGIS."},
+			{"id": "ux_dossiers", "title": "DOSSIERS VEX/N0X", "glyph": "◢", "rarity": "ÉLITE", "unlocked": false, "progress": 0.50, "pos": Vector2(0.62, 0.72), "desc": "Expedientes confidenciales abiertos.", "req": "Descifrar VEX, N0X y AEON."},
 			{"id": "ux_shamir", "title": "SECRETO SHAMIR", "glyph": "⚿", "rarity": "MÍTICA // Ω", "unlocked": false, "progress": 0.20, "pos": Vector2(0.85, 0.25), "desc": "Fragmentos criptográficos reunidos.", "req": "Reensamblar clave Shamir 512-bit."},
 			{"id": "root_genesis", "title": "ROOT GENESIS", "glyph": "Ω", "rarity": "MÍTICA // Ω", "unlocked": false, "progress": 0.35, "pos": Vector2(0.85, 0.72), "desc": "Acceso al Sector 0 obtenido.", "req": "Descifrar Kernel Snapshot Sector 0."},
 		],
@@ -558,19 +558,19 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Operador Fantasma N0X",
 		"affiliation": "Desconocida / Anómala",
 		"classification": "RESTRINGIDO // FANTASMA",
-		"content": "MEMORIAS N0X: Fantasma digital operando en las sombras del subsuelo corporativo. Sus rastros muestran inyecciones persistentes de código en sistemas blindados sin disparar ninguna alarma de los firewalls de Aegis. N0X cree firmemente que VERTEX es una simulación cuántica autoejecutable diseñada para probar la resiliencia de la conciencia humana ante fallos de segmentación. Cada incursión de N0X deja patrones geométricos en los registros del kernel que coinciden con secuencias matemáticas prohibidas."
+		"content": "MEMORIAS N0X: Fantasma digital operando en las sombras del subsuelo corporativo. Sus rastros muestran inyecciones persistentes de código en sistemas blindados sin disparar ninguna alarma de los firewalls de Aeon. N0X cree firmemente que VERTEX es una simulación cuántica autoejecutable diseñada para probar la resiliencia de la conciencia humana ante fallos de segmentación. Cada incursión de N0X deja patrones geométricos en los registros del kernel que coinciden con secuencias matemáticas prohibidas."
 	},
 	{
-		"file": "DOSSIER_AEGIS.enc",
-		"title": "Aegis - Registros de Defensa",
+		"file": "DOSSIER_AEON.enc",
+		"title": "Aeon - Registros de Defensa",
 		"pass": "FIREWALL",
 		"weight": "19.8 KB",
 		"cipher": "AES-512-SHAMIR",
 		"hash": "0x1100..FFEE",
-		"target": "Sistema de Contención Aegis",
+		"target": "Sistema de Contención Aeon",
 		"affiliation": "Defensa Automatizada VERTEX",
 		"classification": "AUTÓNOMO // S-T MIN-CUT",
-		"content": "REGISTRO AEGIS: Protocolo de contención autónomo diseñado para proteger el núcleo del Kernel ante ataques de denegación de servicio distribuido. Tras la activación de Root Genesis, Aegis ha reconfigurado sus rutinas de enrutamiento utilizando algoritmos de corte mínimo (Min-Cut) para aislar subredes comprometidas en tiempo de ejecución. El sistema evalúa la valía táctica del operador humano midiendo la eficiencia en la resolución de cuellos de botella y la neutralización de Daemons hostiles en entornos de alta presión."
+		"content": "REGISTRO AEON: Protocolo de contención autónomo diseñado para proteger el núcleo del Kernel ante ataques de denegación de servicio distribuido. Tras la activación de Root Genesis, Aeon ha reconfigurado sus rutinas de enrutamiento utilizando algoritmos de corte mínimo (Min-Cut) para aislar subredes comprometidas en tiempo de ejecución. El sistema evalúa la valía táctica del operador humano midiendo la eficiencia en la resolución de cuellos de botella y la neutralización de Daemons hostiles en entornos de alta presión."
 	}
 ]
 

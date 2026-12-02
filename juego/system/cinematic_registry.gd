@@ -35,9 +35,9 @@ const OPERATORS: Dictionary = {
 		"frequency": "133.70 MHz // SHADOW-BUS",
 		"bio": "Auditor ofensivo de brechas. Domina el movimiento lateral, señuelos tácticos y grafos de ataque."
 	},
-	"AEGIS": {
-		"id": "AEGIS",
-		"name": "AEGIS // Blue Team Commander",
+	"AEON": {
+		"id": "AEON",
+		"name": "AEON // Blue Team Commander",
 		"title": "Director de Defensa Perimetral & EDR",
 		"color": Color("00d2ff"),
 		"bg_color": Color("071420"),
@@ -220,26 +220,26 @@ const CINEMATICS: Array[Dictionary] = [
 		"title": "Directiva Centinela // Despliegue Blue Team",
 		"act": 1,
 		"world": "cybersecurity",
-		"operator": "AEGIS",
+		"operator": "AEON",
 		"mode": "codec",
-		"description": "Instrucciones de comando de AEGIS para la defensa en capas, análisis de corte mínimo y contención EDR.",
+		"description": "Instrucciones de comando de AEON para la defensa en capas, análisis de corte mínimo y contención EDR.",
 		"slides": [
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "COMANDO DEFENSIVO // SOC AZUL",
 				"text": "Atención operadores de perímetro. Múltiples firmas no autorizadas detectadas en la puerta de enlace externa."
 			},
 			{
 				"mode": "network",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "EDMONDS-KARP // CORTE MÍNIMO",
 				"text": "Calculando aristas críticas de corte mínimo. Si saturamos el flujo entrante, el atacante quedará aislado sin escape."
 			},
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "EDR // RASTREO FORENSE",
 				"text": "Aislen los nodos en cuarentena antes de que la intrusión alcance el núcleo. Mantendremos la resiliencia a toda costa."
 			}
@@ -270,7 +270,7 @@ const CINEMATICS: Array[Dictionary] = [
 			},
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "ALERTA SOC // CONTENCIÓN MULTI-SECTOR",
 				"text": "No es un atacante aislado. Son múltiples agentes convergiendo hacia el Sector 0. Activen el protocolo de emergencia."
 			}
@@ -472,13 +472,13 @@ const CINEMATICS: Array[Dictionary] = [
 			}
 		]
 	},
-	# --- TRANSMISIONES CODEC // ACTO 1 (CYBERSECURITY - AEGIS) ---
+	# --- TRANSMISIONES CODEC // ACTO 1 (CYBERSECURITY - AEON) ---
 	{
 		"id": "codec_cyber_n1",
 		"title": "Contención en Capas // Alerta CORDON",
 		"act": 1,
 		"world": "cybersecurity",
-		"operator": "AEGIS",
+		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
 		"description": "Microsegmentación defensiva guiada por el módulo SIEM CORDON.",
@@ -487,11 +487,11 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "CORDON",
 				"alert": "SIEM TELEMETRY // 109.20 MHz",
-				"text": "Comandante Aegis, detectamos escaneos paralelos en la segunda línea. El módulo sugiere cerrar de inmediato los enlaces de mayor capacidad."
+				"text": "Comandante Aeon, detectamos escaneos paralelos en la segunda línea. El módulo sugiere cerrar de inmediato los enlaces de mayor capacidad."
 			},
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "PERIMETER SOC // CORTE MÍNIMO",
 				"text": "Aplicando corte mínimo de Edmonds-Karp. Pero registra esto: la cadencia de ataque es demasiado uniforme para ser manual."
 			}
@@ -502,7 +502,7 @@ const CINEMATICS: Array[Dictionary] = [
 		"title": "Caza en Subred // Cuarentena",
 		"act": 1,
 		"world": "cybersecurity",
-		"operator": "AEGIS",
+		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
 		"description": "Aislamiento de hosts comprometidos en la red interna.",
@@ -515,7 +515,7 @@ const CINEMATICS: Array[Dictionary] = [
 			},
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "CONTENCIÓN INMEDIATA // CUARENTENA",
 				"text": "Aísla la máquina virtual en cuarentena. CORDON, bloquea también los logs salientes; no quiero falsos positivos saturando mi consola."
 			}
@@ -526,14 +526,14 @@ const CINEMATICS: Array[Dictionary] = [
 		"title": "Niebla de Guerra // Sondas Canario",
 		"act": 1,
 		"world": "cybersecurity",
-		"operator": "AEGIS",
+		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
 		"description": "Operación bajo visibilidad degradada y sospecha sobre las alertas.",
 		"slides": [
 			{
 				"mode": "codec",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"alert": "BLUE TEAM LOG // VISIBILIDAD DEGRADADA",
 				"text": "Las alertas de CORDON están desviando mis bloqueos hacia ramas secundarias mientras otro vector avanza por la troncal. Algo manipula el SIEM."
 			},
@@ -550,14 +550,14 @@ const CINEMATICS: Array[Dictionary] = [
 		"title": "Protocolo Zero Trust // El Enclave",
 		"act": 1,
 		"world": "cybersecurity",
-		"operator": "AEGIS",
+		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "hybrid",
 		"description": "Defensa final del núcleo cuántico y preservación de evidencia en VaultEnclave.",
 		"slides": [
 			{
 				"mode": "network",
-				"speaker": "AEGIS",
+				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "ZERO TRUST // ÚLTIMA LÍNEA",
 				"text": "Cierro todos los enlaces externos. Si hay algo oculto en VaultEnclave, lo anclaré con el EDR antes de que el intruso lo borre."

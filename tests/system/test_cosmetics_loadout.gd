@@ -1,7 +1,7 @@
 extends Node
 
-## Headless verification for Track 1: SVG arsenal loading, Sector 0 corrupted icons,
-## canonical first-clear loadout enforcement, replay Vault mix, and per-slot persistence.
+## Headless verification for Hi-Bit sprite arsenal (48 PNGs), Sector 0 corrupted sprites,
+## AEON canonical loadout + legacy AEGIS save migration, replay Vault mix, and per-slot persistence.
 
 const CosmeticCatalogClass = preload("res://core/config/cosmetic_catalog.gd")
 const VaultStoreClass = preload("res://juego/system/vault_store.gd")
@@ -36,22 +36,66 @@ func _run_tests() -> void:
 	var had_vault: bool = FileAccess.file_exists(vault_path)
 	var backup_text: String = FileAccess.get_file_as_string(vault_path) if had_vault else ""
 
-	# 1. All catalog SVGs load cleanly in headless mode
+	# 1. All catalog PNGs load cleanly in headless mode with valid dimensions
+	var seen_paths: Dictionary = {}
 	var all_variants_ok: bool = true
 	for vkey: String in CosmeticCatalogClass.ICON_VARIANTS.keys():
-		var tex: Texture2D = CosmeticCatalogClass.get_svg_texture(str(CosmeticCatalogClass.ICON_VARIANTS[vkey]))
+		var path: String = str(CosmeticCatalogClass.ICON_VARIANTS[vkey])
+		var tex: Texture2D = CosmeticCatalogClass.get_sprite_texture(path)
 		if tex == null or tex.get_width() <= 0:
 			all_variants_ok = false
-			push_error("Missing or invalid SVG variant: " + vkey)
-	_assert(all_variants_ok and CosmeticCatalogClass.ICON_VARIANTS.size() >= 22, "All hardware and corrupted SVG variants load into valid Texture2D")
+			push_error("Missing or invalid sprite variant: " + vkey)
+		seen_paths[path] = true
+	_assert(all_variants_ok and CosmeticCatalogClass.ICON_VARIANTS.size() >= 22, "All hardware and corrupted PNG variants load into valid Texture2D")
 
 	var all_skins_ok: bool = true
+	var all_skins_alpha_ok: bool = true
 	for sk: Dictionary in CosmeticCatalogClass.NODE_SKINS:
-		var tex: Texture2D = CosmeticCatalogClass.get_svg_texture(str(sk.get("icon", "")))
+		var path: String = str(sk.get("icon", ""))
+		var tex: Texture2D = CosmeticCatalogClass.get_sprite_texture(path)
 		if tex == null or tex.get_width() <= 0:
 			all_skins_ok = false
-			push_error("Missing or invalid skin SVG: " + str(sk.get("id", "")))
-	_assert(all_skins_ok and CosmeticCatalogClass.NODE_SKINS.size() == 8, "All 8 player skin SVGs load cleanly")
+			push_error("Missing or invalid player node PNG: " + str(sk.get("id", "")))
+		else:
+			var img: Image = tex.get_image()
+			if img != null and img.get_pixel(0, 0).a >= 0.1:
+				all_skins_alpha_ok = false
+				push_error("Non-transparent corner on player node PNG: " + path)
+		seen_paths[path] = true
+	_assert(all_skins_ok and CosmeticCatalogClass.NODE_SKINS.size() == 8, "All 8 player node PNGs load cleanly")
+	_assert(all_skins_alpha_ok, "All 8 player node PNGs preserve transparent corner alpha (< 0.1)")
+
+	var all_portraits_ok: bool = true
+	for op_id: String in CosmeticCatalogClass.CODEC_PORTRAITS.keys():
+		var path: String = str(CosmeticCatalogClass.CODEC_PORTRAITS[op_id])
+		var tex: Texture2D = CosmeticCatalogClass.get_portrait_texture(op_id)
+		if tex == null or tex.get_width() <= 0:
+			all_portraits_ok = false
+			push_error("Missing or invalid Codec portrait PNG: " + op_id)
+		seen_paths[path] = true
+	_assert(all_portraits_ok and CosmeticCatalogClass.CODEC_PORTRAITS.size() == 11, "All 11 Codec portrait PNGs (operators, Act I facades, daemons, Genesis) load cleanly")
+
+	var all_tactical_ok: bool = true
+	for tkey: String in CosmeticCatalogClass.TACTICAL_SPRITES.keys():
+		var path: String = str(CosmeticCatalogClass.TACTICAL_SPRITES[tkey])
+		var tex: Texture2D = CosmeticCatalogClass.get_tactical_texture(tkey)
+		if tex == null or tex.get_width() <= 0:
+			all_tactical_ok = false
+			push_error("Missing or invalid tactical PNG: " + tkey)
+		else:
+			var img: Image = tex.get_image()
+			if img != null and img.get_pixel(0, 0).a >= 0.1:
+				all_tactical_ok = false
+				push_error("Non-transparent corner on tactical PNG: " + path)
+		seen_paths[path] = true
+	for ek: String in CosmeticCatalogClass.OPERATOR_EMBLEMS.keys():
+		var path: String = str(CosmeticCatalogClass.OPERATOR_EMBLEMS[ek])
+		var tex: Texture2D = CosmeticCatalogClass.get_emblem_texture(ek)
+		if tex == null or tex.get_width() <= 0:
+			all_tactical_ok = false
+			push_error("Missing or invalid emblem PNG: " + ek)
+		seen_paths[path] = true
+	_assert(all_tactical_ok and seen_paths.size() == 48, "All 48 exported Hi-Bit PNG assets load with valid alpha/dimensions (unique=%d)" % seen_paths.size())
 
 	# 2. Sector 0 corrupted fallback
 	var dummy_node := NetworkNodeResourceClass.new()
@@ -59,9 +103,9 @@ func _run_tests() -> void:
 	dummy_node.node_type = NetworkNodeResourceClass.NodeType.FIREWALL
 	var normal_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(dummy_node, false)
 	var corrupt_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(dummy_node, true)
-	_assert(normal_tex != null and corrupt_tex != null and normal_tex != corrupt_tex, "Sector 0 resolves distinct corrupted SVG icon")
+	_assert(normal_tex != null and corrupt_tex != null and normal_tex != corrupt_tex, "Sector 0 resolves distinct corrupted PNG sprite")
 
-	# 3. First-clear enforcement vs Replay custom mix
+	# 3. First-clear enforcement (incl. AEON) vs Replay custom mix & legacy AEGIS migration
 	var custom_mix: Dictionary = {
 		"node_skin": "skin_phantom",
 		"trail_style": "double_rail",
@@ -75,13 +119,31 @@ func _run_tests() -> void:
 	_assert(bool(first_hacker.get("is_canonical_forced", false)) and str(first_hacker.get("node_skin", "")) == "skin_n0x",
 		"First-clear on hacker forces canonical N0X loadout")
 
+	var first_cyber: Dictionary = CosmeticCatalogClass.resolve_active_loadout("defender", false, custom_mix)
+	_assert(bool(first_cyber.get("is_canonical_forced", false)) and str(first_cyber.get("operator_name", "")) == "AEON" and str(first_cyber.get("node_skin", "")) == "skin_aeon" and str(first_cyber.get("color_theme", "")) == "aeon_cyan",
+		"First-clear on defender forces canonical AEON loadout")
+
+	var legacy_mix: Dictionary = {
+		"node_skin": "skin_aegis",
+		"trail_style": "grid_cyan",
+		"color_theme": "aegis_cyan",
+	}
+	var migrated_replay: Dictionary = CosmeticCatalogClass.resolve_active_loadout("defender", true, legacy_mix)
+	_assert(str(migrated_replay.get("node_skin", "")) == "skin_aeon" and str(migrated_replay.get("color_theme", "")) == "aeon_cyan",
+		"Legacy AEGIS cosmetic IDs migrate seamlessly to AEON")
+
 	var replay_heist: Dictionary = CosmeticCatalogClass.resolve_active_loadout("heist", true, custom_mix)
 	_assert(not bool(replay_heist.get("is_canonical_forced", true)) and str(replay_heist.get("node_skin", "")) == "skin_phantom" and str(replay_heist.get("trail_style", "")) == "double_rail",
 		"Replay applies custom mixed Vault loadout")
 
-	# 4. VaultStore cosmetics persistence + Tab 06 UI controller
+	# 4. VaultStore cosmetics persistence + legacy cfg migration + Tab 06 UI controller
 	SlotManagerClass.set_active_slot(TEST_SLOT)
 	VaultStoreClass.save_vault({0: true}, "MenuPinned", "GamePinned", TEST_SLOT)
+	VaultStoreClass.save_cosmetics(legacy_mix, TEST_SLOT)
+	var loaded_legacy: Dictionary = VaultStoreClass.load_cosmetics(TEST_SLOT)
+	_assert(str(loaded_legacy.get("node_skin", "")) == "skin_aeon" and str(loaded_legacy.get("color_theme", "")) == "aeon_cyan",
+		"VaultStore normalizes legacy AEGIS cosmetics on load/save")
+
 	var err: Error = VaultStoreClass.save_cosmetics(custom_mix, TEST_SLOT)
 	var loaded_vault: Dictionary = VaultStoreClass.load_vault(TEST_SLOT)
 	var loaded_cos: Dictionary = loaded_vault.get("cosmetics", {}) as Dictionary

@@ -293,7 +293,8 @@ func draw_frame(d: Dictionary) -> void:
 		if should_draw_enemy_path and d.brain_enemy_path.size() >= 2:
 			draw_optimal_overlay(d.brain_enemy_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
 	else:
-		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, d.current_path, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout)
+		var active_persists: Dictionary = d.get("hacker_state", {}).get("active_persists", {}) as Dictionary
+		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, d.current_path, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout, active_persists)
 
 	draw_pursuers(d.pursuers, d.node_positions, d.node_radius)
 	var m_daemons: Array = d.get("multi_daemons", [])
@@ -307,9 +308,20 @@ func draw_frame(d: Dictionary) -> void:
 			var md_col: Color = md.get("color", BrandClass.ENEMY)
 			var is_cont: bool = bool(md.get("contained", false))
 			var draw_col: Color = BrandClass.TEXT_DIM if is_cont else md_col
-			_canvas.draw_arc(md_pos, d.node_radius + 7.0, 0.0, TAU, 24, draw_col, 2.5)
+			var md_id_low: String = str(md.get("id", "DAEMON")).to_lower()
+			var md_key: String = "daemon_exfil"
+			if md_id_low.find("fuzz") != -1:
+				md_key = "daemon_fuzz"
+			elif md_id_low.find("cordon") != -1:
+				md_key = "daemon_cordon"
+			var md_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture(md_key)
+			if md_tex != null:
+				var m_sz: float = d.node_radius * 2.2
+				_canvas.draw_circle(md_pos, d.node_radius + 6.0, BrandClass.with_alpha(draw_col, 0.25))
+				_canvas.draw_texture_rect(md_tex, Rect2(md_pos - Vector2(m_sz * 0.5, m_sz * 0.6), Vector2(m_sz, m_sz)), false, BrandClass.with_alpha(Color.WHITE, 0.45 if is_cont else 1.0))
+			_canvas.draw_arc(md_pos, d.node_radius + 7.0, 0.0, TAU, 24, draw_col, 2.2)
 			if font != null:
-				_canvas.draw_string(font, md_pos + Vector2(-24.0, -d.node_radius - 10.0), str(md.get("id", "DAEMON")), HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, draw_col)
+				_canvas.draw_string(font, md_pos + Vector2(-24.0, -d.node_radius - 16.0), str(md.get("id", "DAEMON")), HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, draw_col)
 	if d.show_optimal_overlay:
 		draw_optimal_overlay(d.optimal_overlay_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
 	if d.tutorial_player != null and d.tutorial_player.is_active:
@@ -952,27 +964,7 @@ func draw_edges(
 		if in_path and not is_blocked and not game_over and puntos.size() >= 2:
 			var trail_col: Color = active_loadout.get("color", Color(0.0, 0.95, 1.0)) as Color
 			var trail_style: String = str(active_loadout.get("trail_style", "stream_purple"))
-			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.22), line_width + 6.5)
-			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.42), line_width + 2.5)
-			if trail_style == "grid_cyan" or trail_style == "double_rail":
-				var seg_dir: Vector2 = (tip - inicio).normalized()
-				var nrm: Vector2 = Vector2(-seg_dir.y, seg_dir.x) * 3.4
-				var rail_a := PackedVector2Array()
-				var rail_b := PackedVector2Array()
-				for pt: Vector2 in puntos:
-					rail_a.append(pt + nrm)
-					rail_b.append(pt - nrm)
-				draw_polyline(rail_a, BrandClass.with_alpha(trail_col, 0.9), 1.5)
-				draw_polyline(rail_b, BrandClass.with_alpha(trail_col, 0.9), 1.5)
-			elif trail_style == "dashed_neon" or trail_style == "crimson_pulse" or trail_style == "glitch_green":
-				for idx_p: int in range(0, puntos.size() - 1, 2):
-					var p_a: Vector2 = puntos[idx_p]
-					var p_b: Vector2 = puntos[idx_p + 1]
-					if trail_style == "glitch_green" and idx_p % 4 == 0:
-						p_a.y += sin(time_sec_frame * 18.0 + float(idx_p)) * 1.6
-					draw_line(p_a, p_b, BrandClass.with_alpha(trail_col, 0.98), 2.8)
-			else:
-				draw_polyline(puntos, BrandClass.with_alpha(trail_col.lightened(0.25), 0.95), 2.4)
+			CosmeticCatalogClass.draw_trail_fx(_canvas, puntos, trail_style, trail_col, time_sec_frame, font, _get_glow_tex(), 1.0)
 
 		# VFX: Pulso de fotones con halo radial viajando por aristas activas
 		if not is_blocked and not game_over and puntos.size() >= 2:
@@ -1076,7 +1068,8 @@ func draw_nodes(
 	enemy_start_node: StringName = &"",
 	enemy_target_node: StringName = &"",
 	is_secret_sector: bool = false,
-	active_loadout: Dictionary = {}
+	active_loadout: Dictionary = {},
+	active_persists: Dictionary = {}
 ) -> void:
 	# Identidad por tipo (E2): forma geométrica según NodeType.
 	# INTERNET=doble anillo · FIREWALL=triángulo · ROUTER=círculo ·
@@ -1182,15 +1175,9 @@ func draw_nodes(
 			draw_polyline(oct1, Color(1.0, 0.2, 0.4, 0.45), 1.2)
 			draw_polyline(oct2, Color(1.0, 0.7, 0.0, 0.30), 1.0)
 
-		# Sombra con la MISMA silueta de la forma (un círculo genérico asomaba
-		# detrás del triángulo/cuadrado/rombo como aureola redonda).
-		if es_circulo:
-			draw_circle(pos + Vector2(2, 3), radius, Color(0, 0, 0, 0.4))
-		else:
-			var sombra: PackedVector2Array = PackedVector2Array()
-			for p in forma:
-				sombra.append(p + Vector2(2, 3))
-			draw_polygon(sombra, Color(0, 0, 0, 0.4))
+		# Pre-cargar sprite Hi-Bit del nodo (o variante corrupta en Sector 0)
+		var node_icon_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(node_res, is_secret_sector)
+		var is_genesis_core: bool = is_secret_sector and (nid_str == &"GenesisCore" or String(nid_str) == "GenesisCore")
 
 		# Halo radial suave detrás del nodo (Dark-Glass Bloom)
 		if glow_strength > 0.0:
@@ -1199,34 +1186,39 @@ func draw_nodes(
 				var halo_sz: float = radius * 3.1
 				_canvas.draw_texture_rect(g_tex, Rect2(pos - Vector2(halo_sz * 0.5, halo_sz * 0.5), Vector2(halo_sz, halo_sz)), false, Color(state_accent.r, state_accent.g, state_accent.b, glow_strength))
 
-		if es_circulo:
-			draw_circle(pos, radius, node_color)
-		else:
-			draw_polygon(forma, node_color)
-
 		var border_color: Color = state_accent
-		if tipo == 0:
-			# INTERNET: doble anillo (puerta al exterior).
-			draw_circle(pos, radius, border_color, false, 2.2)
-			draw_circle(pos, radius - 5.0, BrandClass.with_alpha(border_color, 0.45), false, 1.2)
-		elif es_circulo:
-			draw_circle(pos, radius, border_color, false, 2.2)
-			draw_circle(pos, radius - 4.0, BrandClass.with_alpha(border_color, 0.28), false, 1.0)
-		else:
-			var borde := forma.duplicate()
-			borde.append(borde[0])
-			draw_polyline(borde, border_color, 2.2)
-
-		# Ícono SVG vectorial de hardware (o variante corrupta en Sector 0)
-		var node_icon_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(node_res, is_secret_sector)
-		if node_icon_tex != null and not (is_player and not is_moving and not defender_mode):
-			var icon_sz: float = radius * 1.15
-			var icon_pos: Vector2 = pos - Vector2(icon_sz * 0.5, icon_sz * 0.5)
+		if node_icon_tex != null:
+			# Sombra isométrica sutil bajo el hardware + anillo táctico solo si interactivo
+			_canvas.draw_circle(pos + Vector2(0.0, radius * 0.52), radius * 0.85, Color(0, 0, 0, 0.36))
+			if glow_strength > 0.0:
+				_canvas.draw_arc(pos, radius + 3.5, 0.0, TAU, 24, BrandClass.with_alpha(border_color, 0.55), 1.6)
+			var hw_sz: float = radius * (3.0 if is_genesis_core else 2.5)
+			var hw_pos: Vector2 = pos - Vector2(hw_sz * 0.5, hw_sz * 0.54)
 			if is_secret_sector:
-				var glitch_dx: float = sin(Time.get_ticks_msec() * 0.013 + pos.x * 0.1) * 1.2
-				icon_pos.x += glitch_dx
-			var icon_tint: Color = state_accent.lightened(0.32) if glow_strength > 0.0 else Color(0.75, 0.84, 0.96, 0.86)
-			_canvas.draw_texture_rect(node_icon_tex, Rect2(icon_pos, Vector2(icon_sz, icon_sz)), false, icon_tint)
+				hw_pos.x += sin(Time.get_ticks_msec() * 0.013 + pos.x * 0.1) * 1.1
+			_canvas.draw_texture_rect(node_icon_tex, Rect2(hw_pos, Vector2(hw_sz, hw_sz)), false, Color.WHITE)
+		else:
+			# Fallback geométrico solo si no existe sprite PNG
+			if es_circulo:
+				draw_circle(pos + Vector2(2, 3), radius, Color(0, 0, 0, 0.4))
+				draw_circle(pos, radius, node_color)
+			else:
+				var sombra: PackedVector2Array = PackedVector2Array()
+				for p in forma:
+					sombra.append(p + Vector2(2, 3))
+				draw_polygon(sombra, Color(0, 0, 0, 0.4))
+				draw_polygon(forma, node_color)
+
+			if tipo == 0:
+				draw_circle(pos, radius, border_color, false, 2.2)
+				draw_circle(pos, radius - 5.0, BrandClass.with_alpha(border_color, 0.45), false, 1.2)
+			elif es_circulo:
+				draw_circle(pos, radius, border_color, false, 2.2)
+				draw_circle(pos, radius - 4.0, BrandClass.with_alpha(border_color, 0.28), false, 1.0)
+			else:
+				var borde := forma.duplicate()
+				borde.append(borde[0])
+				draw_polyline(borde, border_color, 2.2)
 
 		if nid_str in alerted_nodes:
 			var pulse: float = 0.5 + sin(Time.get_ticks_msec() * 0.008) * 0.3
@@ -1334,7 +1326,7 @@ func draw_nodes(
 			elif es_vecino and not game_over:
 				draw_string(Vector2(pos.x - 8, pos.y + radius + 16), "→", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, Color(0.3, 1.0, 0.4))
 
-		# Scan indicator
+		# Scan indicator + Honeypot decoy sprite
 		if scan_results.has(str(nid_str)):
 			var scan_data: Dictionary = scan_results[str(nid_str)]
 			var node_type: String = scan_data.get("node_type", "")
@@ -1346,10 +1338,19 @@ func draw_nodes(
 					scan_color = BrandClass.WARNING
 				"decoy":
 					scan_color = BrandClass.DANGER
+					var hp_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("exploit_honeypot")
+					if hp_tex != null:
+						_canvas.draw_texture_rect(hp_tex, Rect2(pos + Vector2(-radius - 14.0, -radius - 14.0), Vector2(26.0, 26.0)), false, Color.WHITE)
 				_:
 					scan_color = BrandClass.TEXT_DIM
 			draw_circle(pos, radius + 12.0, scan_color, false, 2.0)
 			draw_string(Vector2(pos.x + radius + 4, pos.y - radius + 2), "✓", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, scan_color)
+
+		# Persist exploit sprite indicator (Hacker mode)
+		if active_persists.has(str(nid_str)):
+			var pers_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("exploit_persist")
+			if pers_tex != null:
+				_canvas.draw_texture_rect(pers_tex, Rect2(pos + Vector2(-radius - 14.0, radius - 14.0), Vector2(28.0, 28.0)), false, Color.WHITE)
 
 		# Waypoint indicator
 		if waypoints.has(nid_str):
@@ -1364,64 +1365,81 @@ func draw_nodes(
 		if node_firewalls.has(nid_str):
 			var shield_color: Color = Color(0.1, 0.6, 1.0, 0.9)
 			var shield_radius: float = radius + 10.0
-			# Círculo exterior pulsante
 			var pulse: float = 0.5 + sin(Time.get_ticks_msec() * 0.004) * 0.2
 			draw_circle(pos, shield_radius + 4.0, Color(0.0, 0.5, 1.0, pulse * 0.25), false, 3.0)
-			draw_circle(pos, shield_radius, Color(0.02, 0.12, 0.25, 0.7))
-			draw_circle(pos, shield_radius, shield_color, false, 2.5)
-			# Icono de firewall
-			draw_string(Vector2(pos.x - 7, pos.y + 5), "FW", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, Color(0.3, 0.8, 1.0))
+			draw_circle(pos, shield_radius, shield_color, false, 2.2)
+			var fw_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("defense_shield")
+			if fw_tex != null:
+				_canvas.draw_texture_rect(fw_tex, Rect2(pos + Vector2(radius - 12.0, -radius - 12.0), Vector2(32.0, 32.0)), false, Color.WHITE)
+			else:
+				draw_string(Vector2(pos.x - 7, pos.y + 5), "FW", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, Color(0.3, 0.8, 1.0))
 
 		# Quarantined node indicator (Fase 2 Blue Team)
 		if quarantined_nodes.has(nid_str):
 			var q_color: Color = Color(1.0, 0.7, 0.0, 0.9)
-			draw_rect(Rect2(pos.x - radius - 6.0, pos.y - radius - 6.0, (radius + 6.0) * 2.0, (radius + 6.0) * 2.0), q_color, false, 2.0)
-			draw_string(Vector2(pos.x - 14, pos.y + 4), "AISLADO", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, q_color)
+			var q_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("defense_quarantine")
+			if q_tex != null:
+				_canvas.draw_texture_rect(q_tex, Rect2(pos - Vector2(20.0, 20.0), Vector2(40.0, 40.0)), false, Color(1.0, 1.0, 1.0, 0.92))
+			else:
+				draw_rect(Rect2(pos.x - radius - 6.0, pos.y - radius - 6.0, (radius + 6.0) * 2.0, (radius + 6.0) * 2.0), q_color, false, 2.0)
+			draw_string(Vector2(pos.x - 16, pos.y + radius + 24), "AISLADO", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, q_color)
 		elif defender_mode and quarantine_mode_active and not game_over:
-			# Halo ámbar/dorado en los nodos que sí se pueden aislar
 			if nid_str != enemy_start_node and nid_str != enemy_target_node:
 				var q_pulse: float = 0.5 + sin(Time.get_ticks_msec() * 0.006) * 0.3
 				draw_circle(pos, radius + 8.0, Color(1.0, 0.75, 0.0, q_pulse * 0.5), false, 2.0)
 				draw_circle(pos, radius + 13.0, Color(1.0, 0.75, 0.0, q_pulse * 0.25), false, 1.0)
 				draw_string(Vector2(pos.x - 6, pos.y - radius - 4), "☣", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 1, Color(1.0, 0.85, 0.2))
 
-		# Bonus node marker (E3): rombo pequeño flotando arriba-izquierda —
-		# WARNING mientras pendiente, TEXT_DIM cuando ya fue visitado.
+		# Bonus node marker (Shamir Shard sprite)
 		if nid_str in bonus_nodes:
-			var bonus_color: Color = BrandClass.TEXT_DIM if nid_str in bonus_visitados else BrandClass.WARNING
-			draw_polygon(_poligono(pos + Vector2(-(radius + 12.0), -(radius + 12.0)), 6.0, 4), bonus_color)
+			var shamir_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("shard_shamir")
+			var b_pos: Vector2 = pos + Vector2(radius + 8.0, -radius * 0.45)
+			if shamir_tex != null:
+				var st_col: Color = Color(0.5, 0.5, 0.5, 0.45) if nid_str in bonus_visitados else Color.WHITE
+				_canvas.draw_texture_rect(shamir_tex, Rect2(b_pos - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false, st_col)
+			else:
+				var bonus_color: Color = BrandClass.TEXT_DIM if nid_str in bonus_visitados else BrandClass.WARNING
+				draw_polygon(_poligono(pos + Vector2(-(radius + 12.0), -(radius + 12.0)), 6.0, 4), bonus_color)
 
-	# Token visual del jugador interpolado (movimiento fluido) — omitido en modo defensor
+	# Token visual del jugador interpolado (Hi-Bit Player Node con flotación suave) — omitido en modo defensor
 	if not defender_mode:
 		var ppos: Vector2 = player_visual_pos if player_visual_pos != Vector2.ZERO else (node_positions.get(player_pos, Vector2.ZERO) as Vector2)
 		if ppos != Vector2.ZERO and not game_over and player_pos != &"":
-			var pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.007) * 0.25
-			# Anillo de energía exterior
+			var t_p: float = Time.get_ticks_msec() * 0.001
+			var pulse: float = 0.6 + sin(t_p * 7.0) * 0.25
 			var loadout_col: Color = active_loadout.get("color", Color(0.0, 0.95, 1.0)) as Color
-			var ring_r: float = (node_radius + 6.0) if is_moving else (node_radius + 4.0)
-			var ring_alpha: float = 0.9 if is_moving else (pulse * 0.6)
-			draw_circle(ppos, ring_r, Color(loadout_col.r, loadout_col.g, loadout_col.b, ring_alpha), false, 2.5 if is_moving else 2.0)
-			if is_moving:
-				draw_circle(ppos, node_radius + 11.0, Color(loadout_col.r, loadout_col.g, loadout_col.b, 0.4), false, 1.5)
-			# Token SVG del operador/aspecto equipado
+			var g_tex: Texture2D = _get_glow_tex()
+			if g_tex != null:
+				var g_sz: float = node_radius * 2.8
+				_canvas.draw_texture_rect(g_tex, Rect2(ppos - Vector2(g_sz * 0.5, g_sz * 0.5), Vector2(g_sz, g_sz)), false, Color(loadout_col.r, loadout_col.g, loadout_col.b, 0.55 if is_moving else 0.40))
+			var ring_r: float = (node_radius + 7.0) if is_moving else (node_radius + 5.0)
+			var ring_alpha: float = 0.9 if is_moving else (pulse * 0.65)
+			draw_circle(ppos, ring_r, Color(loadout_col.r, loadout_col.g, loadout_col.b, ring_alpha), false, 2.4 if is_moving else 1.8)
 			var skin_path: String = str(active_loadout.get("skin_icon_path", ""))
-			var skin_tex: Texture2D = CosmeticCatalogClass.get_svg_texture(skin_path) if skin_path != "" else null
+			var skin_tex: Texture2D = CosmeticCatalogClass.get_sprite_texture(skin_path) if skin_path != "" else null
 			if skin_tex != null:
-				var sk_sz: float = (node_radius * 1.35) if is_moving else (node_radius * 1.25)
-				_canvas.draw_texture_rect(skin_tex, Rect2(ppos - Vector2(sk_sz * 0.5, sk_sz * 0.5), Vector2(sk_sz, sk_sz)), false, Color.WHITE.lerp(loadout_col, 0.45))
+				var sk_sz: float = (node_radius * 2.35) if is_moving else (node_radius * 2.15)
+				var bob: float = sin(t_p * 3.5) * 2.5
+				var sk_pos: Vector2 = ppos - Vector2(sk_sz * 0.5, sk_sz * 0.5) + Vector2(0.0, (-9.0 if is_moving else -6.0) + bob)
+				_canvas.draw_texture_rect(skin_tex, Rect2(sk_pos, Vector2(sk_sz, sk_sz)), false, Color.WHITE)
 			else:
 				draw_circle(ppos, 8.0 if is_moving else 7.0, Color(loadout_col.r, loadout_col.g, loadout_col.b, 0.95))
 				draw_circle(ppos, 4.0 if is_moving else 3.5, Color.WHITE)
 			if is_moving:
 				draw_string(Vector2(ppos.x - 8, ppos.y + node_radius + 16), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, loadout_col)
 	else:
-		# En modo defensor, dibujamos el token táctico del atacante hostil en su posición actual o interpolada
+		# En modo defensor, dibujamos el sprite del atacante hostil en su posición actual o interpolada
 		var epos: Vector2 = player_visual_pos if player_visual_pos != Vector2.ZERO else (node_positions.get(brain_enemy_pos, Vector2.ZERO) as Vector2)
 		if epos != Vector2.ZERO and not game_over and brain_enemy_pos != &"":
 			var e_pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.008) * 0.3
 			draw_circle(epos, node_radius + 6.0, Color(1.0, 0.2, 0.1, e_pulse * 0.7), false, 2.5)
 			draw_circle(epos, node_radius + 10.0, Color(1.0, 0.2, 0.1, e_pulse * 0.3), false, 1.5)
-			draw_circle(epos, 6.0, Color(1.0, 0.2, 0.1, 0.95))
+			var atk_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("attacker_intruder")
+			if atk_tex != null:
+				var atk_sz: float = node_radius * 2.35
+				_canvas.draw_texture_rect(atk_tex, Rect2(epos - Vector2(atk_sz * 0.5, atk_sz * 0.62), Vector2(atk_sz, atk_sz)), false, Color.WHITE)
+			else:
+				draw_circle(epos, 6.0, Color(1.0, 0.2, 0.1, 0.95))
 
 
 func draw_pursuers(pursuers: Array, node_positions: Dictionary, node_radius: float) -> void:
@@ -1430,14 +1448,20 @@ func draw_pursuers(pursuers: Array, node_positions: Dictionary, node_radius: flo
 		if pos == Vector2.ZERO:
 			continue
 		var active: bool = p["active"]
-		var s: float = 10.0
-		var color: Color = Color(1.0, 0.1, 0.0, 0.95) if active else Color(0.9, 0.4, 0.05, 0.7)
-		draw_rect(Rect2(pos.x - s, pos.y - s, s * 2, s * 2), color)
-		draw_rect(Rect2(pos.x - s, pos.y - s, s * 2, s * 2), Color(1.0, 0.9, 0.0, 0.9) if active else Color(1.0, 0.7, 0.2, 0.5), false, 2.0)
+		var color: Color = Color(1.0, 0.1, 0.0, 0.95) if active else Color(0.9, 0.55, 0.05, 0.85)
+		var p_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture("pursuer_active" if active else "pursuer_charging")
+		if p_tex != null:
+			var p_sz: float = node_radius * 2.15
+			_canvas.draw_circle(pos, node_radius + 4.0, BrandClass.with_alpha(color, 0.28), false, 1.8)
+			_canvas.draw_texture_rect(p_tex, Rect2(pos - Vector2(p_sz * 0.5, p_sz * 0.6), Vector2(p_sz, p_sz)), false, Color.WHITE)
+		else:
+			var s: float = 10.0
+			draw_rect(Rect2(pos.x - s, pos.y - s, s * 2, s * 2), color)
+			draw_rect(Rect2(pos.x - s, pos.y - s, s * 2, s * 2), Color(1.0, 0.9, 0.0, 0.9) if active else Color(1.0, 0.7, 0.2, 0.5), false, 2.0)
 		var p_text: String = "P%d" % p["id"]
 		var tw: float = font.get_string_size(p_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size).x
-		draw_rect(Rect2(pos.x + s + 2, pos.y - 10, tw + 6, 14), Color(0.1, 0.02, 0.0, 0.9))
-		draw_string(pos + Vector2(s + 5, -4), p_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, color)
+		draw_rect(Rect2(pos.x + node_radius * 0.6, pos.y - node_radius - 6.0, tw + 6, 14), Color(0.1, 0.02, 0.0, 0.9))
+		draw_string(pos + Vector2(node_radius * 0.6 + 3.0, -node_radius + 4.0), p_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tiny_font_size, color)
 
 
 func compute_edge_curve_points(
@@ -1840,7 +1864,7 @@ func draw_tactical_action_dock(d: Dictionary) -> void:
 		tag_col = BrandClass.WORLD_SECRET
 		def_msg = "«IA bloqueó una ruta al inicio. Inyectá [1] BYPASS o pivotá por Celda Gamma.»"
 	elif d.defender_mode:
-		tag = "[CORDON // AEGIS]: "
+		tag = "[CORDON // AEON]: "
 		tag_col = BrandClass.WORLD_CYBER
 		def_msg = "Contén al intruso. Cada bloqueo avanza el turno y el rastreo forense EDR."
 	elif d.get("hacker_mode", false):

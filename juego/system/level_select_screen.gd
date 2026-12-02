@@ -757,7 +757,7 @@ func _get_world_operator_subtitle() -> String:
 	match world_id:
 		"heist": return "OPERADORA: VEX · DAEMON EXFIL"
 		"hacker": return "OPERADOR: N0X · DAEMON FUZZ"
-		"cybersecurity": return "OPERADORA: AEGIS · DAEMON CORDON"
+		"cybersecurity": return "OPERADOR: AEON · DAEMON CORDON"
 		"secret": return "ARQUITECTO: ZERO · DAEMON ROOT"
 		_: return "SECTOR DE OPERACIONES // RED CONECTADA"
 
@@ -766,7 +766,7 @@ func _get_operator_log_prefix(op_name: String) -> String:
 	match op_name.to_upper():
 		"VEX": return "[VEX // LOG]:"
 		"N0X": return "[N0X // LOG]:"
-		"AEGIS": return "[AEGIS // SOC]:"
+		"AEON", "AEGIS": return "[AEON // SOC]:"
 		"ZERO", "KAIN": return "[KAIN // TCP_GHOST]:"
 		_: return "[%s // LOG]:" % op_name
 

@@ -7,6 +7,13 @@ extends RefCounted
 
 const SlotManagerClass = preload("res://juego/system/slot_manager.gd")
 const VaultModulesClass = preload("res://juego/ui/vault_modules.gd")
+const CosmeticCatalogClass = preload("res://core/config/cosmetic_catalog.gd")
+
+const LEGACY_VAULT_IDS: Dictionary = {
+	"aegis_dossier": "aeon_dossier",
+	"cy_aegis": "cy_aeon",
+	"DOSSIER_AEGIS.enc": "DOSSIER_AEON.enc",
+}
 
 const DEFAULT_PLAYER_NAME: String = "Jugador"
 const DEFAULT_FEATURED_BADGE: String = "ENLACE INICIAL"
@@ -26,6 +33,13 @@ static func _ensure_slot_dir(slot_id: int) -> void:
 		DirAccess.make_dir_recursive_absolute(dir_path)
 
 
+static func _normalize_legacy_vault_id(raw_id: String) -> String:
+	var norm_cos: String = CosmeticCatalogClass.normalize_id(raw_id)
+	if LEGACY_VAULT_IDS.has(norm_cos):
+		return str(LEGACY_VAULT_IDS[norm_cos])
+	return norm_cos
+
+
 static func load_profile(slot_id: int = -1) -> Dictionary:
 	var result: Dictionary = {
 		"player_name": DEFAULT_PLAYER_NAME,
@@ -35,7 +49,7 @@ static func load_profile(slot_id: int = -1) -> Dictionary:
 	var path: String = SlotManagerClass.get_profile_path(slot_id)
 	if cfg.load(path) == OK:
 		result["player_name"] = str(cfg.get_value("profile", "player_name", DEFAULT_PLAYER_NAME))
-		result["featured_badge"] = str(cfg.get_value("profile", "featured_badge", DEFAULT_FEATURED_BADGE))
+		result["featured_badge"] = _normalize_legacy_vault_id(str(cfg.get_value("profile", "featured_badge", DEFAULT_FEATURED_BADGE)))
 	return result
 
 
@@ -126,9 +140,9 @@ static func load_cosmetics(slot_id: int = -1) -> Dictionary:
 	var cfg := ConfigFile.new()
 	var path: String = SlotManagerClass.get_vault_path(slot_id)
 	if cfg.load(path) == OK:
-		result["node_skin"] = str(cfg.get_value("cosmetics", "node_skin", DEFAULT_COSMETICS["node_skin"]))
-		result["trail_style"] = str(cfg.get_value("cosmetics", "trail_style", DEFAULT_COSMETICS["trail_style"]))
-		result["color_theme"] = str(cfg.get_value("cosmetics", "color_theme", DEFAULT_COSMETICS["color_theme"]))
+		result["node_skin"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "node_skin", DEFAULT_COSMETICS["node_skin"])))
+		result["trail_style"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "trail_style", DEFAULT_COSMETICS["trail_style"])))
+		result["color_theme"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "color_theme", DEFAULT_COSMETICS["color_theme"])))
 	return result
 
 
@@ -137,9 +151,9 @@ static func save_cosmetics(cosmetics: Dictionary, slot_id: int = -1) -> Error:
 	var path: String = SlotManagerClass.get_vault_path(slot_id)
 	var cfg := ConfigFile.new()
 	cfg.load(path)
-	cfg.set_value("cosmetics", "node_skin", str(cosmetics.get("node_skin", DEFAULT_COSMETICS["node_skin"])))
-	cfg.set_value("cosmetics", "trail_style", str(cosmetics.get("trail_style", DEFAULT_COSMETICS["trail_style"])))
-	cfg.set_value("cosmetics", "color_theme", str(cosmetics.get("color_theme", DEFAULT_COSMETICS["color_theme"])))
+	cfg.set_value("cosmetics", "node_skin", _normalize_legacy_vault_id(str(cosmetics.get("node_skin", DEFAULT_COSMETICS["node_skin"]))))
+	cfg.set_value("cosmetics", "trail_style", _normalize_legacy_vault_id(str(cosmetics.get("trail_style", DEFAULT_COSMETICS["trail_style"]))))
+	cfg.set_value("cosmetics", "color_theme", _normalize_legacy_vault_id(str(cosmetics.get("color_theme", DEFAULT_COSMETICS["color_theme"]))))
 	var err: Error = cfg.save(path)
 	if err == OK:
 		SlotManagerClass.invalidate_cache()
