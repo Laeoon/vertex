@@ -32,7 +32,7 @@ metadata = {
 [sub_resource type="Resource" id="Node_RPA"]
 script = ExtResource("2_node")
 id = &"RPA"
-display_name = "RPA"
+display_name = "Terminal RPA"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(220, 450)
@@ -58,7 +58,7 @@ metadata = {
 [sub_resource type="Resource" id="Node_CPD"]
 script = ExtResource("2_node")
 id = &"CPD"
-display_name = "CPD"
+display_name = "Rack Blade-01"
 node_type = 3
 initial_state = &"disponible"
 position = Vector2(580, 150)
@@ -82,7 +82,7 @@ metadata = {
 [sub_resource type="Resource" id="Node_Sala"]
 script = ExtResource("2_node")
 id = &"Sala"
-display_name = "Sala"
+display_name = "Router Core"
 node_type = 2
 initial_state = &"disponible"
 position = Vector2(740, 300)

@@ -963,20 +963,22 @@ static func compute_shell_hitboxes(rect: Rect2, drum_angle: float = 0.0) -> Arra
 	hitboxes.append({"id": "volver", "rect": Rect2(x0 + 14.0, y0 + 20.0, 92.0, 26.0)})
 	hitboxes.append({"id": "slot", "rect": Rect2(x0 + 116.0, y0 + 20.0, 82.0, 26.0)})
 	var drum_cx: float = x0 + w * 0.5
-	var drum_cy: float = clampf(y0 + h * 0.50, y0 + 240.0, y0 + 360.0)
-	var radius_y: float = minf(175.0, (h - 190.0) * 0.36)
+	var drum_cy: float = clampf(y0 + h * 0.52, y0 + 230.0, y0 + 360.0)
+	var radius_y: float = minf(190.0, (h - 170.0) * 0.39)
+	var tab_count: float = float(TABS.size())
+	var half_span: float = tab_count * 0.5
 	for idx: int in range(TABS.size()):
 		var delta: float = float(idx) - drum_angle
-		while delta > 2.5:
-			delta -= 5.0
-		while delta < -2.5:
-			delta += 5.0
-		var theta: float = delta * 0.58
+		while delta > half_span:
+			delta -= tab_count
+		while delta < -half_span:
+			delta += tab_count
+		var theta: float = delta * (2.65 / tab_count)
 		var z_depth: float = cos(theta)
 		var y_pos: float = drum_cy + sin(theta) * radius_y
-		var scale_f: float = 0.72 + 0.28 * maxf(0.0, z_depth)
+		var scale_f: float = 0.74 + 0.26 * maxf(0.0, z_depth)
 		var card_w: float = (w - 38.0) * scale_f
-		var card_h: float = 68.0 * scale_f
+		var card_h: float = 56.0 * scale_f
 		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 16.0
 		var cy: float = y_pos - card_h * 0.5
 		hitboxes.append({"id": "drum_%d" % idx, "rect": Rect2(cx, cy, card_w, card_h)})
@@ -1052,8 +1054,8 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 	var pulse: float = float(state.get("pulse", 0.0))
 
 	var drum_cx: float = x0 + w * 0.5
-	var drum_cy: float = clampf(y0 + h * 0.50, y0 + 240.0, y0 + 360.0)
-	var radius_y: float = minf(175.0, (h - 190.0) * 0.36)
+	var drum_cy: float = clampf(y0 + h * 0.52, y0 + 230.0, y0 + 360.0)
+	var radius_y: float = minf(190.0, (h - 170.0) * 0.39)
 	var spin_speed: float = absf(drum_vel) + absf(drum_target - drum_angle)
 
 	var active_tab: Dictionary = TABS[active_mode]
@@ -1071,15 +1073,17 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 			var deg_lbl: String = "LOCK" if deg == 0 else (("+%d°" % deg) if deg > 0 else ("%d°" % deg))
 			canvas.draw_string(font, Vector2(x0 + 10.0, tick_y + 3.0), deg_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tick_col)
 
-	# Build & sort 5 drum cards back-to-front by z_depth
+	# Build & sort drum cards back-to-front by z_depth
+	var tab_count: float = float(TABS.size())
+	var half_span: float = tab_count * 0.5
 	var items: Array[Dictionary] = []
 	for idx: int in range(TABS.size()):
 		var delta: float = float(idx) - drum_angle
-		while delta > 2.5:
-			delta -= 5.0
-		while delta < -2.5:
-			delta += 5.0
-		var theta: float = delta * 0.58
+		while delta > half_span:
+			delta -= tab_count
+		while delta < -half_span:
+			delta += tab_count
+		var theta: float = delta * (2.65 / tab_count)
 		var z_depth: float = cos(theta)
 		var y_pos: float = drum_cy + sin(theta) * radius_y
 		items.append({
@@ -1101,9 +1105,9 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 		var z_depth: float = float(it.get("z_depth", 1.0))
 		var y_pos: float = float(it.get("y_pos", drum_cy))
 
-		var scale_f: float = 0.72 + 0.28 * maxf(0.0, z_depth)
+		var scale_f: float = 0.74 + 0.26 * maxf(0.0, z_depth)
 		var card_w: float = (w - 38.0) * scale_f
-		var card_h: float = 68.0 * scale_f
+		var card_h: float = 56.0 * scale_f
 		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 16.0
 		var cy: float = y_pos - card_h * 0.5
 		var is_sel: bool = (idx == active_mode and absf(delta) < 0.35)
@@ -1144,8 +1148,8 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 			var code_str: String = str(tab.get("code", "0%d" % (idx + 1)))
 			var name_str: String = str(tab.get("name", ""))
 			var sub_str: String = str(tab.get("sub", ""))
-			canvas.draw_string(font, Vector2(cx + 14.0 * scale_f, cy + 27.0 * scale_f), "%s // %s" % [code_str, name_str], HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs, title_col)
-			canvas.draw_string(font, Vector2(cx + 14.0 * scale_f, cy + 46.0 * scale_f), sub_str, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_fs, sub_col)
+			canvas.draw_string(font, Vector2(cx + 14.0 * scale_f, cy + 23.0 * scale_f), "%s // %s" % [code_str, name_str], HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs, title_col)
+			canvas.draw_string(font, Vector2(cx + 14.0 * scale_f, cy + 40.0 * scale_f), sub_str, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_fs, sub_col)
 
 		hitboxes.append({"id": "drum_%d" % idx, "rect": card_rect})
 

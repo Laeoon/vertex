@@ -117,10 +117,19 @@ func test_profile_tab_switching_5tabs() -> void:
 
 	var shell_hbs: Array[Dictionary] = ProfileRendererScript.compute_shell_hitboxes(Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)), profile._drum_target)
 	var hb_ids: Array[String] = []
+	var rect_d0 := Rect2()
+	var rect_d5 := Rect2()
 	for hb: Dictionary in shell_hbs:
-		hb_ids.append(str(hb.get("id", "")))
+		var h_id: String = str(hb.get("id", ""))
+		hb_ids.append(h_id)
+		if h_id == "drum_0":
+			rect_d0 = hb.get("rect", Rect2()) as Rect2
+		elif h_id == "drum_5":
+			rect_d5 = hb.get("rect", Rect2()) as Rect2
 	_assert(hb_ids.has("volver") and hb_ids.has("slot") and hb_ids.has("drum_0") and hb_ids.has("drum_5"),
 		"Drum shell computes volver, slot and drum_0..drum_5 hitboxes")
+	_assert(absf(rect_d0.get_center().y - rect_d5.get_center().y) > 25.0,
+		"Drum tab 06 does not overlap tab 01 vertically")
 
 	# Test Phase B2: 5 Topological Skill-Trees & Camouflaged Termlink
 	_assert(VaultModules.TREE_KEYS.size() == 5 and VaultModules.SKILL_TREES.has("HEIST") and VaultModules.SKILL_TREES.has("UNIX"),

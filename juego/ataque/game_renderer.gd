@@ -23,6 +23,24 @@ var _edge_geom_cache: Dictionary = {}
 var _node_proximity_cache_key: String = ""
 var _node_proximity_cache: Dictionary = {}
 var _text_width_cache: Dictionary = {}
+static var _glow_tex: Texture2D = null
+
+
+static func _get_glow_tex() -> Texture2D:
+	if _glow_tex != null:
+		return _glow_tex
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	grad.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 0.72), Color(1.0, 1.0, 1.0, 0.22), Color(1.0, 1.0, 1.0, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 64
+	gt.height = 64
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	_glow_tex = gt
+	return _glow_tex
 
 
 func _measure_text_w(text: String, fs: int, fallback: float = 50.0) -> float:
@@ -934,33 +952,41 @@ func draw_edges(
 		if in_path and not is_blocked and not game_over and puntos.size() >= 2:
 			var trail_col: Color = active_loadout.get("color", Color(0.0, 0.95, 1.0)) as Color
 			var trail_style: String = str(active_loadout.get("trail_style", "stream_purple"))
-			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.28), line_width + 4.0)
+			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.22), line_width + 6.5)
+			draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.42), line_width + 2.5)
 			if trail_style == "grid_cyan" or trail_style == "double_rail":
 				var seg_dir: Vector2 = (tip - inicio).normalized()
-				var nrm: Vector2 = Vector2(-seg_dir.y, seg_dir.x) * 3.0
+				var nrm: Vector2 = Vector2(-seg_dir.y, seg_dir.x) * 3.4
 				var rail_a := PackedVector2Array()
 				var rail_b := PackedVector2Array()
 				for pt: Vector2 in puntos:
 					rail_a.append(pt + nrm)
 					rail_b.append(pt - nrm)
-				draw_polyline(rail_a, BrandClass.with_alpha(trail_col, 0.85), 1.4)
-				draw_polyline(rail_b, BrandClass.with_alpha(trail_col, 0.85), 1.4)
+				draw_polyline(rail_a, BrandClass.with_alpha(trail_col, 0.9), 1.5)
+				draw_polyline(rail_b, BrandClass.with_alpha(trail_col, 0.9), 1.5)
 			elif trail_style == "dashed_neon" or trail_style == "crimson_pulse" or trail_style == "glitch_green":
 				for idx_p: int in range(0, puntos.size() - 1, 2):
-					draw_line(puntos[idx_p], puntos[idx_p + 1], BrandClass.with_alpha(trail_col, 0.95), 2.4)
+					var p_a: Vector2 = puntos[idx_p]
+					var p_b: Vector2 = puntos[idx_p + 1]
+					if trail_style == "glitch_green" and idx_p % 4 == 0:
+						p_a.y += sin(time_sec_frame * 18.0 + float(idx_p)) * 1.6
+					draw_line(p_a, p_b, BrandClass.with_alpha(trail_col, 0.98), 2.8)
 			else:
-				draw_polyline(puntos, BrandClass.with_alpha(trail_col, 0.9), 2.2)
+				draw_polyline(puntos, BrandClass.with_alpha(trail_col.lightened(0.25), 0.95), 2.4)
 
-		# VFX: Pulso de fotones de datos viajando a lo largo de aristas activas no bloqueadas
+		# VFX: Pulso de fotones con halo radial viajando por aristas activas
 		if not is_blocked and not game_over and puntos.size() >= 2:
-			var speed_mod: float = 0.85
+			var speed_mod: float = 0.95 if in_path else 0.72
 			var photon_t: float = fmod((time_sec_frame * speed_mod) + float(geom["hash_off"]), 1.0)
 			var photon_pos: Vector2 = puntos[0].lerp(puntos[puntos.size() - 1], photon_t)
 			if absf(bend) >= 0.5:
 				photon_pos = inicio.lerp(ctrl, photon_t).lerp(ctrl.lerp(tip, photon_t), photon_t)
-			var photon_col := Color("ffffff") if (in_path or in_enemy_path) else edge_color.lightened(0.4)
-			draw_circle(photon_pos, 2.2, photon_col)
-			draw_circle(photon_pos, 4.0, BrandClass.with_alpha(photon_col, 0.35), false, 1.0)
+			var photon_col: Color = (active_loadout.get("color", Color.WHITE) as Color).lightened(0.35) if in_path else edge_color.lightened(0.35)
+			var glow_t: Texture2D = _get_glow_tex()
+			if glow_t != null:
+				var g_sz: float = 16.0 if in_path else 11.0
+				_canvas.draw_texture_rect(glow_t, Rect2(photon_pos - Vector2(g_sz * 0.5, g_sz * 0.5), Vector2(g_sz, g_sz)), false, BrandClass.with_alpha(photon_col, 0.75 if in_path else 0.45))
+			draw_circle(photon_pos, 2.5 if in_path else 1.8, Color.WHITE)
 
 		if is_blocked:
 			# Chispas de desconexión perimetral alrededor del bloqueo
@@ -1000,18 +1026,16 @@ func draw_edges(
 				show_badge = true
 			elif in_path or in_enemy_path:
 				show_badge = true
-			elif String(e.protocol) != "" and String(e.protocol) != "TCP":
-				show_badge = true
 
 			if show_badge and not bool(geom["too_close"]):
 				var apex: Vector2 = geom["apex"]
-				var label_bg: Color = BrandClass.PANEL_SOLID
+				var label_bg: Color = Color(0.05, 0.08, 0.14, 0.86)
 				var label_text: String = str(e.protocol)
-				var text_w: float = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size).x
-				var label_pos: Vector2 = apex + Vector2(-text_w / 2.0, -12.0)
-				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), label_bg)
-				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 12, text_w + 8, 16), Color(edge_color.r, edge_color.g, edge_color.b, 0.5), false, 1.0)
-				draw_string(label_pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, Color(0.85, 0.88, 0.95, 0.95))
+				var text_w: float = _measure_text_w(label_text, small_font_size - 1, 40.0)
+				var label_pos: Vector2 = apex + Vector2(-text_w / 2.0, -10.0)
+				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 10, text_w + 8, 14), label_bg)
+				draw_rect(Rect2(label_pos.x - 4, label_pos.y - 10, text_w + 8, 14), Color(edge_color.r, edge_color.g, edge_color.b, 0.42), false, 1.0)
+				draw_string(label_pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 1, Color(0.82, 0.88, 0.96, 0.9))
 
 
 ## Polígono regular centrado en `centro` (identidad visual de nodos, E2).
@@ -1098,19 +1122,25 @@ func draw_nodes(
 		var bonus_ya_visitado: bool = (nid_str in bonus_visitados) or (String(nid_str) in bonus_visitados)
 		var is_golden: bool = is_bonus and not bonus_ya_visitado
 
-		var node_color: Color
+		var state_accent: Color = Color(0.38, 0.46, 0.62)
+		var glow_strength: float = 0.0
 		if is_player:
-			node_color = Color(0.0, 0.7, 1.0)
+			state_accent = active_loadout.get("color", Color(0.0, 0.88, 1.0)) as Color
+			glow_strength = 0.72
 		elif is_dest:
-			node_color = Color(0.12, 0.35, 0.45, 0.9)
+			state_accent = Color(0.18, 0.72, 0.88)
+			glow_strength = 0.45
 		elif is_target:
-			node_color = Color(1.0, 0.15, 0.15)
+			state_accent = Color(1.0, 0.24, 0.34)
+			glow_strength = 0.68
 		elif is_golden:
-			node_color = Color(1.0, 0.82, 0.0)
+			state_accent = Color(1.0, 0.82, 0.16)
+			glow_strength = 0.62
 		elif es_vecino and not game_over:
-			node_color = Color(0.1, 0.85, 0.2)
-		else:
-			node_color = Color(0.2, 0.22, 0.3, 0.85)
+			state_accent = Color(0.22, 0.95, 0.48)
+			glow_strength = 0.55
+
+		var node_color: Color = Color(0.05, 0.08, 0.14, 0.94).lerp(Color(state_accent.r, state_accent.g, state_accent.b, 0.94), 0.16 if glow_strength > 0.0 else 0.06)
 
 		var radius: float = node_radius
 		if is_player:
@@ -1162,34 +1192,30 @@ func draw_nodes(
 				sombra.append(p + Vector2(2, 3))
 			draw_polygon(sombra, Color(0, 0, 0, 0.4))
 
+		# Halo radial suave detrás del nodo (Dark-Glass Bloom)
+		if glow_strength > 0.0:
+			var g_tex: Texture2D = _get_glow_tex()
+			if g_tex != null:
+				var halo_sz: float = radius * 3.1
+				_canvas.draw_texture_rect(g_tex, Rect2(pos - Vector2(halo_sz * 0.5, halo_sz * 0.5), Vector2(halo_sz, halo_sz)), false, Color(state_accent.r, state_accent.g, state_accent.b, glow_strength))
+
 		if es_circulo:
 			draw_circle(pos, radius, node_color)
 		else:
 			draw_polygon(forma, node_color)
 
-		var border_color: Color = Color(0.3, 0.32, 0.4)
-		if is_player:
-			border_color = Color(0.0, 0.9, 1.0)
-		elif is_dest:
-			border_color = Color(0.0, 0.95, 1.0, 0.85)
-		elif is_target:
-			border_color = BrandClass.DANGER
-		elif is_golden:
-			border_color = Color(1.0, 0.95, 0.3)
-		elif es_vecino:
-			border_color = Color(0.3, 1.0, 0.4)
-
-
+		var border_color: Color = state_accent
 		if tipo == 0:
 			# INTERNET: doble anillo (puerta al exterior).
-			draw_circle(pos, radius, border_color, false, 2.5)
-			draw_circle(pos, radius - 5.0, BrandClass.accent_dim(0.4), false, 1.5)
-		elif tipo == 3 or tipo == 2:
-			draw_circle(pos, radius, border_color, false, 2.5)
+			draw_circle(pos, radius, border_color, false, 2.2)
+			draw_circle(pos, radius - 5.0, BrandClass.with_alpha(border_color, 0.45), false, 1.2)
+		elif es_circulo:
+			draw_circle(pos, radius, border_color, false, 2.2)
+			draw_circle(pos, radius - 4.0, BrandClass.with_alpha(border_color, 0.28), false, 1.0)
 		else:
 			var borde := forma.duplicate()
 			borde.append(borde[0])
-			draw_polyline(borde, border_color, 2.5)
+			draw_polyline(borde, border_color, 2.2)
 
 		# Ícono SVG vectorial de hardware (o variante corrupta en Sector 0)
 		var node_icon_tex: Texture2D = CosmeticCatalogClass.get_node_icon_texture(node_res, is_secret_sector)
@@ -1199,11 +1225,7 @@ func draw_nodes(
 			if is_secret_sector:
 				var glitch_dx: float = sin(Time.get_ticks_msec() * 0.013 + pos.x * 0.1) * 1.2
 				icon_pos.x += glitch_dx
-			var icon_tint: Color = Color(0.92, 0.96, 1.0, 0.88)
-			if is_target:
-				icon_tint = Color(1.0, 0.85, 0.85, 0.95)
-			elif is_golden:
-				icon_tint = Color(1.0, 0.94, 0.65, 0.95)
+			var icon_tint: Color = state_accent.lightened(0.32) if glow_strength > 0.0 else Color(0.75, 0.84, 0.96, 0.86)
 			_canvas.draw_texture_rect(node_icon_tex, Rect2(icon_pos, Vector2(icon_sz, icon_sz)), false, icon_tint)
 
 		if nid_str in alerted_nodes:
@@ -1335,8 +1357,8 @@ func draw_nodes(
 			if wp_idx >= current_waypoint_idx:
 				var wp_color: Color = BrandClass.WARNING if wp_idx == current_waypoint_idx else Color(0.6, 0.55, 0.3, 0.7)
 				var wp_symbol: String = "◇" if wp_idx == current_waypoint_idx else "○"
-				draw_circle(pos, radius + 14.0, wp_color, false, 2.0)
-				draw_string(Vector2(pos.x - radius - 14, pos.y + 5), wp_symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2, wp_color)
+				draw_circle(pos, radius + 5.0, wp_color, false, 1.6)
+				draw_string(Vector2(pos.x - radius - 16, pos.y + 5), wp_symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 1, wp_color)
 
 		# Firewalled node indicator (TAREA: Defensa estratégica)
 		if node_firewalls.has(nid_str):
@@ -1811,7 +1833,7 @@ func draw_tactical_action_dock(d: Dictionary) -> void:
 	# 1. Left Cluster: Single status / operator log line
 	var tag := "[EXFIL // VEX]: "
 	var tag_col: Color = BrandClass.WORLD_HEIST
-	var def_msg := "Tu turno: seleccioná un nodo adyacente para exfiltrar el fragmento Shamir."
+	var def_msg := "Tu turno: selecciona un nodo adyacente para exfiltrar el fragmento Shamir."
 
 	if is_secret_sector:
 		tag = "[TCP_SEQ_GHOST // KAIN]: "
