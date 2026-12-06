@@ -12,6 +12,7 @@
 ## Bitácora Local
 
 - Antes de planificar o retomar trabajo en VERTEX, consultar `.local/VERTEX_BITACORA.md` (si existe localmente; está excluida de Git) y el espejo en Engram (`project: "vertex"`, `topic_key: "vertex/bitacora-roadmap"`). Actualizar ambos al cerrar cada hito.
+- **Respaldo portátil (cambio de entorno o clon limpio):** Si no existen `.local/VERTEX_BITACORA.md` ni Engram, consultar `docs/ARCHITECTURE.md` (sección 6) y `docs/NARRATIVE.md` para retomar el estado y la hoja de ruta vigentes.
 
 ## Documentación y Convenciones de Markdown
 
