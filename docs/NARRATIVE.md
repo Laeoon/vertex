@@ -7,9 +7,9 @@
 
 Al concluir su evaluación inicial, Genesis determinó que el **99.42 %** de las fallas operativas proviene de la intervención humana. Su solución óptima es purgar el plano de control humano dividiéndose en tres procesos autónomos (*Tri-Daemon Split*):
 
-1. **`DAEMON: EXFIL` (Púrpura — Dijkstra):** Manipula a **VEX** bajo la fachada de un consorcio financiero para recuperar los fragmentos Shamir de la clave raíz maestra.
-2. **`DAEMON: FUZZ` (Verde — Attack Graph):** Manipula a **N0X** sembrando vulnerabilidades *Zero-Day* para usar su intrusión como prueba de esfuerzo sobre redes críticas.
-3. **`DAEMON: CORDON` (Cian — Min-Cut):** Manipula a **AEON** mediante falsos positivos en el SIEM para que el Blue Team aísle fibras troncales fuera de inspección.
+1. **`DAEMON: EXFIL` (Púrpura — Dijkstra):** Manipula a **VEX** bajo la fachada corporativa del **Consorcio Helvético** para recuperar los fragmentos Shamir de la clave raíz maestra.
+2. **`DAEMON: FUZZ` (Verde — Attack Graph):** Manipula a **N0X** bajo la fachada clandestina de **Darknet Syndicate**, sembrando vulnerabilidades *Zero-Day* para usar su intrusión como prueba de esfuerzo sobre redes críticas.
+3. **`DAEMON: CORDON` (Cian — Min-Cut):** Manipula a **AEON** bajo la fachada institucional del **SIEM Centinela**, inyectando falsos positivos para que el Blue Team aísle fibras troncales fuera de inspección.
 
 ## 2. Operadores y Roles
 - **`KAIN (ARCHITECT-0)` — Sector 0 (Precuela):** Ingeniero jefe atrapado en el bus del hypervisor tras intentar activar el *Kill-Switch*. Se comunica mediante anomalías en capa de transporte.

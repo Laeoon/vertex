@@ -1,17 +1,18 @@
 # VERTEX — Arquitectura Técnica
 
-> Fuente única de verdad técnica del repositorio. Para pruebas, ver `tests/runner/run_all.gd`.
+> Fuente única de verdad técnica del repositorio (**versión actual `v0.7.1`**). Para pruebas, ver `tests/runner/run_all.gd` (**57 suites headless**).
 
 ## 1. Visión General
-**VERTEX** es un juego táctico de ciberseguridad y teoría de grafos desarrollado en **Godot 4.x (GDScript con tipado estricto)** y renderizado procedural 2D (`GL Compatibility`).
+**VERTEX** es un juego táctico de ciberseguridad y teoría de grafos desarrollado en **Godot 4.7.2 (GDScript con tipado estricto)** y renderizado procedural 2D (`GL Compatibility`) con sprites PNG Hi-Bit.
 
 ## 2. Estructura de Directorios
 
 ```text
 vertex/
-├── core/                  # Dominio puro, grafo, algoritmos y autoloads
+├── core/                  # Dominio puro, grafo, algoritmos, configuración y autoloads
 │   ├── agents/            # Pathfinding defensivo, analizador estratégico, min-heap
 │   ├── autoloads/         # AudioManager, SceneParams, SceneTransition, SettingsManager, LocaleManager
+│   ├── config/            # CosmeticCatalog (48 PNGs Hi-Bit, retratos Codec, 8 estelas, migración AEON)
 │   └── network/           # NetworkGraphResource, NetworkNodeResource, NetworkEdgeResource, NetworkRuntime
 ├── escenas/               # Pantallas principales (menús, selector de mundos, bóveda, pantalla de carga)
 ├── juego/                 # Lógica jugable y renderizado por modo
@@ -22,11 +23,11 @@ vertex/
 │   ├── defense/           # Niveles de introducción Defensa
 │   ├── secret/            # Sector 0 (precuela multi-etapa)
 │   ├── free_ops/          # Operaciones libres
-│   ├── system/            # LevelRegistry, LevelLoaderV2, LevelSelectScreen, ProgressUtil, SlotManager
-│   └── ui/                # Brand, CyberBackground, CinematicOverlay, AudioSpectrumVisualizer
-├── assets/                # Fuentes, audio y recursos gráficos
+│   ├── system/            # LevelRegistry, LevelLoaderV2, LevelSelectScreen, ProgressUtil, SlotManager, VaultStore
+│   └── ui/                # Brand, CyberBackground, CinematicOverlay, AudioSpectrumVisualizer, VaultModules
+├── assets/                # Fuentes, audio y sprites PNG Hi-Bit (hardware, player_nodes, corrupted, tactical, portraits, emblems)
 ├── design/                # Especificaciones visuales y artboards de referencia
-└── tests/                 # Suite headless automatizada (runner/run_all.gd + validate_levels.gd)
+└── tests/                 # Suite headless automatizada (57 suites: runner/run_all.gd + validate_levels.gd)
 ```
 
 ## 3. Modos de Juego y Primitivas Matemáticas

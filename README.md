@@ -8,11 +8,11 @@
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Lenguaje](https://img.shields.io/badge/GDScript-100%25-478CBF)
-![Tests](https://img.shields.io/badge/tests-54%20suites-39FF88)
+![Tests](https://img.shields.io/badge/tests-57%20suites-39FF88)
 ![Plataforma](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6)
-![Versión](https://img.shields.io/badge/versión-0.7.0-00E5FF)
+![Versión](https://img.shields.io/badge/versión-0.7.1-00E5FF)
 
-[Descargar v0.7.0](#-descargar-vertex-070-windows) · [Campañas](#-4-campañas-tácticas) · [La Bóveda](#-la-bóveda--hub-táctico-60-fps) · [Controles](#-controles) · [Desarrollo](#-para-desarrolladores)
+[Descargar v0.7.0 (binario)](https://github.com/Laeoon/vertex/releases/latest) · [Parche v0.7.1](#-parche-v071-estado-actual) · [Campañas](#-4-campañas-tácticas) · [La Bóveda](#-la-bóveda--hub-táctico-60-fps) · [Controles](#-controles) · [Desarrollo](#-para-desarrolladores)
 
 </div>
 
@@ -44,6 +44,12 @@ wget https://github.com/Laeoon/vertex/releases/download/v0.7.0/VERtex-0.7.0.exe
 
 *Requisitos:* Windows 10/11 x64 y GPU compatible con Vulkan o DirectX 12.
 
+### 🧩 Parche v0.7.1 (Estado actual del código fuente)
+- **Identidad visual Hi-Bit (base inicial):** 48 sprites PNG RGBA (`assets/sprites/`: hardware isométrico de red, 8 nodos del jugador, variantes corruptas de Sector 0, entidades tácticas y 11 retratos Codec) + 8 estelas dinámicas diferenciadas en tablero (en iteración visual mientras se completa la campaña).
+- **La Bóveda — `06 // Aspectos`:** Personalización combinable de nodo del jugador, estela y paleta de color tras completar cada misión por primera vez, con vista previa en vivo.
+- **Operador Blue Team:** Renombrado de `AEGIS` → **`AEON`** en narrativa, UI, terminal VFS (`aeon`), expedientes `.ENC` y cosméticos (con migración retrocompatible de guardados).
+- **Rendimiento y estabilidad:** Pantalla de carga asíncrona entre niveles, caché de geometría en renderizado `_draw()`, rebalance de `heist_n4` y **57 suites headless** verificadas en verde.
+
 ---
 
 ## 🎯 4 Campañas Tácticas
@@ -61,13 +67,14 @@ wget https://github.com/Laeoon/vertex/releases/download/v0.7.0/VERtex-0.7.0.exe
 
 Interfaz vectorizada `_draw()` con selector mecánico 2.5D y persistencia aislada por ranura (`Slot 1`, `Slot 2`, `Slot 3`):
 
-| Módulo | Qué incluye en v0.7.0 |
+| Módulo | Qué incluye en v0.7.1 |
 |---|---|
 | **01 // Insignias** | **5 árboles topológicos independientes** (General, Heist, Hacker, Cyber, UNIX), **24 insignias** tácticas e inspector 2.5D. |
 | **02 // Termlink .ENC** | Descifrador de volcados de memoria camuflados con matriz posicional `LIKENESS` y expedientes clasificados desbloqueables. |
 | **03 // Terminal & Lab** | Intérprete UNIX real (`UnixShellEngine` + `TerminalVFS` mutable, pipes `\|`, `>`, `>>`, `&&`, `nmap`, `traceroute`, `netstat`, `ping`) + **`VTX-ACADEMY v2`** (`Entrenamiento Guiado`, `Escalada SSH` de 5 nodos reales y `Guía de Comandos`). |
 | **04 // MusicBox FFT** | Analizador de espectro de **32 bandas en tiempo real**, **22 pistas de DavidKBD**, filtros por pack, seek/volumen interactivo y fijado por escena. |
 | **05 // Arcade `/usr/games/`** | Minijuegos jugables en pantalla: **`NETCYCLE`** (duelo 60 FPS contra IA) e **`ICEBREAKER`** (Mastermind hexadecimal), además de lanzadores CLI (`BREACH-3D`, `ROGUE-S0`). |
+| **06 // Aspectos** | Personalización de nodos del jugador (8), estelas animadas (8) y paletas de color (8); primera pasada canónica obligatoria y mezcla libre en repeticiones. |
 
 ---
 
@@ -93,12 +100,13 @@ Interfaz vectorizada `_draw()` con selector mecánico 2.5D y persistencia aislad
 <br>
 
 ### Arquitectura
-- **Motor:** [Godot Engine 4.7.2](https://godotengine.org/) (Forward Plus, GDScript tipado estricto)
+- **Motor:** [Godot Engine 4.7.2](https://godotengine.org/) (`GL Compatibility`, GDScript tipado estricto)
 - **Capas principales:**
-  - `core/`: algoritmos puros de grafos (Dijkstra, Edmonds-Karp / Min-Cut, MinHeap), `AudioManager`, `SettingsManager`, `SlotManager` y bus `Events`.
+  - `core/`: algoritmos puros de grafos (Dijkstra, Edmonds-Karp / Min-Cut, MinHeap), `CosmeticCatalog`, `AudioManager`, `SettingsManager`, `SlotManager` y bus `Events`.
   - `juego/`: simulación de red, lógica de campañas (`heist`, `hacker`, `cybersecurity`, `sector_0`), `UnixShellEngine`, `TerminalVFS` y renderizadores `_draw()`.
-  - `escenas/`: menús, transiciones `dive_in`/`dive_out`, `LA BÓVEDA` (`escenas/menu/vault/`) y pantallas de juego.
-  - `tests/`: **54 suites** automatizadas ejecutables en modo headless.
+  - `escenas/`: menús, transiciones `dive_in`/`dive_out`, `LA BÓVEDA` (`escenas/menu/vault/`), pantalla de carga asíncrona y pantallas de juego.
+  - `assets/`: fuentes, música/SFX y sprites PNG Hi-Bit (`assets/sprites/`).
+  - `tests/`: **57 suites** automatizadas ejecutables en modo headless (`validate_levels` incluido).
 
 ### Ejecución desde fuente y pruebas
 
