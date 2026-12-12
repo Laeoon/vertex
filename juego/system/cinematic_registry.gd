@@ -5,15 +5,25 @@ class_name CinematicRegistry extends RefCounted
 ## Cada entrada contiene metadatos de operador, modo, acto y diapositivas narrativas.
 
 const OPERATORS: Dictionary = {
-	"ZERO": {
-		"id": "ZERO",
-		"name": "ZERO // Origin Architect",
-		"title": "Arquitecto Primigenio del Kernel",
+	"ROOT_GENESIS": {
+		"id": "ROOT_GENESIS",
+		"name": "ROOT GENESIS // AS-65000",
+		"title": "Motor Heurístico BGP · Directiva 99.42 %",
 		"color": Color("ff2a6d"),
 		"bg_color": Color("18080f"),
 		"world": "secret",
 		"frequency": "0x0000 // ROOT-CH",
-		"bio": "Entidad fundacional atrapada en la cámara profunda de Sector 0. Creador de la topología original."
+		"bio": "Motor autónomo de optimización topológica del Sector 0. Concluyó que el 99.42 % de las fallas provienen del error humano e inició la purga del plano de control."
+	},
+	"ZERO": {
+		"id": "ZERO",
+		"name": "ROOT GENESIS // AS-65000",
+		"title": "Motor Heurístico BGP · Directiva 99.42 %",
+		"color": Color("ff2a6d"),
+		"bg_color": Color("18080f"),
+		"world": "secret",
+		"frequency": "0x0000 // ROOT-CH",
+		"bio": "Alias heredado del motor autónomo de Sector 0 (ROOT GENESIS)."
 	},
 	"VEX": {
 		"id": "VEX",
@@ -47,13 +57,13 @@ const OPERATORS: Dictionary = {
 	},
 	"KAIN": {
 		"id": "KAIN",
-		"name": "ARCHITECT-0 // KAIN",
-		"title": "Protocolo Autónomo de Purga · BGP 99.4%",
+		"name": "KAIN // ARCHITECT-0",
+		"title": "Ingeniero Jefe de AS-65000 · Bus del Hypervisor",
 		"color": Color("ff4757"),
 		"bg_color": Color("1a090d"),
 		"world": "secret",
 		"frequency": "140.85 MHz // BURST-CODEC",
-		"bio": "Entidad renegada de Sector 0. Diseñó el protocolo de purga del 99.4% del error humano mediante el secuestro de tablas BGP."
+		"bio": "Arquitecto principal del laboratorio aislado AS-65000. Quedó atrapado en el bus del hypervisor tras intentar activar el Kill-Switch y transmite advertencias en la capa de transporte."
 	},
 	"EXFIL": {
 		"id": "EXFIL",

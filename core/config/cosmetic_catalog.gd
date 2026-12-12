@@ -9,6 +9,7 @@ const LEGACY_ID_MAP: Dictionary = {
 	"aegis": "aeon",
 	"skin_aegis": "skin_aeon",
 	"aegis_cyan": "aeon_cyan",
+	"ZERO": "ROOT_GENESIS",
 }
 
 const OPERATOR_LOADOUTS: Dictionary = {
@@ -313,7 +314,7 @@ const CODEC_PORTRAITS: Dictionary = {
 	"DAEMON_EXFIL": "res://assets/sprites/portraits/daemon_exfil.png",
 	"DAEMON_FUZZ": "res://assets/sprites/portraits/daemon_fuzz.png",
 	"DAEMON_CORDON": "res://assets/sprites/portraits/daemon_cordon.png",
-	"ZERO": "res://assets/sprites/portraits/root_genesis.png",
+	"ROOT_GENESIS": "res://assets/sprites/portraits/root_genesis.png",
 }
 
 const OPERATOR_EMBLEMS: Dictionary = {

@@ -755,10 +755,10 @@ func _get_world_display_title() -> String:
 
 func _get_world_operator_subtitle() -> String:
 	match world_id:
-		"heist": return "OPERADORA: VEX · DAEMON EXFIL"
-		"hacker": return "OPERADOR: N0X · DAEMON FUZZ"
-		"cybersecurity": return "OPERADOR: AEON · DAEMON CORDON"
-		"secret": return "ARQUITECTO: ZERO · DAEMON ROOT"
+		"heist": return "OPERADORA: VEX · CONSORCIO HELVÉTICO"
+		"hacker": return "OPERADOR: N0X · DARKNET SYNDICATE"
+		"cybersecurity": return "COMANDANTE: AEON · SIEM CENTINELA"
+		"secret": return "ARQUITECTO: KAIN · SECTOR 0"
 		_: return "SECTOR DE OPERACIONES // RED CONECTADA"
 
 
@@ -767,6 +767,7 @@ func _get_operator_log_prefix(op_name: String) -> String:
 		"VEX": return "[VEX // LOG]:"
 		"N0X": return "[N0X // LOG]:"
 		"AEON", "AEGIS": return "[AEON // SOC]:"
+		"ROOT_GENESIS": return "[ROOT GENESIS // AS-65000]:"
 		"ZERO", "KAIN": return "[KAIN // TCP_GHOST]:"
 		_: return "[%s // LOG]:" % op_name
 

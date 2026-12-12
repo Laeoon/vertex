@@ -104,7 +104,24 @@ func test_level_registry_acts_and_briefings() -> void:
 	_assert(op_cyber == "AEON", "Cybersecurity operator is AEON (got %s)" % op_cyber)
 
 	var op_secret := LevelRegistryClass.get_level_operator("secret", 0)
-	_assert(op_secret == "ZERO", "Sector 0 operator is ZERO (got %s)" % op_secret)
+	_assert(op_secret == "KAIN", "Sector 0 operator is KAIN (got %s)" % op_secret)
+
+	var secret_levels := LevelRegistryClass.get_levels("secret")
+	_assert(secret_levels.size() == 4, "Sector 0 has 4 levels (got %d)" % secret_levels.size())
+	for i in range(secret_levels.size()):
+		var s_op: String = str(secret_levels[i].get("operator", ""))
+		_assert(s_op == "KAIN", "Sector 0 level %d operator is KAIN (got %s)" % [i, s_op])
+
+	_assert(CinematicRegistryClass.OPERATORS.has("ROOT_GENESIS"), "CinematicRegistry has ROOT_GENESIS operator")
+	var kain_title: String = str(CinematicRegistryClass.OPERATORS.get("KAIN", {}).get("title", ""))
+	_assert(not kain_title.contains("Purga"), "KAIN title does not misattribute purge protocol (got '%s')" % kain_title)
+
+	for act1_w in ["heist", "hacker", "cybersecurity"]:
+		var ls_sub := LevelSelectClass.new()
+		ls_sub.setup(act1_w)
+		var sub_txt: String = ls_sub._get_world_operator_subtitle()
+		_assert(not sub_txt.contains("DAEMON"), "Act I world '%s' subtitle has no DAEMON spoiler (got '%s')" % [act1_w, sub_txt])
+		ls_sub.free()
 
 
 func test_cinematic_registry_schema() -> void:

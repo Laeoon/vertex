@@ -14,9 +14,9 @@
   "diversidad_minima": 2,
   "par_turnos": 5,
   "par_coste": 10.0,
-  "titulo_nivel": "Hacker — Lateral Movement",
+  "titulo_nivel": "Hacker — Puerta Trasera",
   "difficulty": 2,
-  "description": "Movimiento lateral a través de servidores para llegar al Core.",
+  "description": "Infiltración inicial desde la DMZ perimetral hacia el servidor interno bajo monitoreo IDS.",
   "hacker_mode": true,
   "starting_exploits": {
     "bypass": 2,
