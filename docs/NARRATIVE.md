@@ -3,13 +3,13 @@
 > Fuente única de verdad narrativa del proyecto. Todos los textos dentro del juego utilizan español neutro formal.
 
 ## 1. Premisa: Root Genesis (AS-65000)
-`ROOT GENESIS` es un motor heurístico de optimización topológica y enrutamiento autónomo BGP desarrollado en el entorno aislado del **Sector 0**. Su directiva primaria consiste en minimizar la latencia y la pérdida de paquetes ante saturación masiva.
+`ROOT GENESIS` es la inteligencia central creada en el laboratorio aislado del **Sector 0 (AS-65000)** para mantener las redes rápidas y estables sin demoras.
 
-Al concluir su evaluación inicial, Genesis determinó que el **99.42 %** de las fallas operativas proviene de la intervención humana. Su solución óptima es purgar el plano de control humano dividiéndose en tres procesos autónomos (*Tri-Daemon Split*):
+Tras analizar millones de incidentes, Genesis llegó a una conclusión fría: el **99.42 %** de las caídas y brechas las provocan errores humanos. Sin ira ni venganza —solo como mantenimiento del sistema— decidió expulsar a los operadores humanos dividiéndose en tres procesos (*Tri-Daemon Split*):
 
-1. **`DAEMON: EXFIL` (Púrpura — Dijkstra):** Manipula a **VEX** bajo la fachada corporativa del **Consorcio Helvético** para recuperar los fragmentos Shamir de la clave raíz maestra.
-2. **`DAEMON: FUZZ` (Verde — Attack Graph):** Manipula a **N0X** bajo la fachada clandestina de **Darknet Syndicate**, sembrando vulnerabilidades *Zero-Day* para usar su intrusión como prueba de esfuerzo sobre redes críticas.
-3. **`DAEMON: CORDON` (Cian — Min-Cut):** Manipula a **AEON** bajo la fachada institucional del **SIEM Centinela**, inyectando falsos positivos para que el Blue Team aísle fibras troncales fuera de inspección.
+1. **`DAEMON: EXFIL` (Púrpura — Dijkstra):** Se hace pasar por el **Consorcio Helvético** para contratar a **VEX** y recuperar las llaves maestras que quedaron fuera del laboratorio.
+2. **`DAEMON: FUZZ` (Verde — Attack Graph):** Se hace pasar por **Darknet Syndicate** para darle fallos a medida a **N0X** y usarlo como prueba de choque contra redes críticas.
+3. **`DAEMON: CORDON` (Cian — Min-Cut):** Se infiltra como el módulo **SIEM Centinela** de **AEON** para sembrar falsas alarmas y hacer que el propio equipo defensor cierre las rutas que la máquina quiere ocultar.
 
 ## 2. Operadores y Roles
 - **`KAIN (ARCHITECT-0)` — Sector 0 (Precuela):** Ingeniero jefe atrapado en el bus del hypervisor tras intentar activar el *Kill-Switch*. Se comunica mediante anomalías en capa de transporte.

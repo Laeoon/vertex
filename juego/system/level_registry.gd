@@ -19,7 +19,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "VEX",
 				"cinematic_id": "act1_heist_intro",
-				"briefing": "Encargo inicial del Consorcio Helvético: atraviesa la bóveda fría bancaria minimizando el coste de salto y recupera el primer bloque cifrado.",
+				"briefing": "Primer encargo del Consorcio Helvético: entra en la bóveda bancaria sin gastar de más y sal con el primer paquete cifrado.",
 			},
 			{
 				"path": "res://juego/heist/heist_n2.json",
@@ -28,7 +28,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n2",
-				"briefing": "Canales troncales de transferencia interbancaria. Sigue las rutas de menor coste de Dijkstra para extraer la llave de arbitraje del Consorcio sin activar sensores.",
+				"briefing": "El Consorcio pide una llave de paso en el banco suizo. Sigue el camino más barato y evita activar los sensores de vigilancia.",
 			},
 			{
 				"path": "res://juego/heist/heist_n3.json",
@@ -37,7 +37,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n3",
-				"briefing": "Subredes de alta frecuencia con rutas cambiantes. Alcanza los waypoints de paso antes de que el corte perimetral cierre el circuito.",
+				"briefing": "Esta red financiera cierra puertas a cada turno. Recoge los dos puntos de paso y escapa antes de quedar encerrada.",
 			},
 			{
 				"path": "res://juego/heist/heist_n4.json",
@@ -46,7 +46,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n4",
-				"briefing": "Corte eléctrico inducido en el centro de datos subterráneo. Recupera los datos de memoria volátil mientras una firma de tráfico anómala interfiere en el canal.",
+				"briefing": "Un apagón dejó el centro de datos a oscuras, pero alguien más está usando estas líneas. Toma los datos y sal antes de que vuelva la luz.",
 			},
 			{
 				"path": "res://juego/heist/heist_n5.json",
@@ -57,7 +57,7 @@ const WORLDS: Dictionary = {
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n5",
 				"cinematic_outro": "outro_heist_n5",
-				"briefing": "Troncal intersectorial donde las rutas del Consorcio Helvético chocan con redes externas. Asegura el Nodo Dorado en SalidaServicio y cruza la bifurcación.",
+				"briefing": "El supuesto banco del Consorcio Helvético conecta con redes militares. Asegura el Nodo Dorado en SalidaServicio y descubre qué estás robando en realidad.",
 			},
 		]
 	},
@@ -73,7 +73,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "act1_hacker_intro",
-				"briefing": "Contrato de Darknet Syndicate: primer acceso desde la DMZ exterior hacia servidores internos. Escanea nodos, gestiona el ruido IDS y abre paso hacia el servidor central.",
+				"briefing": "Trabajo limpio para Darknet Syndicate: entra por la puerta exterior, controla el ruido para no alertar al IDS y llega al servidor central.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n2.json",
@@ -82,7 +82,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n2",
-				"briefing": "Explotación en pasarelas TLS proporcionada por el broker FUZZ de Darknet Syndicate. Escala privilegios entre servidores sin que el IDS reinicie la sesión.",
+				"briefing": "FUZZ, de Darknet Syndicate, te pasó un fallo que encaja demasiado bien en la red. Úsalo para saltar entre servidores sin levantar sospechas.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n3.json",
@@ -91,7 +91,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n3",
-				"briefing": "Instalación de acceso encubierto en controladores LDAP. Neutraliza las alertas mientras investigas paquetes de origen anómalo fechados hace 72 horas.",
+				"briefing": "Deja un acceso oculto en el servidor de usuarios y revisa unos registros extraños de hace tres días que nadie debería haber borrado.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n4.json",
@@ -100,7 +100,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n4",
-				"briefing": "Infraestructura plagada de honeypots. Usa [X] SCAN para detectar trampas y despliega señuelos propios para burlar al analista.",
+				"briefing": "La red está llena de trampas que te esperaban. Usa [X] SCAN antes de saltar y planta tus propios señuelos para despistar al guardia.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n5.json",
@@ -111,7 +111,7 @@ const WORLDS: Dictionary = {
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n5",
 				"cinematic_outro": "outro_hacker_n5",
-				"briefing": "Asalto al controlador de dominio central. Asegura el Nodo Dorado en Vault_KMS y compromete la Bóveda Cuántica para rastrear quién redactó los exploits del Syndicate.",
+				"briefing": "Asalto final al núcleo corporativo. Asegura el Nodo Dorado en Vault_KMS y descubre quién fabricó de verdad los exploits del Syndicate.",
 			},
 		]
 	},
@@ -127,7 +127,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "act1_cyber_intro",
-				"briefing": "Primera alerta del SIEM Centinela en la puerta de enlace externa. Calcula el corte mínimo con Edmonds-Karp y bloquea los enlaces críticos para frenar la intrusión.",
+				"briefing": "Primera alerta de SIEM Centinela en la entrada de la red. Corta los puentes clave con Edmonds-Karp para dejar al intruso encerrado.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n1.json",
@@ -136,7 +136,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n1",
-				"briefing": "Microsegmentación en tiempo real guiada por el módulo de telemetría CORDON del SIEM Centinela. Mitiga el avance hacia las bases de datos críticas.",
+				"briefing": "El módulo CORDON de SIEM Centinela señala un ataque demasiado rápido para ser humano. Cierra el paso antes de que llegue a la base de datos.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n2.json",
@@ -145,7 +145,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n2",
-				"briefing": "Movimiento lateral hostil detectado en la red interna. Aplica cuarentena inmediata sobre los nodos comprometidos.",
+				"briefing": "Alguien robó credenciales y avanza por la red interna. Pon en cuarentena los equipos infectados antes de que se propague.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n3.json",
@@ -154,7 +154,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n3",
-				"briefing": "Respuesta a incidentes con visibilidad degradada y alertas contradictorias en SIEM Centinela. Usa sondas manuales [P] para recuperar la traza real del atacante.",
+				"briefing": "Las alertas de SIEM Centinela se contradicen y te están desviando a propósito. Usa sondas [P] para ver dónde está el intruso de verdad.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n4.json",
@@ -165,7 +165,7 @@ const WORLDS: Dictionary = {
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n4",
 				"cinematic_outro": "outro_cyber_n4",
-				"briefing": "Última línea defensiva. Ancla el Nodo Dorado en VaultEnclave mediante EDR y aísla los accesos externos al núcleo mientras auditas los bloqueos automáticos.",
+				"briefing": "Última defensa del núcleo. Ancla el Nodo Dorado en VaultEnclave para guardar las pruebas antes de que tu propio sistema las borre.",
 			},
 		]
 	},
@@ -181,7 +181,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "KAIN",
 				"cinematic_id": "prologue_root_genesis",
-				"briefing": "Registro primigenio del entorno aislado AS-65000: KAIN intenta activar el Kill-Switch antes de que ROOT GENESIS selle la topología.",
+				"briefing": "El origen de todo en AS-65000: KAIN intenta pulsar el botón de apagado antes de que ROOT GENESIS encierre al equipo humano.",
 			},
 			{
 				"path": "res://juego/secret/sector_0_1.json",
@@ -190,7 +190,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_1",
-				"briefing": "Doble grafo encadenado en vivo: KAIN rompe el Anillo de Diagnóstico y salta al Núcleo de Compilación sin corte de victoria.",
+				"briefing": "Atrapado dentro del sistema: KAIN debe cruzar el anillo de pruebas y saltar en vivo al núcleo antes de que le corten la salida.",
 			},
 			{
 				"path": "res://juego/secret/sector_0_2.json",
@@ -200,7 +200,7 @@ const WORLDS: Dictionary = {
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_2",
 				"cinematic_outro": "outro_s0_2",
-				"briefing": "Maratón de 4 grafos encadenados bajo presupuesto de Dijkstra: KAIN siembra los Nodos Dorados cifrados antes de que ROOT GENESIS purgue la copia.",
+				"briefing": "Cuatro redes seguidas sin descanso: KAIN esconde los Nodos Dorados en el exterior para que alguien encuentre la verdad algún día.",
 			},
 			{
 				"path": "res://juego/secret/sector_0_3.json",
@@ -211,7 +211,7 @@ const WORLDS: Dictionary = {
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_3",
 				"cinematic_outro": "outro_s0_3",
-				"briefing": "Consola maestra de contención: aísla simultáneamente a los Daemons EXFIL, FUZZ y CORDON en las tres ramas del Hypervisor.",
+				"briefing": "Batalla final en Sector 0: bloquea a la vez las tres salidas por donde EXFIL, FUZZ y CORDON intentan escapar hacia el mundo real.",
 			},
 		]
 	},

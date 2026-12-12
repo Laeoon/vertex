@@ -19,7 +19,7 @@
   "hacker_mode": false,
   "defender_mode": false,
   "difficulty": 3,
-  "description": "Atraviesa las subredes bancarias de alta frecuencia, supera el DataCenter y CriptoVault, y escapa por la salida segura.",
+  "description": "Cruza una red financiera cuyas rutas cambian cada pocos turnos, recoge las llaves en DataCenter y CriptoVault, y escapa antes del cierre.",
   "pursuer_delay": 2,
   "pursuer_speed": 1,
   "max_pursuers": 3,

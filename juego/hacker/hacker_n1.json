@@ -16,7 +16,7 @@
   "par_coste": 10.0,
   "titulo_nivel": "Hacker — Puerta Trasera",
   "difficulty": 2,
-  "description": "Infiltración inicial desde la DMZ perimetral hacia el servidor interno bajo monitoreo IDS.",
+  "description": "Entra desde la zona pública hasta el servidor central vigilado por el IDS sin hacer saltar la alarma.",
   "hacker_mode": true,
   "starting_exploits": {
     "bypass": 2,
