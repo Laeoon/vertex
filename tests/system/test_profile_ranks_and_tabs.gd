@@ -154,6 +154,35 @@ func test_profile_tab_switching_5tabs() -> void:
 	_assert(lmask.size() == 8 and lmask[0] and lmask[1] and lmask[2] and not lmask[3] and lmask[7],
 		"compute_likeness_mask marks exact positional matches")
 
+	var camo_f1: Array = VaultTermlinkTab.build_camo_memory(1, [], 0)
+	var camo_f0_remix: Array = VaultTermlinkTab.build_camo_memory(0, [], 1)
+	var words_f0: String = ""
+	var words_f1: String = ""
+	var words_r1: String = ""
+	for c_i: int in range(2):
+		for rw: Dictionary in (camo_cols[c_i] as Array):
+			for tk: Dictionary in rw.get("tokens", []):
+				if str(tk.get("type", "")) == "word":
+					words_f0 += str(tk.get("text", "")) + ","
+		for rw: Dictionary in (camo_f1[c_i] as Array):
+			for tk: Dictionary in rw.get("tokens", []):
+				if str(tk.get("type", "")) == "word":
+					words_f1 += str(tk.get("text", "")) + ","
+		for rw: Dictionary in (camo_f0_remix[c_i] as Array):
+			for tk: Dictionary in rw.get("tokens", []):
+				if str(tk.get("type", "")) == "word":
+					words_r1 += str(tk.get("text", "")) + ","
+	_assert(words_f0 != words_f1 and words_f0 != words_r1,
+		"Termlink builds distinct dynamic word pools per file and remix")
+
+	profile._set_active_tab(1)
+	var tl_tab: RefCounted = profile._termlink_tab
+	profile._enc_attempts = 0
+	tl_tab._reset_memory(true)
+	_assert(profile._enc_attempts == 4 and tl_tab._remix_nonce >= 1,
+		"Termlink _reset_memory(true) remixes memory and restores 4 attempts after lockout")
+	profile._set_active_tab(0)
+
 	# Test Phase B3: Edge particle polyline sampling + VTX-ACADEMY
 	var pcb_pts := PackedVector2Array([Vector2(0.0, 0.0), Vector2(50.0, 0.0), Vector2(50.0, 100.0), Vector2(100.0, 100.0)])
 	var mid_pcb: Vector2 = VaultBadgesTab.sample_polyline(pcb_pts, 0.5)

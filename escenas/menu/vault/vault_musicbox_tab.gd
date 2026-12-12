@@ -18,7 +18,7 @@ const COL_AMBER := Color("#FFC857")
 const COL_TEXT := Color("#EAECF5")
 const COL_MUTED := Color("#7A869E")
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _fft_smooth: PackedFloat32Array = PackedFloat32Array()
 var _fft_peaks: PackedFloat32Array = PackedFloat32Array()
@@ -30,7 +30,7 @@ var _volume_pct: int = 80
 var _hitboxes: Array[Dictionary] = []
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 	_fft_smooth.resize(BAND_COUNT)
 	_fft_peaks.resize(BAND_COUNT)

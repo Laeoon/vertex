@@ -28,7 +28,7 @@ const COL_PURPLE := Color("#BF5AF2")
 const COL_TEXT := Color("#EAECF5")
 const COL_MUTED := Color("#7A869E")
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _mode: Mode = Mode.SHELF
 var _hitboxes: Array[Dictionary] = []
@@ -55,7 +55,7 @@ var _ib_status: String = "PLAYING" # PLAYING | WON | LOST
 var _ib_wins: int = 0
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 

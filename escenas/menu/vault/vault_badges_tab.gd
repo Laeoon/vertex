@@ -14,7 +14,7 @@ const RARITY_COLORS: Dictionary = {
 	"MÍTICA // Ω": Color("#FF2E88"),
 }
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _active_tree: String = "GENERAL"
 var _selected_node_idx: int = 0
@@ -26,7 +26,7 @@ var _hitboxes: Array[Dictionary] = []
 var _last_draw_time: float = 0.0
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 

@@ -962,7 +962,7 @@ static func compute_shell_hitboxes(rect: Rect2, drum_angle: float = 0.0) -> Arra
 	var h: float = maxf(360.0, rect.size.y - 32.0)
 	hitboxes.append({"id": "volver", "rect": Rect2(x0 + 14.0, y0 + 20.0, 92.0, 26.0)})
 	hitboxes.append({"id": "slot", "rect": Rect2(x0 + 116.0, y0 + 20.0, 82.0, 26.0)})
-	var drum_cx: float = x0 + w * 0.5
+	var drum_cx: float = x0 + 36.0 + (w - 44.0) * 0.5
 	var drum_cy: float = clampf(y0 + h * 0.52, y0 + 230.0, y0 + 360.0)
 	var radius_y: float = minf(190.0, (h - 170.0) * 0.39)
 	var tab_count: float = float(TABS.size())
@@ -973,13 +973,13 @@ static func compute_shell_hitboxes(rect: Rect2, drum_angle: float = 0.0) -> Arra
 			delta -= tab_count
 		while delta < -half_span:
 			delta += tab_count
-		var theta: float = delta * (2.65 / tab_count)
+		var theta: float = delta * 0.48
 		var z_depth: float = cos(theta)
 		var y_pos: float = drum_cy + sin(theta) * radius_y
 		var scale_f: float = 0.74 + 0.26 * maxf(0.0, z_depth)
-		var card_w: float = (w - 38.0) * scale_f
-		var card_h: float = 56.0 * scale_f
-		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 16.0
+		var card_w: float = (w - 62.0) * scale_f
+		var card_h: float = 54.0 * scale_f
+		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 12.0
 		var cy: float = y_pos - card_h * 0.5
 		hitboxes.append({"id": "drum_%d" % idx, "rect": Rect2(cx, cy, card_w, card_h)})
 	return hitboxes
@@ -1053,7 +1053,7 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 	var drum_lock_flash: float = float(state.get("drum_lock_flash", 0.0))
 	var pulse: float = float(state.get("pulse", 0.0))
 
-	var drum_cx: float = x0 + w * 0.5
+	var drum_cx: float = x0 + 36.0 + (w - 44.0) * 0.5
 	var drum_cy: float = clampf(y0 + h * 0.52, y0 + 230.0, y0 + 360.0)
 	var radius_y: float = minf(190.0, (h - 170.0) * 0.39)
 	var spin_speed: float = absf(drum_vel) + absf(drum_target - drum_angle)
@@ -1061,19 +1061,19 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 	var active_tab: Dictionary = TABS[active_mode]
 	var active_col: Color = active_tab.get("color", Color("#00E5FF"))
 
-	# Graduated mechanical rotor arc behind cards
-	canvas.draw_arc(Vector2(x0 + 24.0, drum_cy), 220.0, -0.75, 0.75, 28, Color(0.0, 0.9, 1.0, 0.22), 1.5)
+	# Graduated mechanical rotor arc behind cards (clean left column)
+	canvas.draw_arc(Vector2(x0 + 38.0, drum_cy), 210.0, -0.75, 0.75, 28, Color(0.0, 0.9, 1.0, 0.18), 1.5)
 	for deg: int in [-50, -25, 0, 25, 50]:
 		var ang: float = deg_to_rad(float(deg))
-		var tick_x: float = x0 + 24.0 + cos(ang) * 220.0
-		var tick_y: float = drum_cy + sin(ang) * 220.0
+		var tick_x: float = x0 + 38.0 + cos(ang) * 210.0
+		var tick_y: float = drum_cy + sin(ang) * 210.0
 		var tick_col: Color = active_col if deg == 0 else Color("#455168")
-		canvas.draw_rect(Rect2(tick_x - 4.0, tick_y - 1.0, 8.0, 2.0), tick_col)
+		canvas.draw_rect(Rect2(tick_x - 4.0, tick_y - 1.0, 6.0, 2.0), tick_col)
 		if font != null:
 			var deg_lbl: String = "LOCK" if deg == 0 else (("+%d°" % deg) if deg > 0 else ("%d°" % deg))
-			canvas.draw_string(font, Vector2(x0 + 10.0, tick_y + 3.0), deg_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tick_col)
+			canvas.draw_string(font, Vector2(x0 + 8.0, tick_y + 3.0), deg_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tick_col)
 
-	# Build & sort drum cards back-to-front by z_depth
+	# Build & sort front-facing drum cards back-to-front by z_depth (cull back-face wrap)
 	var tab_count: float = float(TABS.size())
 	var half_span: float = tab_count * 0.5
 	var items: Array[Dictionary] = []
@@ -1083,7 +1083,9 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 			delta -= tab_count
 		while delta < -half_span:
 			delta += tab_count
-		var theta: float = delta * (2.65 / tab_count)
+		if absf(delta) > 2.35:
+			continue
+		var theta: float = delta * 0.48
 		var z_depth: float = cos(theta)
 		var y_pos: float = drum_cy + sin(theta) * radius_y
 		items.append({
@@ -1106,9 +1108,9 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 		var y_pos: float = float(it.get("y_pos", drum_cy))
 
 		var scale_f: float = 0.74 + 0.26 * maxf(0.0, z_depth)
-		var card_w: float = (w - 38.0) * scale_f
-		var card_h: float = 56.0 * scale_f
-		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 16.0
+		var card_w: float = (w - 62.0) * scale_f
+		var card_h: float = 54.0 * scale_f
+		var cx: float = drum_cx - card_w * 0.5 + (1.0 - scale_f) * 12.0
 		var cy: float = y_pos - card_h * 0.5
 		var is_sel: bool = (idx == active_mode and absf(delta) < 0.35)
 		var alpha: float = clampf(0.28 + z_depth * 0.75, 0.25, 1.0)
@@ -1158,16 +1160,16 @@ static func _draw_left_drum(canvas: CanvasItem, rect: Rect2, font: Font, state: 
 	var j_top: float = drum_cy - 26.0 - jaw_spread
 	var j_bot: float = drum_cy + 26.0 + jaw_spread
 	canvas.draw_polyline(PackedVector2Array([
-		Vector2(x0 + 18.0, j_top),
-		Vector2(x0 + 10.0, j_top),
-		Vector2(x0 + 10.0, j_bot),
-		Vector2(x0 + 18.0, j_bot),
+		Vector2(x0 + 42.0, j_top),
+		Vector2(x0 + 35.0, j_top),
+		Vector2(x0 + 35.0, j_bot),
+		Vector2(x0 + 42.0, j_bot),
 	]), active_col, 2.2)
 	canvas.draw_polyline(PackedVector2Array([
-		Vector2(x0 + w - 18.0, j_top),
-		Vector2(x0 + w - 10.0, j_top),
-		Vector2(x0 + w - 10.0, j_bot),
-		Vector2(x0 + w - 18.0, j_bot),
+		Vector2(x0 + w - 14.0, j_top),
+		Vector2(x0 + w - 8.0, j_top),
+		Vector2(x0 + w - 8.0, j_bot),
+		Vector2(x0 + w - 14.0, j_bot),
 	]), active_col, 2.2)
 
 	if font != null:

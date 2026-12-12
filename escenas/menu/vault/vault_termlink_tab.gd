@@ -1,29 +1,46 @@
 extends RefCounted
 
-## Tab 02 // TERMLINK .ENC: Camouflaged RobCo Memory Dump + Positional Likeness Matrix + Dossier Viewer.
-## Rendered 100% via _draw() on a single Control node for 60 FPS performance.
+## Tab 02 // TERMLINK .ENC: Volcado de Memoria + Coincidencias Posicionales + Visor de Expedientes.
+## Optimizado con caché de matriz/texto y renderizado 100% _draw() sobre un único nodo Control.
 
 const ProfileRendererClass = preload("res://escenas/menu/profile_renderer.gd")
 const VaultModules = preload("res://juego/ui/vault_modules.gd")
 
-const TERMLINK_WORDS: Array[String] = [
+const WORD_POOL: Array[String] = [
 	"DIJKSTRA", "TOPOLOGY", "DEADLOCK", "FIREWALL",
 	"BACKBONE", "HYPERVIS", "SHAMIRKY", "ZEROTRST",
 	"PROTOCOL", "SYNDICAT", "MAINFRAM", "SENTINEL",
+	"CHECKSUM", "GATEWAYX", "DATAGRAM", "OVERFLOW",
+	"SNAPSHOT", "PAYLOADS", "ROUTINGS", "NETMASKS",
+	"SUBNETS0", "KERBEROS", "CRYPTKEY", "HONEYPOT",
+	"CIPHERED", "HEXADUMP", "BACKDOOR", "SHELLCOD",
+	"ROOTKITS", "EXPLOITS", "KERNELOS", "DAEMONIC",
+	"CENTINEL", "CONSORCI", "ARBITRAJ", "BIFURCAR",
+	"SECRECY0", "VECTORAL", "PACKETTX", "SWITCHED",
+	"VLANTRNK", "QUARANTN", "TRACELOG", "AUDITKEY",
+	"HARDENED", "BYPASSED", "ESCALATE", "PERSISTS",
 ]
 const TERMLINK_TRAPS: Array[String] = ["(#?$!)", "[+-=]", "{@%~^}", "<=-_!>", "(^*&)", "[~$#@]"]
 const NOISE_CHARS: String = "!@#$%^&*_+-=|;:,.?/"
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _view_mode: String = "HEX" # "HEX" | "DOSSIER"
 var _hover_char: String = ""
+var _hover_type: String = ""
+var _last_hover_sig: String = ""
 var _last_likeness: Dictionary = {} # { "word": String, "score": int, "mask": Array[bool] }
 var _mouse_pos: Vector2 = Vector2(-1.0, -1.0)
 var _hitboxes: Array[Dictionary] = []
+var _remix_nonce: int = 0
+
+var _cached_mem_key: String = ""
+var _cached_mem_cols: Array = []
+var _cached_dossier_key: String = ""
+var _cached_dossier_lines: Array[String] = []
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 
@@ -58,20 +75,77 @@ static func find_token_at_char(row_data: Dictionary, char_idx: int) -> Dictionar
 	return {}
 
 
-static func build_camo_memory(file_idx: int, removed_duds: Array) -> Array:
+static func _select_decoys(target_pass: String, file_idx: int, remix_nonce: int) -> Array[String]:
+	var candidates: Array[String] = []
+	for w: String in WORD_POOL:
+		if w != target_pass and w.length() == target_pass.length():
+			candidates.append(w)
+
+	var seed_val: int = 1337 + file_idx * 97 + remix_nonce * 7919
+	# Fisher-Yates deterministic shuffle
+	for i: int in range(candidates.size() - 1, 0, -1):
+		seed_val = (seed_val * 1103515245 + 12345) & 0x7FFFFFFF
+		var j: int = seed_val % (i + 1)
+		var tmp: String = candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = tmp
+
+	# Prioritize a balanced mix: some words sharing positional letters + some distinct decoys
+	var near: Array[String] = []
+	var far: Array[String] = []
+	for w: String in candidates:
+		var score: int = VaultModules.compute_likeness(w, target_pass)
+		if score >= 1:
+			near.append(w)
+		else:
+			far.append(w)
+
+	var chosen: Array[String] = []
+	for w: String in near:
+		if chosen.size() >= 6:
+			break
+		chosen.append(w)
+	for w: String in far:
+		if chosen.size() >= 10:
+			break
+		chosen.append(w)
+	for w: String in candidates:
+		if chosen.size() >= 10:
+			break
+		if not chosen.has(w):
+			chosen.append(w)
+	return chosen
+
+
+static func build_camo_memory(file_idx: int, removed_duds: Array, remix_nonce: int = 0) -> Array:
 	var enc_files: Array[Dictionary] = VaultModules.ENC_FILES
 	var target_pass: String = "DIJKSTRA"
 	if file_idx >= 0 and file_idx < enc_files.size():
 		target_pass = str(enc_files[file_idx].get("pass", "DIJKSTRA"))
 
-	var seed_val: int = 1337 + file_idx * 97
-	var row_words: Array[Dictionary] = [
-		{1: target_pass, 4: "HYPERVIS", 7: "BACKBONE", 10: "PROTOCOL", 13: "SENTINEL", 15: "MAINFRAM"},
-		{2: "SHAMIRKY", 5: "ZEROTRST", 8: "SYNDICAT", 11: "TOPOLOGY", 14: "DEADLOCK"},
-	]
-	if file_idx % 2 == 1:
-		row_words[0].erase(1)
-		row_words[1][3] = target_pass
+	var decoys: Array[String] = _select_decoys(target_pass, file_idx, remix_nonce)
+	var seed_val: int = 1337 + file_idx * 97 + remix_nonce * 7919
+
+	var row_words: Array[Dictionary] = [{}, {}]
+	if file_idx == 0 and remix_nonce == 0:
+		row_words[0] = {1: target_pass, 4: decoys[0], 7: decoys[1], 10: decoys[2], 13: decoys[3], 15: decoys[4]}
+		row_words[1] = {2: decoys[5], 5: decoys[6], 8: decoys[7], 11: decoys[8], 14: decoys[9]}
+	else:
+		var slots: Array[Array] = [
+			[0, 1], [0, 4], [0, 7], [0, 10], [0, 13], [0, 15],
+			[1, 2], [1, 5], [1, 8], [1, 11], [1, 14],
+		]
+		for i: int in range(slots.size() - 1, 0, -1):
+			seed_val = (seed_val * 1103515245 + 12345) & 0x7FFFFFFF
+			var j: int = seed_val % (i + 1)
+			var tmp: Array = slots[i]
+			slots[i] = slots[j]
+			slots[j] = tmp
+		var all_words: Array[String] = [target_pass]
+		all_words.append_array(decoys)
+		for i: int in range(mini(slots.size(), all_words.size())):
+			var s_pair: Array = slots[i]
+			row_words[int(s_pair[0])][int(s_pair[1])] = all_words[i]
 
 	var row_traps: Array[Dictionary] = [
 		{2: TERMLINK_TRAPS[0], 6: TERMLINK_TRAPS[1], 12: TERMLINK_TRAPS[2]},
@@ -113,12 +187,23 @@ static func build_camo_memory(file_idx: int, removed_duds: Array) -> Array:
 	return cols
 
 
+func _get_cached_memory(file_idx: int) -> Array:
+	var key: String = "%d:%d:%d" % [file_idx, p._removed_duds.size(), _remix_nonce]
+	if key != _cached_mem_key or _cached_mem_cols.is_empty():
+		_cached_mem_key = key
+		_cached_mem_cols = build_camo_memory(file_idx, p._removed_duds, _remix_nonce)
+	return _cached_mem_cols
+
+
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		_mouse_pos = mm.position
-		if _canvas != null:
-			_canvas.queue_redraw()
+		var sig: String = _compute_hover_signature(_mouse_pos)
+		if sig != _last_hover_sig:
+			_last_hover_sig = sig
+			if _canvas != null:
+				_canvas.queue_redraw()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -132,7 +217,7 @@ func _on_gui_input(event: InputEvent) -> void:
 						_select_file(int(hid.trim_prefix("tl_file_")))
 						return
 					elif hid == "tl_reset":
-						_reset_memory()
+						_reset_memory(true)
 						return
 					elif hid == "tl_view_hex":
 						_view_mode = "HEX"
@@ -157,18 +242,52 @@ func _on_gui_input(event: InputEvent) -> void:
 						return
 
 
+func _compute_hover_signature(mpos: Vector2) -> String:
+	for i: int in range(_hitboxes.size() - 1, -1, -1):
+		var hb: Dictionary = _hitboxes[i]
+		var r: Rect2 = hb.get("rect", Rect2())
+		if r.has_point(mpos):
+			return str(hb.get("id", ""))
+	if _canvas == null or _view_mode == "DOSSIER":
+		return ""
+	var sz: Vector2 = _canvas.size
+	var left_w: float = 258.0
+	var hx: float = left_w + 14.0
+	var hw: float = maxf(320.0, sz.x - hx)
+	var rh: float = sz.y
+	var char_w: float = 9.5
+	var row_h: float = minf(28.0, (rh - 148.0) / 16.0)
+	var start_y: float = 114.0
+	var col_step: float = minf(226.0, (hw - 200.0) * 0.5)
+	for c: int in range(2):
+		var data_x: float = hx + 18.0 + float(c) * col_step + 54.0
+		if mpos.x >= data_x and mpos.x < data_x + 16.0 * char_w:
+			var r_idx: int = int(floor((mpos.y - (start_y - 13.0)) / row_h))
+			if r_idx >= 0 and r_idx < 16:
+				var ci: int = int(floor((mpos.x - data_x) / char_w))
+				return "cell_%d_%d_%d" % [c, r_idx, ci]
+	return ""
+
+
 func _select_file(idx: int) -> void:
 	p._selected_enc_idx = clampi(idx, 0, VaultModules.ENC_FILES.size() - 1)
 	_view_mode = "DOSSIER" if p._enc_unlocked.has(p._selected_enc_idx) else "HEX"
-	_reset_memory()
+	_remix_nonce = 0
+	_reset_memory(false)
 
 
-func _reset_memory() -> void:
+func _reset_memory(remix: bool = true) -> void:
+	if remix:
+		_remix_nonce += 1
 	p._enc_attempts = 4
 	p._removed_duds.clear()
+	_cached_mem_key = ""
 	_last_likeness.clear()
 	var ef: Dictionary = VaultModules.ENC_FILES[p._selected_enc_idx]
-	p._enc_console_lines = ["> MOUNTED %s" % str(ef.get("file", "")), "> ESCANEA LA MEMORIA CON EL CURSOR"]
+	p._enc_console_lines = [
+		"> MONTADO: %s" % str(ef.get("file", "")),
+		"> PRUEBA UNA CLAVE O USA SIGNOS [..]",
+	]
 	p._play_click_sfx()
 	if _canvas != null:
 		_canvas.queue_redraw()
@@ -185,7 +304,7 @@ func _guess_word(word: String) -> void:
 		p._enc_unlocked[p._selected_enc_idx] = true
 		_view_mode = "DOSSIER"
 		p._enc_console_lines.append("> %s" % word)
-		p._enc_console_lines.append("> ACCESS GRANTED!")
+		p._enc_console_lines.append("> ACCESO CONCEDIDO")
 		_last_likeness = {"word": word, "score": target_pass.length(), "mask": compute_likeness_mask(word, target_pass)}
 		_mount_dossier_in_vfs(ef)
 		p._save_profile()
@@ -195,32 +314,36 @@ func _guess_word(word: String) -> void:
 		_last_likeness = {"word": word, "score": score, "mask": mask}
 		p._enc_attempts = maxi(0, p._enc_attempts - 1)
 		p._enc_console_lines.append("> %s" % word)
-		p._enc_console_lines.append("> ENTRY DENIED")
-		p._enc_console_lines.append("> LIKENESS=%d/%d" % [score, target_pass.length()])
+		p._enc_console_lines.append("> CLAVE INCORRECTA")
+		p._enc_console_lines.append("> COINCIDENCIAS: %d/%d" % [score, target_pass.length()])
 		if p._enc_attempts <= 0:
-			p._enc_console_lines.append("> LOCKOUT! REINICIA MEMORIA.")
+			p._enc_console_lines.append("> BLOQUEO! PULSA [NUEVA MEMORIA]")
 	if _canvas != null:
 		_canvas.queue_redraw()
 
 
 func _trigger_trap(tok_text: String, tok_key: String) -> void:
+	if p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
+		return
 	p._play_click_sfx()
 	p._removed_duds.append(tok_key)
+	_cached_mem_key = ""
 	var ef: Dictionary = VaultModules.ENC_FILES[p._selected_enc_idx]
 	var target_pass: String = str(ef.get("pass", "DIJKSTRA"))
+	var decoys: Array[String] = _select_decoys(target_pass, p._selected_enc_idx, _remix_nonce)
 	var dud: String = ""
-	for w: String in TERMLINK_WORDS:
+	for w: String in decoys:
 		if w != target_pass and not p._removed_duds.has(w):
 			dud = w
 			break
-	if dud != "" and randf() > 0.3:
+	if dud != "" and (p._enc_attempts >= 2 or randf() > 0.35):
 		p._removed_duds.append(dud)
 		p._enc_console_lines.append("> %s" % tok_text)
-		p._enc_console_lines.append("> DUD REMOVED: %s" % dud)
+		p._enc_console_lines.append("> SEÑUELO ELIMINADO: %s" % dud)
 	else:
 		p._enc_attempts = 4
 		p._enc_console_lines.append("> %s" % tok_text)
-		p._enc_console_lines.append("> ALLOWANCE REPLENISHED")
+		p._enc_console_lines.append("> INTENTOS RECARGADOS (4/4)")
 	if _canvas != null:
 		_canvas.queue_redraw()
 
@@ -242,6 +365,20 @@ func _mount_dossier_in_vfs(ef: Dictionary) -> void:
 		var children: Array = dir_node.get("children", [])
 		if not children.has(base_name):
 			children.append(base_name)
+
+
+func _count_active_traps(mem_cols: Array) -> int:
+	var cnt: int = 0
+	for col: Variant in mem_cols:
+		if not (col is Array):
+			continue
+		for row_data: Variant in (col as Array):
+			if not (row_data is Dictionary):
+				continue
+			for tok: Variant in (row_data as Dictionary).get("tokens", []):
+				if tok is Dictionary and str((tok as Dictionary).get("type", "")) == "trap":
+					cnt += 1
+	return cnt
 
 
 func _on_draw() -> void:
@@ -290,23 +427,33 @@ func _on_draw() -> void:
 			_canvas.draw_string(font, Vector2(22.0, meta_y + 28.0 + float(i) * 22.0), str(m[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#7A869E"))
 			_canvas.draw_string(font, Vector2(66.0, meta_y + 28.0 + float(i) * 22.0), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, int(left_w - 88.0), 10, m[2])
 
+	var locked_out: bool = (p._enc_attempts <= 0 and not cur_unlocked)
 	var reset_rect := Rect2(12.0, 418.0, left_w - 24.0, 28.0)
-	ProfileRendererClass._draw_shell_pill(_canvas, reset_rect, font, "↺ REINICIAR MEMORIA", false, Color("#39FF88"))
+	var reset_lbl: String = "↺ NUEVA MEMORIA (REMEZCLAR)" if locked_out else "↺ NUEVA MEMORIA"
+	var reset_col: Color = Color("#FF2E88") if locked_out else Color("#39FF88")
+	ProfileRendererClass._draw_shell_pill(_canvas, reset_rect, font, reset_lbl, locked_out, reset_col)
 	_hitboxes.append({"id": "tl_reset", "rect": reset_rect})
 
-	# Right panel: RobCo Termlink Memory Dump or Classified Dossier
+	# Right panel: Termlink Memory Dump or Classified Dossier
 	var hx: float = left_w + 14.0
 	var hw: float = maxf(320.0, rw - hx)
 	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(hx, 0.0, hw, rh), font, "KERNEL_LINK v4.08 // VOLCADO DE MEMORIA", Color("#39FF88"), Color("#050B09"))
 
+	var mem_cols: Array = _get_cached_memory(p._selected_enc_idx)
+	var active_traps: int = _count_active_traps(mem_cols)
+
 	if font != null:
 		_canvas.draw_string(font, Vector2(hx + 18.0, 32.0), "TERMLINK — %s" % str(cur_file.get("file", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#39FF88"))
 		var att_col: Color = Color("#FF2E88") if p._enc_attempts <= 1 else Color("#FFC857")
-		_canvas.draw_string(font, Vector2(hx + 18.0, 54.0), "INTENTOS RESTANTES: %d" % p._enc_attempts, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, att_col)
-
-	for i: int in range(4):
-		var blk_col: Color = (Color("#FF2E88") if p._enc_attempts == 1 else Color("#39FF88")) if i < p._enc_attempts else Color("#13241D")
-		_canvas.draw_rect(Rect2(hx + 184.0 + float(i) * 22.0, 43.0, 16.0, 13.0), blk_col)
+		var att_txt: String = "INTENTOS: %d" % p._enc_attempts
+		_canvas.draw_string(font, Vector2(hx + 18.0, 54.0), att_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, att_col)
+		var att_w: float = font.get_string_size(att_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var blk_start_x: float = hx + 28.0 + att_w
+		for i: int in range(4):
+			var blk_col: Color = (Color("#FF2E88") if p._enc_attempts == 1 else Color("#39FF88")) if i < p._enc_attempts else Color("#13241D")
+			_canvas.draw_rect(Rect2(blk_start_x + float(i) * 20.0, 43.0, 14.0, 12.0), blk_col)
+		var trap_lbl: String = "SIGNOS: %d/6" % active_traps
+		_canvas.draw_string(font, Vector2(blk_start_x + 92.0, 54.0), trap_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#00E5FF") if active_traps > 0 else Color("#4D5D73"))
 
 	if cur_unlocked:
 		var r_hex := Rect2(hx + hw - 266.0, 20.0, 118.0, 26.0)
@@ -317,20 +464,24 @@ func _on_draw() -> void:
 		_hitboxes.append({"id": "tl_view_dos", "rect": r_dos})
 
 	if cur_unlocked and _view_mode == "DOSSIER":
-		var dy: float = 78.0
-		ProfileRendererClass._draw_shell_panel(_canvas, Rect2(hx + 18.0, dy, hw - 36.0, rh - 96.0), font, "EXPEDIENTE DESCIFRADO // %s" % str(cur_file.get("classification", "")), Color("#00E5FF"), Color("#071117"))
+		var dy: float = 74.0
+		ProfileRendererClass._draw_shell_panel(_canvas, Rect2(hx + 18.0, dy, hw - 36.0, rh - 92.0), font, "EXPEDIENTE DESCIFRADO // %s" % str(cur_file.get("classification", "")), Color("#00E5FF"), Color("#071117"))
 		if font != null:
 			_canvas.draw_string(font, Vector2(hx + 36.0, dy + 38.0), str(cur_file.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#39FF88"))
 			_canvas.draw_string(font, Vector2(hx + 36.0, dy + 62.0), "OBJETIVO: %s  |  AFILIACIÓN: %s" % [str(cur_file.get("target", "")), str(cur_file.get("affiliation", ""))], HORIZONTAL_ALIGNMENT_LEFT, int(hw - 72.0), 11, Color("#FFC857"))
-			_draw_wrapped(str(cur_file.get("content", "")), Vector2(hx + 36.0, dy + 104.0), hw - 76.0, 21.0, 12, Color("#EAECF5"), font)
+			_draw_wrapped_cached(p._selected_enc_idx, str(cur_file.get("content", "")), Vector2(hx + 36.0, dy + 104.0), hw - 76.0, 21.0, 12, Color("#EAECF5"), font)
 		return
 
-	# Uniform Phosphor Camouflage Hex Dump
-	var mem_cols: Array = build_camo_memory(p._selected_enc_idx, p._removed_duds)
+	# Tactical 2-line legend strip (explains words + bracket sequences)
+	if font != null:
+		_canvas.draw_rect(Rect2(hx + 18.0, 66.0, hw - 36.0, 28.0), Color("#081410"))
+		_canvas.draw_string(font, Vector2(hx + 26.0, 80.0), "PALABRAS: clic prueba clave (coincidencias = misma letra y posición)  ·  SIGNOS [..] (..) {..} <..>: borran señuelo o recargan intentos", HORIZONTAL_ALIGNMENT_LEFT, int(hw - 52.0), 10, Color("#7A9E8E"))
+
 	_hover_char = ""
+	_hover_type = ""
 	var char_w: float = 9.5
-	var row_h: float = minf(31.0, (rh - 115.0) / 16.0)
-	var start_y: float = 92.0
+	var row_h: float = minf(28.0, (rh - 148.0) / 16.0)
+	var start_y: float = 114.0
 	var col_step: float = minf(226.0, (hw - 200.0) * 0.5)
 
 	for c: int in range(2):
@@ -344,6 +495,7 @@ func _on_draw() -> void:
 
 			var data_x: float = col_x + 54.0
 			var chars: Array = row_data.get("chars", [])
+			var tokens: Array = row_data.get("tokens", [])
 			var hov_tok: Dictionary = {}
 			var hov_single: int = -1
 
@@ -353,12 +505,13 @@ func _on_draw() -> void:
 					hov_tok = find_token_at_char(row_data, ci)
 					if not hov_tok.is_empty():
 						_hover_char = str(hov_tok.get("text", ""))
+						_hover_type = str(hov_tok.get("type", ""))
 						var ts: int = int(hov_tok.get("start", 0))
 						var te: int = int(hov_tok.get("end", 0))
 						_hitboxes.append({
 							"id": "tl_tok_%d_%d" % [c, r],
 							"rect": Rect2(data_x + float(ts) * char_w, y - 13.0, float(te - ts + 1) * char_w, 18.0),
-							"tok_type": str(hov_tok.get("type", "")),
+							"tok_type": _hover_type,
 							"tok_text": _hover_char,
 							"tok_key": str(hov_tok.get("key", "")),
 						})
@@ -367,28 +520,49 @@ func _on_draw() -> void:
 						_hover_char = str(chars[ci])
 
 			if font != null:
+				var trap_start: int = -1
+				var trap_end: int = -1
+				for tk: Variant in tokens:
+					if tk is Dictionary and str((tk as Dictionary).get("type", "")) == "trap":
+						trap_start = int((tk as Dictionary).get("start", -1))
+						trap_end = int((tk as Dictionary).get("end", -1))
+						break
+
 				for i: int in range(chars.size()):
 					var cx: float = data_x + float(i) * char_w
 					var in_tok: bool = (not hov_tok.is_empty()) and i >= int(hov_tok.get("start", -1)) and i <= int(hov_tok.get("end", -1))
 					var in_single: bool = hov_tok.is_empty() and hov_single == i
+					var is_trap_char: bool = (trap_start >= 0 and i >= trap_start and i <= trap_end)
 					if in_tok or in_single:
-						_canvas.draw_rect(Rect2(cx - 0.5, y - 13.0, char_w + 0.5, 17.0), Color("#39FF88"))
+						var hl_col: Color = Color("#00E5FF") if (in_tok and _hover_type == "trap") else Color("#39FF88")
+						_canvas.draw_rect(Rect2(cx - 0.5, y - 13.0, char_w + 0.5, 17.0), hl_col)
 						_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#05070C"))
 					else:
-						_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#39A874"))
+						var ch_col: Color = Color("#00E5FF") if is_trap_char else Color("#39A874")
+						_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ch_col)
 
-	# Right-side RobCo Console & Positional Likeness Matrix
+	# Right-side Console & Positional Likeness Matrix
 	var cons_x: float = hx + 18.0 + col_step * 2.0 + 10.0
 	var cons_w: float = maxf(140.0, hw - (cons_x - hx) - 14.0)
 	if cons_w >= 140.0:
-		ProfileRendererClass._draw_shell_panel(_canvas, Rect2(cons_x, 78.0, cons_w, rh - 94.0), font, "CONSOLA", Color("#39FF88"), Color("#060B09"))
+		ProfileRendererClass._draw_shell_panel(_canvas, Rect2(cons_x, 102.0, cons_w, rh - 118.0), font, "CONSOLA", Color("#39FF88"), Color("#060B09"))
 		if font != null:
 			var total_lines: int = p._enc_console_lines.size()
-			var start_idx: int = maxi(0, total_lines - 12)
+			var start_idx: int = maxi(0, total_lines - 11)
 			for idx: int in range(start_idx, total_lines):
 				var ln: String = str(p._enc_console_lines[idx])
-				var lcol: Color = Color("#39FF88") if ln.contains("GRANTED") else (Color("#FFC857") if ln.contains("LIKENESS") else Color("#66CDAA"))
-				_canvas.draw_string(font, Vector2(cons_x + 10.0, 106.0 + float(idx - start_idx) * 21.0), ln, HORIZONTAL_ALIGNMENT_LEFT, int(cons_w - 20.0), 10, lcol)
+				var lcol: Color = Color("#39FF88")
+				if ln.contains("CONCEDIDO") or ln.contains("GRANTED"):
+					lcol = Color("#39FF88")
+				elif ln.contains("BLOQUEO") or ln.contains("INCORRECTA"):
+					lcol = Color("#FF2E88")
+				elif ln.contains("COINCIDENCIAS") or ln.contains("LIKENESS"):
+					lcol = Color("#FFC857")
+				elif ln.contains("SEÑUELO") or ln.contains("RECARGADOS"):
+					lcol = Color("#00E5FF")
+				else:
+					lcol = Color("#66CDAA")
+				_canvas.draw_string(font, Vector2(cons_x + 10.0, 128.0 + float(idx - start_idx) * 20.0), ln, HORIZONTAL_ALIGNMENT_LEFT, int(cons_w - 20.0), 10, lcol)
 
 			if not _last_likeness.is_empty():
 				var lm_y: float = rh - 136.0
@@ -404,20 +578,28 @@ func _on_draw() -> void:
 					_canvas.draw_string(font, Vector2(cell_x + 4.0, lm_y + 21.0), lm_word[i] if matched else "·", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#05070C") if matched else Color("#3A6E54"))
 
 			var blink: String = "█" if int(floor(p._pulse * 2.5)) % 2 == 0 else ""
-			_canvas.draw_string(font, Vector2(cons_x + 10.0, rh - 32.0), ">%s%s" % [_hover_char, blink], HORIZONTAL_ALIGNMENT_LEFT, int(cons_w - 20.0), 12, Color("#39FF88"))
+			var prompt_txt: String = ">%s%s" % [_hover_char, blink]
+			if _hover_type == "trap":
+				prompt_txt = ">%s [SIGNO: QUITA SEÑUELO]" % _hover_char
+			_canvas.draw_string(font, Vector2(cons_x + 10.0, rh - 32.0), prompt_txt, HORIZONTAL_ALIGNMENT_LEFT, int(cons_w - 20.0), 11, Color("#00E5FF") if _hover_type == "trap" else Color("#39FF88"))
 
 
-func _draw_wrapped(text: String, pos: Vector2, max_w: float, line_h: float, fsize: int, col: Color, font: Font) -> void:
-	var words: PackedStringArray = text.split(" ")
-	var line: String = ""
-	var cy: float = pos.y
-	for w: String in words:
-		var test: String = w if line == "" else ("%s %s" % [line, w])
-		if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > max_w:
-			_canvas.draw_string(font, Vector2(pos.x, cy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
-			line = w
-			cy += line_h
-		else:
-			line = test
-	if line != "":
-		_canvas.draw_string(font, Vector2(pos.x, cy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+func _draw_wrapped_cached(file_idx: int, text: String, pos: Vector2, max_w: float, line_h: float, fsize: int, col: Color, font: Font) -> void:
+	var cache_key: String = "%d:%d" % [file_idx, int(max_w)]
+	if cache_key != _cached_dossier_key:
+		_cached_dossier_key = cache_key
+		_cached_dossier_lines.clear()
+		var words: PackedStringArray = text.split(" ")
+		var line: String = ""
+		for w: String in words:
+			var test: String = w if line == "" else ("%s %s" % [line, w])
+			if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > max_w:
+				_cached_dossier_lines.append(line)
+				line = w
+			else:
+				line = test
+		if line != "":
+			_cached_dossier_lines.append(line)
+
+	for i: int in range(_cached_dossier_lines.size()):
+		_canvas.draw_string(font, Vector2(pos.x, pos.y + float(i) * line_h), _cached_dossier_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

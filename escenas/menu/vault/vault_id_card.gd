@@ -6,11 +6,11 @@ extends RefCounted
 const BrandClass = preload("res://juego/ui/brand.gd")
 const ProfileRendererClass = preload("res://escenas/menu/profile_renderer.gd")
 
-var p: Profile
+var p: Control
 var featured_label: Label
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 

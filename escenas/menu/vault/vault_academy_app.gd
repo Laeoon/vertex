@@ -41,7 +41,7 @@ const SPLASH_LOGO: Array[String] = [
 	"  ╚═══╝     ╚═╝   ╚═╝  ╚═╝    ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝     ╚═╝   ╚═╝   ",
 ]
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _sandbox_shell: UnixShellEngine = UnixShellEngineClass.new()
 var _screen: Screen = Screen.SPLASH
@@ -79,7 +79,7 @@ var _boss_cleared: Dictionary = {}
 var _ssh_cleared: Dictionary = {}
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 

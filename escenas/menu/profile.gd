@@ -10,33 +10,44 @@ const ProfileRendererClass = preload("res://escenas/menu/profile_renderer.gd")
 const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 const VaultStoreClass = preload("res://juego/system/vault_store.gd")
 const VaultModules = preload("res://juego/ui/vault_modules.gd")
-const UnixShellEngine = preload("res://juego/system/unix_shell_engine.gd")
 const SlotManagerClass = preload("res://juego/system/slot_manager.gd")
-const VaultBadgesTab = preload("res://escenas/menu/vault/vault_badges_tab.gd")
-const VaultTermlinkTab = preload("res://escenas/menu/vault/vault_termlink_tab.gd")
-const VaultAcademiaTab = preload("res://escenas/menu/vault/vault_academia_tab.gd")
-const VaultAcademyApp = preload("res://escenas/menu/vault/vault_academy_app.gd")
-const VaultMusicboxTab = preload("res://escenas/menu/vault/vault_musicbox_tab.gd")
-const VaultArcadeTab = preload("res://escenas/menu/vault/vault_arcade_tab.gd")
-const VaultCosmeticsTab = preload("res://escenas/menu/vault/vault_cosmetics_tab.gd")
+
+const PATH_UNIX_SHELL_ENGINE: String = "res://juego/system/unix_shell_engine.gd"
+const PATH_TAB_BADGES: String = "res://escenas/menu/vault/vault_badges_tab.gd"
+const PATH_TAB_TERMLINK: String = "res://escenas/menu/vault/vault_termlink_tab.gd"
+const PATH_TAB_ACADEMIA: String = "res://escenas/menu/vault/vault_academia_tab.gd"
+const PATH_ACADEMY_APP: String = "res://escenas/menu/vault/vault_academy_app.gd"
+const PATH_TAB_MUSICBOX: String = "res://escenas/menu/vault/vault_musicbox_tab.gd"
+const PATH_TAB_ARCADE: String = "res://escenas/menu/vault/vault_arcade_tab.gd"
+const PATH_TAB_COSMETICS: String = "res://escenas/menu/vault/vault_cosmetics_tab.gd"
 
 var font: Font
 var font_size: int = 14
 var big_font_size: int = 28
 var _pulse: float = 0.0
 
-var _shell_engine: UnixShellEngine = UnixShellEngine.new()
+var _shell_engine_inst: RefCounted = null
+var _shell_engine: RefCounted:
+	get:
+		if _shell_engine_inst == null:
+			var shell_script: Script = load(PATH_UNIX_SHELL_ENGINE) as Script
+			if shell_script != null:
+				_shell_engine_inst = shell_script.new()
+				_sync_shell_identity()
+		return _shell_engine_inst
 var _tab_built: Array[bool] = [false, false, false, false, false, false]
+var _cli_course_started: bool = false
 var _badges_canvas: Control = null
 var _termlink_canvas: Control = null
 var _academia_canvas: Control = null
-var _academy_app: VaultAcademyApp = null
+var _academy_app: RefCounted = null
 var _academy_overlay: Control = null
 var _eq_control: Control = null
 var _cosmetics_control: Control = null
-var _musicbox_tab: VaultMusicboxTab = null
-var _arcade_tab: VaultArcadeTab = null
-var _cosmetics_tab: VaultCosmeticsTab = null
+var _termlink_tab: RefCounted = null
+var _musicbox_tab: RefCounted = null
+var _arcade_tab: RefCounted = null
+var _cosmetics_tab: RefCounted = null
 var _courses_completed: Dictionary = {}
 
 var player_name: String = "Jugador"
@@ -111,10 +122,7 @@ func _ready() -> void:
 	big_font_size = font_size + 14
 	_active_slot = SlotManagerClass.get_active_slot()
 	_load_profile()
-	_sync_shell_identity()
 	_load_stats()
-	start_cli_course(0)
-	
 	_build_ui()
 	
 	var am = get_node_or_null("/root/AudioManager")
@@ -136,12 +144,15 @@ func _process(delta: float) -> void:
 	_idle_blink_accum += delta
 	if _academy_overlay != null and is_instance_valid(_academy_overlay) and _academy_overlay.visible:
 		var scr: int = _academy_app.get_screen() if _academy_app != null else -1
-		if scr == VaultAcademyApp.Screen.EXERCISE or scr == VaultAcademyApp.Screen.BOSS or scr == VaultAcademyApp.Screen.SSH_LEVEL:
+		# Screens 3 (EXERCISE), 5 (BOSS), 8 (SSH_LEVEL)
+		if scr == 3 or scr == 5 or scr == 8:
 			if _idle_blink_accum >= 0.5:
 				_idle_blink_accum = 0.0
 				_academy_overlay.queue_redraw()
 	elif _active_tab_idx == 0 and _badges_canvas != null and is_instance_valid(_badges_canvas):
-		_badges_canvas.queue_redraw()
+		if _idle_blink_accum >= 0.05:
+			_idle_blink_accum = 0.0
+			_badges_canvas.queue_redraw()
 	elif _active_tab_idx == 1 and _termlink_canvas != null and is_instance_valid(_termlink_canvas):
 		if _idle_blink_accum >= 0.35:
 			_idle_blink_accum = 0.0
@@ -261,7 +272,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				return
 
 
+func _ensure_academy_app() -> void:
+	if _academy_app != null:
+		return
+	var app_script: Script = load(PATH_ACADEMY_APP) as Script
+	if app_script != null:
+		_academy_app = app_script.new(self)
+		_academy_overlay = _academy_app.build(self)
+
+
 func open_academy_app() -> void:
+	_ensure_academy_app()
 	if _academy_app != null:
 		_academy_app.open_app()
 
@@ -294,10 +315,10 @@ func _cycle_slot() -> void:
 
 
 func _sync_shell_identity() -> void:
-	if _shell_engine == null:
+	if _shell_engine_inst == null:
 		return
-	var alias: String = _shell_engine.sanitize_username(player_name, "operador")
-	_shell_engine.set_identity(alias, "boveda-lab", "BÓVEDA // KERNEL LAB — " + player_name.to_upper())
+	var alias: String = _shell_engine_inst.sanitize_username(player_name, "operador")
+	_shell_engine_inst.set_identity(alias, "boveda-lab", "BÓVEDA // KERNEL LAB — " + player_name.to_upper())
 
 
 func _play_click_sfx() -> void:
@@ -344,6 +365,7 @@ func _back_to_menu() -> void:
 func start_cli_course(course_idx: int) -> void:
 	if course_idx < 0 or course_idx >= VaultModules.TERMINAL_ACADEMY_LESSONS.size():
 		return
+	_cli_course_started = true
 	_active_cli_course = course_idx
 	_cli_course_step = 0
 	_cli_output_lines.clear()
@@ -364,6 +386,8 @@ func start_cli_course(course_idx: int) -> void:
 
 
 func _execute_cli_command(cmd: String) -> void:
+	if not _cli_course_started:
+		start_cli_course(0)
 	_sync_shell_identity()
 	var trimmed: String = cmd.strip_edges()
 	_cli_output_lines.append(_shell_engine.get_prompt_string() + trimmed)
@@ -513,8 +537,6 @@ func _build_ui() -> void:
 		content_margin.add_child(tc)
 		_tab_containers.append(tc)
 	_ensure_tab_built(0)
-	_academy_app = VaultAcademyApp.new(self)
-	_academy_overlay = _academy_app.build(self)
 	queue_redraw()
 
 
@@ -529,34 +551,33 @@ func _ensure_tab_built(tab_idx: int) -> void:
 
 
 func _build_tab_content(tab_idx: int, container: Control) -> void:
+	var tab_path: String = ""
 	match tab_idx:
-		0:
-			var badges_tab := VaultBadgesTab.new(self)
-			_tab_modules.append(badges_tab)
-			badges_tab.build(container)
-		1:
-			var termlink_tab := VaultTermlinkTab.new(self)
-			_tab_modules.append(termlink_tab)
-			termlink_tab.build(container)
+		0: tab_path = PATH_TAB_BADGES
+		1: tab_path = PATH_TAB_TERMLINK
 		2:
-			var academia_tab := VaultAcademiaTab.new(self)
-			_tab_modules.append(academia_tab)
-			academia_tab.build(container)
-		3:
-			var musicbox_tab := VaultMusicboxTab.new(self)
-			_musicbox_tab = musicbox_tab
-			_tab_modules.append(musicbox_tab)
-			musicbox_tab.build(container)
-		4:
-			var arcade_tab := VaultArcadeTab.new(self)
-			_arcade_tab = arcade_tab
-			_tab_modules.append(arcade_tab)
-			arcade_tab.build(container)
-		5:
-			var cosmetics_tab := VaultCosmeticsTab.new(self)
-			_cosmetics_tab = cosmetics_tab
-			_tab_modules.append(cosmetics_tab)
-			cosmetics_tab.build(container)
+			if not _cli_course_started:
+				start_cli_course(0)
+			tab_path = PATH_TAB_ACADEMIA
+		3: tab_path = PATH_TAB_MUSICBOX
+		4: tab_path = PATH_TAB_ARCADE
+		5: tab_path = PATH_TAB_COSMETICS
+	if tab_path == "":
+		return
+	var tab_script: Script = load(tab_path) as Script
+	if tab_script == null:
+		return
+	var tab_inst: RefCounted = tab_script.new(self)
+	_tab_modules.append(tab_inst)
+	if tab_idx == 1:
+		_termlink_tab = tab_inst
+	elif tab_idx == 3:
+		_musicbox_tab = tab_inst
+	elif tab_idx == 4:
+		_arcade_tab = tab_inst
+	elif tab_idx == 5:
+		_cosmetics_tab = tab_inst
+	tab_inst.build(container)
 
 
 func update_featured_badge_label() -> void:

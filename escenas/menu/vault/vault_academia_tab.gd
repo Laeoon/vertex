@@ -15,14 +15,14 @@ const VFS_TREE: Array[Dictionary] = [
 	{"txt": "   └─ ▶ netcycle", "path": "/usr/games/netcycle", "col": Color("#FF2E88"), "cmd": "/usr/games/netcycle"},
 ]
 
-var p: Profile
+var p: Control
 var _canvas: Control = null
 var _cli_context: String = "USUARIO" # "USUARIO" | "VEX"
 var _mouse_pos: Vector2 = Vector2(-1.0, -1.0)
 var _hitboxes: Array[Dictionary] = []
 
 
-func _init(profile: Profile) -> void:
+func _init(profile: Control) -> void:
 	p = profile
 
 
