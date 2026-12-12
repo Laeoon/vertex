@@ -56,6 +56,7 @@ const WORLDS: Dictionary = {
 				"is_boss": true,
 				"operator": "VEX",
 				"cinematic_id": "codec_heist_n5",
+				"cinematic_outro": "outro_heist_n5",
 				"briefing": "Troncal intersectorial donde las rutas del Consorcio Helvético chocan con redes externas. Asegura el Nodo Dorado en SalidaServicio y cruza la bifurcación.",
 			},
 		]
@@ -109,6 +110,7 @@ const WORLDS: Dictionary = {
 				"is_boss": true,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n5",
+				"cinematic_outro": "outro_hacker_n5",
 				"briefing": "Asalto al controlador de dominio central. Asegura el Nodo Dorado en Vault_KMS y compromete la Bóveda Cuántica para rastrear quién redactó los exploits del Syndicate.",
 			},
 		]
@@ -162,6 +164,7 @@ const WORLDS: Dictionary = {
 				"is_boss": true,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n4",
+				"cinematic_outro": "outro_cyber_n4",
 				"briefing": "Última línea defensiva. Ancla el Nodo Dorado en VaultEnclave mediante EDR y aísla los accesos externos al núcleo mientras auditas los bloqueos automáticos.",
 			},
 		]
@@ -186,7 +189,7 @@ const WORLDS: Dictionary = {
 				"difficulty": 5,
 				"act": 1,
 				"operator": "KAIN",
-				"cinematic_id": "prologue_root_genesis",
+				"cinematic_id": "codec_s0_1",
 				"briefing": "Doble grafo encadenado en vivo: KAIN rompe el Anillo de Diagnóstico y salta al Núcleo de Compilación sin corte de victoria.",
 			},
 			{
@@ -196,6 +199,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_2",
+				"cinematic_outro": "outro_s0_2",
 				"briefing": "Maratón de 4 grafos encadenados bajo presupuesto de Dijkstra: KAIN siembra los Nodos Dorados cifrados antes de que ROOT GENESIS purgue la copia.",
 			},
 			{
@@ -206,6 +210,7 @@ const WORLDS: Dictionary = {
 				"is_boss": true,
 				"operator": "KAIN",
 				"cinematic_id": "codec_s0_3",
+				"cinematic_outro": "outro_s0_3",
 				"briefing": "Consola maestra de contención: aísla simultáneamente a los Daemons EXFIL, FUZZ y CORDON en las tres ramas del Hypervisor.",
 			},
 		]

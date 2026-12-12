@@ -284,7 +284,7 @@ func _draw() -> void:
 		return
 
 	var vp := get_viewport_rect().size
-	var op_id: String = current_cinematic.get("operator", "ZERO")
+	var op_id: String = current_cinematic.get("operator", "ROOT_GENESIS")
 	var op_data := CinematicRegistryClass.get_operator(op_id)
 	var theme_color: Color = op_data.get("color", BrandClass.ACCENT)
 
@@ -379,7 +379,7 @@ func _draw_codec_mode(vp: Vector2, theme_col: Color, slide: Dictionary, op_data:
 	var caller_col: Color = caller_data.get("color", Color("ff4757"))
 
 	var speaker_str: String = slide.get("speaker", "")
-	var is_caller_speaking := (speaker_str == caller_id or speaker_str == "KAIN" or speaker_str == "ZERO" or speaker_str.begins_with("DAEMON") or speaker_str.begins_with("ARCHITECT"))
+	var is_caller_speaking := (speaker_str == caller_id or speaker_str == "KAIN" or speaker_str == "ZERO" or speaker_str == "ROOT_GENESIS" or speaker_str.begins_with("DAEMON") or speaker_str.begins_with("ARCHITECT"))
 	var is_op_speaking := not is_caller_speaking
 
 	# Marco Izquierdo (Caller / Handler)
@@ -634,7 +634,7 @@ func _draw_operator_silhouette(center: Vector2, op_id: String, col: Color) -> vo
 		var scale_f: float = minf(box_sz / tex_w, box_sz / tex_h)
 		var dst_sz := Vector2(tex_w * scale_f, tex_h * scale_f)
 		var jitter := Vector2.ZERO
-		if op_id == "KAIN" or op_id == "ZERO" or op_id.begins_with("DAEMON"):
+		if op_id == "KAIN" or op_id == "ZERO" or op_id == "ROOT_GENESIS" or op_id.begins_with("DAEMON"):
 			if fmod(_time * 7.0, 1.0) > 0.88:
 				jitter = Vector2(sin(_time * 91.0) * 2.5, 0.0)
 		var dst_rect := Rect2(center - dst_sz * 0.5 + jitter, dst_sz)
@@ -648,7 +648,7 @@ func _draw_operator_silhouette(center: Vector2, op_id: String, col: Color) -> vo
 
 	# Fallback procedural vectorial si faltase el sprite PNG
 	match op_id:
-		"ZERO":
+		"ZERO", "ROOT_GENESIS":
 			# Núcleo Hexagonal con glifo de Anillo 0 y corona geométrica
 			for i in range(6):
 				var angle1 := float(i) * TAU / 6.0 + _time * 0.2

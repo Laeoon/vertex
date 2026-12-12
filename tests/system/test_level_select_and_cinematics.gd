@@ -40,6 +40,7 @@ func _run_tests() -> void:
 	test_spine_nodes_and_pills_in_bounds()
 	test_boss_pill_text_no_literal_specifier()
 	test_database_cinematics_list_scrolling()
+	test_act1_sector0_cinematic_chain_and_outros()
 
 	_finalizar()
 
@@ -492,3 +493,55 @@ func test_database_cinematics_list_scrolling() -> void:
 	_assert(play_btn.size.x >= 300.0, "Play button width >= 300px (got %.1f)" % play_btn.size.x)
 
 	db.queue_free()
+
+
+func test_act1_sector0_cinematic_chain_and_outros() -> void:
+	var cin_s01 := CinematicRegistryClass.get_cinematic_for_level("sector_0_1")
+	_assert(cin_s01.get("id", "") == "codec_s0_1", "sector_0_1 links to distinct codec_s0_1 (got '%s')" % cin_s01.get("id", ""))
+
+	for outro_lvl in ["heist_n5", "hacker_n5", "cyber_n4", "sector_0_2", "sector_0_3"]:
+		var outro := CinematicRegistryClass.get_outro_cinematic_for_level(outro_lvl)
+		_assert(not outro.is_empty() and outro.get("slides", []).size() > 0, "Level '%s' has non-empty outro cinematic" % outro_lvl)
+	_assert(CinematicRegistryClass.get_outro_cinematic_for_level("heist_n1").is_empty(), "heist_n1 has no outro cinematic")
+
+	var act1_ids: Array[String] = [
+		"act1_heist_intro", "codec_heist_n2", "codec_heist_n3", "codec_heist_n4", "codec_heist_n5", "outro_heist_n5",
+		"act1_hacker_intro", "codec_hacker_n2", "codec_hacker_n3", "codec_hacker_n4", "codec_hacker_n5", "outro_hacker_n5",
+		"act1_cyber_intro", "codec_cyber_n1", "codec_cyber_n2", "codec_cyber_n3", "codec_cyber_n4", "outro_cyber_n4",
+	]
+	var act1_text_blob := ""
+	var no_act1_spoiler := true
+	for cid in act1_ids:
+		var cin := CinematicRegistryClass.get_cinematic(cid)
+		for s in cin.get("slides", []):
+			var spk: String = str(s.get("speaker", ""))
+			var txt: String = str(s.get("text", ""))
+			act1_text_blob += " " + txt
+			if spk.begins_with("DAEMON") or spk == "ROOT_GENESIS" or txt.to_lower().contains("daemon"):
+				no_act1_spoiler = false
+	_assert(no_act1_spoiler, "Act I cinematics contain zero Daemon or ROOT_GENESIS spoilers")
+	_assert(act1_text_blob.contains("Consorcio Helvético") and act1_text_blob.contains("Darknet Syndicate") and act1_text_blob.contains("SIEM Centinela"), "Act I cinematics explicitly name all 3 corporate/syndicate facades")
+
+	var s0_speakers: Dictionary = {}
+	for s0_id in ["prologue_root_genesis", "codec_s0_1", "codec_s0_1b", "codec_s0_2", "outro_s0_2", "codec_s0_3", "outro_s0_3"]:
+		var s0_cin := CinematicRegistryClass.get_cinematic(s0_id)
+		for s in s0_cin.get("slides", []):
+			s0_speakers[str(s.get("speaker", ""))] = true
+	for req_spk in ["KAIN", "ROOT_GENESIS", "DAEMON_EXFIL", "DAEMON_FUZZ", "DAEMON_CORDON"]:
+		_assert(s0_speakers.has(req_spk), "Sector 0 cinematics give speaking lines to '%s'" % req_spk)
+
+	var teaser := CinematicRegistryClass.get_cinematic("act2_collision_teaser")
+	_assert(str(teaser.get("operator", "")) == "ROOT_GENESIS", "act2_collision_teaser uses ROOT_GENESIS operator")
+	var teaser_clean := true
+	for s in teaser.get("slides", []):
+		if str(s.get("text", "")).to_lower().contains("diablos"):
+			teaser_clean = false
+	_assert(teaser_clean, "act2_collision_teaser uses formal neutral Spanish")
+
+	var ov = CinematicOverlayClass.new()
+	add_child(ov)
+	ov.size = Vector2(1280, 720)
+	ov.play("prologue_root_genesis")
+	ov._draw()
+	_assert(ov.is_playing(), "CinematicOverlay plays prologue_root_genesis with ROOT_GENESIS cleanly")
+	ov.queue_free()

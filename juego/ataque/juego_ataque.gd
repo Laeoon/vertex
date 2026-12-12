@@ -518,38 +518,62 @@ func _on_defender_quarantine_node(node_id: StringName) -> void: _game_logic.defe
 func _on_defender_anchor_golden_node(node_id: StringName) -> void: _game_logic.defender_anchor_golden_node(node_id)
 
 
+func play_codec_cinematic(cid: String, mark_seen: bool = false) -> bool:
+	if cid == "":
+		return false
+	var CinRegistryClass = load("res://juego/system/cinematic_registry.gd")
+	if CinRegistryClass == null:
+		return false
+	var cin_data: Dictionary = CinRegistryClass.get_cinematic(cid)
+	if cin_data.is_empty():
+		return false
+	if _codec_overlay == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 20
+		add_child(layer)
+		_codec_overlay = CinematicOverlayClass.new()
+		_codec_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_codec_overlay)
+	_codec_overlay.position = Vector2.ZERO
+	_codec_overlay.size = get_viewport_rect().size
+	_codec_overlay.focus_mode = Control.FOCUS_ALL
+	if _input_handler != null:
+		_input_handler.set_process_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _codec_overlay.has_signal("cinematic_finished"):
+		var resume_cb: Callable = func(finished_id: String) -> void:
+			if mark_seen and finished_id != "":
+				ProgressUtil.mark_cinematic_seen(finished_id)
+			if _input_handler != null:
+				_input_handler.set_process_input(true)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_codec_overlay.connect("cinematic_finished", resume_cb, CONNECT_ONE_SHOT)
+	if _codec_overlay.has_method("play_cinematic_data"):
+		_codec_overlay.call("play_cinematic_data", cin_data)
+	_codec_overlay.grab_focus()
+	return true
+
+
+func trigger_victory_outro(level_key: String) -> bool:
+	if level_key == "":
+		return false
+	var CinRegistryClass = load("res://juego/system/cinematic_registry.gd")
+	if CinRegistryClass == null:
+		return false
+	var outro_cin: Dictionary = CinRegistryClass.get_outro_cinematic_for_level(level_key)
+	var outro_id: String = str(outro_cin.get("id", ""))
+	if outro_id == "" or ProgressUtil.has_seen_cinematic(outro_id):
+		return false
+	return play_codec_cinematic(outro_id, true)
+
+
 func _advance_multi_stage() -> void:
 	if _multi_stage == null:
 		return
 	var stage: Dictionary = _multi_stage.advance_stage(self)
 	var cid: String = str(stage.get("cinematic_id", ""))
 	if cid != "":
-		var CinRegistryClass = load("res://juego/system/cinematic_registry.gd")
-		if CinRegistryClass != null:
-			var cin_data: Dictionary = CinRegistryClass.get_cinematic(cid)
-			if not cin_data.is_empty():
-				if _codec_overlay == null:
-					var layer := CanvasLayer.new()
-					layer.layer = 20
-					add_child(layer)
-					_codec_overlay = CinematicOverlayClass.new()
-					_codec_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-					layer.add_child(_codec_overlay)
-				_codec_overlay.position = Vector2.ZERO
-				_codec_overlay.size = get_viewport_rect().size
-				_codec_overlay.focus_mode = Control.FOCUS_ALL
-				if _input_handler != null:
-					_input_handler.set_process_input(false)
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				if _codec_overlay.has_signal("cinematic_finished"):
-					var resume_cb: Callable = func(_cid: String) -> void:
-						if _input_handler != null:
-							_input_handler.set_process_input(true)
-						Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-					_codec_overlay.connect("cinematic_finished", resume_cb, CONNECT_ONE_SHOT)
-				if _codec_overlay.has_method("play_cinematic_data"):
-					_codec_overlay.call("play_cinematic_data", cin_data)
-				_codec_overlay.grab_focus()
+		play_codec_cinematic(cid, false)
 	queue_redraw()
 func _on_return_to_menu() -> void: SceneTransition.dive_out_to_scene("res://escenas/main_menu.tscn")
 func _on_quit() -> void: _toggle_pause()

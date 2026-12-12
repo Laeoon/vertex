@@ -200,6 +200,8 @@ func ganar() -> void:
 		_game.mensaje_estado = "GANASTE! Llegaste a %s en %d turnos" % [target, _game.turn]
 	GameLogger.info("JuegoAtaque", "VICTORIA en turno %d | estrellas: %d | coste: %.1f" % [_game.turn, stars, _game.player_total_cost])
 	_game.queue_redraw()
+	if not is_tutorial_level and _game.has_method("trigger_victory_outro") and _game._progress_service != null:
+		_game.trigger_victory_outro(_game._progress_service._level_key())
 
 
 ## Puerto del viejo juego_ataque._perder().
@@ -334,6 +336,8 @@ func defender_won(stars: int) -> void:
 	AudioManager.play_sfx("win")
 	_game._progress_service.save(stars)
 	_game.queue_redraw()
+	if _game.has_method("trigger_victory_outro") and _game._progress_service != null:
+		_game.trigger_victory_outro(_game._progress_service._level_key())
 
 
 func defender_anchor_golden_node(node_id: StringName) -> void:
