@@ -13,6 +13,9 @@
   "par_turnos": 5,
   "par_coste": 0.0,
   "titulo_nivel": "Cybersecurity — Defensa en Capas",
+  "data_nodes": {
+    "Monitor": "DOSSIER_AEON.enc"
+  },
   "difficulty": 2,
   "description": "Protege la red corporativa. Bloquea las rutas del atacante antes de que llegue a la base de datos.",
   "defender_mode": true,

@@ -26,6 +26,9 @@
   "par_turnos": 8,
   "par_coste": 16.0,
   "titulo_nivel": "Hacker — Guerra de Señuelos y Decepción",
+  "data_nodes": {
+    "AuditLogger": "FACADE_SYNDICATE.enc"
+  },
   "hacker_mode": true,
   "starting_exploits": {
     "bypass": 2,

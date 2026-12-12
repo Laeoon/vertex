@@ -50,6 +50,7 @@ var inline_graph: NetworkGraphResourceClass = null
 @export var eventos_alarma: Array = []
 @export var ia_predictiva: bool = false
 @export var bonus_nodes: Array = []
+@export var data_nodes: Dictionary = {}
 @export var node_triggers: Dictionary = {}
 @export var locked_edges: Array = []
 @export var hidden_nodes: Array = []

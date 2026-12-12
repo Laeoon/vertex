@@ -34,6 +34,7 @@ signal defender_block_edge(edge_key: String)
 signal defender_place_firewall(node_id: StringName)
 signal defender_quarantine_node(node_id: StringName)
 signal defender_anchor_golden_node(node_id: StringName)
+signal defender_extract_data_node(node_id: StringName)
 signal defender_hover_edge(edge_key: String)
 
 signal tutorial_skipped()
@@ -728,6 +729,11 @@ func _handle_defender_canvas_click(click_pos: Vector2) -> bool:
 			var b_visited: Array = game.get("bonus_visitados") if (game != null and "bonus_visitados" in game) else []
 			if (node_id in b_nodes) and not (node_id in b_visited):
 				defender_anchor_golden_node.emit(node_id)
+				return true
+			var d_nodes: Dictionary = game.get("data_nodes") if (game != null and "data_nodes" in game and game.get("data_nodes") is Dictionary) else {}
+			var d_visited: Array = game.get("data_nodes_visited") if (game != null and "data_nodes_visited" in game) else []
+			if d_nodes.has(str(node_id)) and not (node_id in d_visited):
+				defender_extract_data_node.emit(node_id)
 				return true
 			_defender_context_node = node_id
 			_sync_defender_context()

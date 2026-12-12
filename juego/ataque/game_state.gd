@@ -63,6 +63,10 @@ func cargar_params() -> void:
 	_game.ia_predictiva = SceneParams.ia_predictiva
 	_game.bonus_nodes = SceneParams.bonus_nodes.duplicate(true)
 	_game.bonus_visitados = []
+	_game.data_nodes = SceneParams.data_nodes.duplicate(true)
+	_game.data_nodes_visited.clear()
+	_game.data_collected.clear()
+	_game.golden_trail_active = false
 	_game.node_triggers = SceneParams.node_triggers.duplicate(true)
 	_game.locked_edges = SceneParams.locked_edges.duplicate(true)
 	_game.hidden_nodes = SceneParams.hidden_nodes.duplicate(true)
@@ -259,6 +263,15 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"waypoint_idx": _game.current_waypoint_idx,
 		"bonus_nodes": _game.bonus_nodes,
 		"bonus_visitados": _game.bonus_visitados,
+		"data_nodes": _game.data_nodes,
+		"data_nodes_visited": _game.data_nodes_visited,
+		"data_collected": _game.data_collected,
+		"golden_trail_active": _game.golden_trail_active,
+		"node_pulse_effects": _game._node_pulse_effects,
+		"tactical_banner_text": _game._tactical_banner_text,
+		"tactical_banner_color": _game._tactical_banner_color,
+		"tactical_banner_timer": _game._tactical_banner_timer,
+		"golden_threat_nodes": (_game._defender_brain.get_threatened_golden_nodes() if _game.defender_mode and _game._defender_brain != null else []),
 		"pursuers": _game.pursuers,
 		"alerted_nodes": _game.alerted_nodes,
 		"exposure_level": (_game.exposure_level if "exposure_level" in _game else 0),
@@ -349,6 +362,12 @@ func reset_state() -> void:
 	# E3: el reinicio limpia las visitas bonus — si no, un [R] preservaba
 	# visitados entre intentos y regalaba el piso de 3★ sin recolectar.
 	_game.bonus_visitados = []
+	_game.data_nodes_visited.clear()
+	_game.data_collected.clear()
+	_game.golden_trail_active = false
+	_game._node_pulse_effects.clear()
+	_game._tactical_banner_timer = 0.0
+	_game._tactical_banner_text = ""
 	_game.movement_points = _game.max_movement_points
 	_game._turn_locked_until = 0.0
 	# Escalada de alarma (E1): la cola de eventos se re-arma en cada partida

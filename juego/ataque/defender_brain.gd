@@ -38,6 +38,8 @@ var quarantined_count: int = 0
 var ping_pong_mode: bool = true           # 1 acción defensiva = 1 respuesta inmediata del atacante
 const GOLDEN_ANCHOR_TRACE_BONUS: float = 20.0
 var corrupted_golden_nodes: Dictionary = {}  # {StringName: true} Nodos Dorados pisados por el atacante
+var corrupted_data_nodes: Dictionary = {}  # {StringName: true} Nodos de Datos pisados por el atacante
+var enemy_stun_turns: int = 0
 var enemy_bypasses: int = 1               # Stock de exploits del atacante hostil (Bypass)
 var last_exploit_used: String = ""        # Telemetría del último exploit ejecutado por la IA
 
@@ -78,6 +80,8 @@ func init() -> void:
 	quarantined_nodes.clear()
 	quarantined_count = 0
 	corrupted_golden_nodes.clear()
+	corrupted_data_nodes.clear()
+	enemy_stun_turns = 0
 	forensics_trace = 0.0
 	firewall_mode = false
 	enemy_bypasses = 1
@@ -268,6 +272,11 @@ func move_enemy() -> void:
 
 	if enemy_pos == &"":
 		return
+	if enemy_stun_turns > 0:
+		enemy_stun_turns -= 1
+		message.emit("⚡ ATACANTE FRENADO en %s por pulso dorado (1 turno)" % str(enemy_pos))
+		state_changed.emit()
+		return
 	var target_check: StringName = enemy_target_node if enemy_target_node != &"" else _game.target_node
 	last_exploit_used = ""
 
@@ -373,7 +382,11 @@ func move_enemy() -> void:
 	if last_exploit_used == "bypass":
 		message.emit("⚡ ¡ALERTA! Intruso usó BYPASS hacia %s" % str(enemy_pos))
 	else:
-		message.emit("ATACANTE avanzó a %s — Bloquea rutas!" % str(enemy_pos))
+		var msg_adv: String = "ATACANTE avanzó a %s — Bloquea rutas!" % str(enemy_pos)
+		if not get_threatened_golden_nodes().is_empty():
+			msg_adv += " ⚠ ¡ATACANTE A 1 SALTO DEL NODO DORADO!"
+			AudioManager.play_sfx("alert", 1.1)
+		message.emit(msg_adv)
 
 
 func quarantine_node(node_id: StringName) -> void:
@@ -419,9 +432,63 @@ func is_node_quarantined(node_id: StringName) -> bool:
 func _corrupt_golden_if_stepped(node_id: StringName) -> void:
 	if _game == null:
 		return
-	if node_id in _game.bonus_nodes and not (node_id in _game.bonus_visitados) and not corrupted_golden_nodes.has(node_id):
-		corrupted_golden_nodes[node_id] = true
-		message.emit("☠ Nodo Dorado %s corrompido por el atacante" % str(node_id))
+	if "bonus_nodes" in _game and "bonus_visitados" in _game:
+		if node_id in _game.bonus_nodes and not (node_id in _game.bonus_visitados) and not corrupted_golden_nodes.has(node_id):
+			corrupted_golden_nodes[node_id] = true
+			message.emit("☠ Nodo Dorado %s corrompido por el atacante" % str(node_id))
+	if "data_nodes" in _game and _game.data_nodes is Dictionary and _game.data_nodes.has(str(node_id)):
+		var d_visited: Array = _game.data_nodes_visited if "data_nodes_visited" in _game else []
+		if not (node_id in d_visited) and not corrupted_data_nodes.has(node_id):
+			corrupted_data_nodes[node_id] = true
+			message.emit("☠ Expediente en %s destruido por el atacante" % str(node_id))
+
+
+func get_threatened_golden_nodes() -> Array[StringName]:
+	var threatened: Array[StringName] = []
+	if _game == null or _graph == null or enemy_pos == &"":
+		return threatened
+	if not ("bonus_nodes" in _game and "bonus_visitados" in _game):
+		return threatened
+	for e in _graph.edges:
+		if e == null or e.from_id != enemy_pos:
+			continue
+		var ek: String = "%s→%s" % [e.from_id, e.to_id]
+		if _is_blocked(ek) or quarantined_nodes.has(e.to_id):
+			continue
+		if _runtime != null and is_inf(_runtime.get_transit_cost(e.from_id, e.to_id)):
+			continue
+		if (e.to_id in _game.bonus_nodes) and not (e.to_id in _game.bonus_visitados) and not corrupted_golden_nodes.has(e.to_id):
+			if not (e.to_id in threatened):
+				threatened.append(e.to_id)
+	return threatened
+
+
+func extract_data_node(node_id: StringName) -> void:
+	"""Extracción rápida de expediente .ENC en nodo no comprometido (sin gastar bloqueos ni turno)."""
+	if _game == null or _game.game_over or node_id == &"":
+		return
+	if not ("data_nodes" in _game and _game.data_nodes is Dictionary):
+		return
+	var data_key: String = str(node_id)
+	if not _game.data_nodes.has(data_key):
+		return
+	if node_id in _game.data_nodes_visited:
+		message.emit("✓ Ese expediente ya fue extraído")
+		return
+	if node_id == enemy_pos or corrupted_data_nodes.has(node_id):
+		message.emit("⚠ Expediente comprometido por el atacante: no se puede extraer")
+		return
+	_game.data_nodes_visited.append(node_id)
+	var enc_file: String = str(_game.data_nodes[data_key])
+	if enc_file != "" and not _game.data_collected.has(enc_file):
+		_game.data_collected.append(enc_file)
+	var msg: String = "◈ EXPEDIENTE EXTRAÍDO: %s (gana para guardar)" % enc_file
+	if _game.has_method("trigger_node_feedback"):
+		_game.trigger_node_feedback(node_id, msg, Color("#00E5FF"), "scan", 1.35, 0.14)
+	else:
+		AudioManager.play_sfx("scan")
+	message.emit(msg)
+	state_changed.emit()
 
 
 func anchor_golden_node(node_id: StringName) -> void:
@@ -443,11 +510,16 @@ func anchor_golden_node(node_id: StringName) -> void:
 	_game.bonus_visitados.append(node_id)
 	defender_blocks_placed += 1
 	defender_blocks_total_used += 1
-	# Recompensa del anclaje: +20% de rastreo forense y +1 bloqueo de presupuesto.
+	# Recompensa del anclaje: +20% de rastreo forense, +1 bloqueo y freno de 1 turno al atacante.
 	forensics_trace = minf(100.0, forensics_trace + GOLDEN_ANCHOR_TRACE_BONUS)
 	defender_max_blocks += 1
-	AudioManager.play_sfx("click")
-	message.emit("🛡 NODO DORADO ANCLADO (%d/%d): %s (+%.0f%% TRACE, +1 bloqueo)" % [_game.bonus_visitados.size(), _game.bonus_nodes.size(), str(node_id), GOLDEN_ANCHOR_TRACE_BONUS])
+	enemy_stun_turns = 1
+	var anchor_msg: String = "★ NODO DORADO ANCLADO (%d/%d): %s (+%.0f%% TRACE, +1 bloqueo, atacante frenado)" % [_game.bonus_visitados.size(), _game.bonus_nodes.size(), str(node_id), GOLDEN_ANCHOR_TRACE_BONUS]
+	if _game.has_method("trigger_node_feedback"):
+		_game.trigger_node_feedback(node_id, anchor_msg, Color("#FFD166"), "win", 1.25, 0.28)
+	else:
+		AudioManager.play_sfx("click")
+	message.emit(anchor_msg)
 	state_changed.emit()
 
 	if forensics_trace >= 100.0:

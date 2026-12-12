@@ -72,7 +72,30 @@ func mover_jugador(destino: StringName) -> void:
 	# (ver ProgressService.calculate_stars).
 	if destino in _game.bonus_nodes and not (destino in _game.bonus_visitados):
 		_game.bonus_visitados.append(destino)
-		_game.mensaje_estado = "DATO EXTRA %d/%d" % [_game.bonus_visitados.size(), _game.bonus_nodes.size()]
+		if "golden_trail_active" in _game:
+			_game.golden_trail_active = true
+		if not _game.hacker_mode:
+			if "exposure_level" in _game:
+				_game.exposure_level = mini(95, int(_game.exposure_level) + 25)
+			if _game.max_movement_points > 0:
+				_game.movement_points += 3
+			if _game.max_turns > 0:
+				_game.max_turns += 1
+			_game.mensaje_estado = "★ NODO DORADO (%d/%d) · +25%% exposición · +3 mov / +1 turno" % [_game.bonus_visitados.size(), _game.bonus_nodes.size()]
+		else:
+			_game.mensaje_estado = "★ NODO DORADO (%d/%d) · Estela dorada activa" % [_game.bonus_visitados.size(), _game.bonus_nodes.size()]
+		if _game.has_method("trigger_node_feedback"):
+			_game.trigger_node_feedback(destino, _game.mensaje_estado, Color("#FFD166"), "win", 1.25, 0.28)
+
+	if "data_nodes" in _game and _game.data_nodes is Dictionary:
+		var data_key: String = str(destino)
+		if _game.data_nodes.has(data_key) and not (destino in _game.data_nodes_visited):
+			_game.data_nodes_visited.append(destino)
+			var enc_file: String = str(_game.data_nodes[data_key])
+			if enc_file != "" and not _game.data_collected.has(enc_file):
+				_game.data_collected.append(enc_file)
+			if _game.has_method("trigger_node_feedback"):
+				_game.trigger_node_feedback(destino, "◈ EXPEDIENTE CAPTURADO: %s (gana para guardar)" % enc_file, Color("#00E5FF"), "scan", 1.35, 0.14)
 
 	_procesar_trigger_nodo(destino)
 
@@ -198,6 +221,8 @@ func ganar() -> void:
 		_game.mensaje_estado = "TUTORIAL COMPLETADO! Llegaste a %s en %d turnos\nPresiona [Q] para volver al menú" % [target, _game.turn]
 	else:
 		_game.mensaje_estado = "GANASTE! Llegaste a %s en %d turnos" % [target, _game.turn]
+		if "data_collected" in _game and _game.data_collected.size() > 0:
+			_game.mensaje_estado += " | Expedientes: %s" % ", ".join(_game.data_collected)
 	GameLogger.info("JuegoAtaque", "VICTORIA en turno %d | estrellas: %d | coste: %.1f" % [_game.turn, stars, _game.player_total_cost])
 	_game.queue_redraw()
 	if not is_tutorial_level and _game.has_method("trigger_victory_outro") and _game._progress_service != null:
@@ -343,6 +368,11 @@ func defender_won(stars: int) -> void:
 func defender_anchor_golden_node(node_id: StringName) -> void:
 	if _game.defender_mode and _game._defender_brain != null:
 		_game._defender_brain.anchor_golden_node(node_id)
+
+
+func defender_extract_data_node(node_id: StringName) -> void:
+	if _game.defender_mode and _game._defender_brain != null and _game._defender_brain.has_method("extract_data_node"):
+		_game._defender_brain.extract_data_node(node_id)
 
 
 ## Puerto del body de juego_ataque._on_brain_defender_lost() (P5).

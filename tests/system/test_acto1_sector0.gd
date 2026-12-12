@@ -135,6 +135,9 @@ class StubGame extends Node:
 	var max_turns: int = 0
 	var bonus_nodes: Array = []
 	var bonus_visitados: Array = []
+	var data_nodes: Dictionary = {}
+	var data_nodes_visited: Array[StringName] = []
+	var data_collected: Array[String] = []
 	var blocked: Dictionary = {}
 	var lost_reason: String = ""
 	var _pursuit_system: StubPursuit = StubPursuit.new()
@@ -275,6 +278,40 @@ func test_defender_golden_anchor_and_ping_pong() -> void:
 	var t3: int = stub3.turn
 	brain3.place_firewall(&"G")
 	_assert(stub3.turn == t3 + 1, "Ping-pong: placing a firewall resolves the turn immediately")
+
+	# Bloque 3: Stun de 1 turno al anclar Nodo Dorado, alerta 1-salto y extraccion rapida .ENC
+	_assert(brain.enemy_pos == &"S" and brain.enemy_stun_turns == 0, "Golden anchor stuns attacker for 1 turn (enemy stays at S, stun consumed)")
+
+	var stub4: StubGame = _make_stub(edge_list)
+	stub4.target_node = &"T"
+	stub4.bonus_nodes = [&"G"]
+	stub4.data_nodes = {"M": "DOSSIER_AEON.enc", "T": "EXTRA.enc"}
+	var brain4: RefCounted = (load(DEFENDER_BRAIN_PATH) as GDScript).new()
+	brain4.setup(stub4, {"enemy_start": &"S", "enemy_target": &"T", "blocks_per_turn": 2, "block_duration": 4})
+	brain4.init()
+	_assert(brain4.get_threatened_golden_nodes().has(&"G"), "get_threatened_golden_nodes detects 1-hop unanchored Golden Node")
+	var turn_pre_data: int = stub4.turn
+	brain4.extract_data_node(&"M")
+	_assert(stub4.data_collected.has("DOSSIER_AEON.enc") and stub4.turn == turn_pre_data, "extract_data_node collects .ENC with 0 turn cost")
+	brain4._corrupt_golden_if_stepped(&"T")
+	_assert(brain4.corrupted_data_nodes.has(&"T"), "_corrupt_golden_if_stepped tracks corrupted uncollected Data Nodes")
+
+	for lvl_p: String in [
+		"res://juego/heist/heist_n4.json",
+		"res://juego/hacker/hacker_n2.json",
+		"res://juego/hacker/hacker_n4.json",
+		"res://juego/cyber/cyber_n1.json",
+		"res://juego/cyber/cyber_n3.json",
+	]:
+		var ld: Dictionary = LevelRegistryClass.load_level_data(lvl_p)
+		_assert(ld.get("data_nodes", {}) is Dictionary and not (ld.get("data_nodes", {}) as Dictionary).is_empty(),
+			"Level '%s' loads non-empty data_nodes via LevelLoaderV2" % lvl_p.get_file())
+
+	var prog_tmp: Dictionary = {}
+	ProgressUtilClass.mark_enc_discovered("DOSSIER_AEON.enc", prog_tmp)
+	_assert(ProgressUtilClass.has_enc_discovered("DOSSIER_AEON.enc", prog_tmp), "ProgressUtil persists discovered .ENC files")
+
 	stub.queue_free()
 	stub2.queue_free()
 	stub3.queue_free()
+	stub4.queue_free()

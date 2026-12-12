@@ -125,6 +125,14 @@ var _eventos_pendientes: Array = []
 var ia_predictiva: bool = false
 var bonus_nodes: Array = []
 var bonus_visitados: Array = []
+var data_nodes: Dictionary = {}
+var data_nodes_visited: Array[StringName] = []
+var data_collected: Array[String] = []
+var golden_trail_active: bool = false
+var _node_pulse_effects: Array[Dictionary] = []
+var _tactical_banner_text: String = ""
+var _tactical_banner_color: Color = Color("#FFD166")
+var _tactical_banner_timer: float = 0.0
 
 # E4: triggers reactivos por nodo y aristas bloqueadas de inicio
 var node_triggers: Dictionary = {}
@@ -189,8 +197,16 @@ func _process(delta: float) -> void:
 		_show_game_over_overlay()
 
 	_process_camera_shake(delta)
+	if _tactical_banner_timer > 0.0:
+		_tactical_banner_timer = maxf(0.0, _tactical_banner_timer - delta)
+	for idx_fx: int in range(_node_pulse_effects.size() - 1, -1, -1):
+		var fx: Dictionary = _node_pulse_effects[idx_fx]
+		fx["radius"] = float(fx.get("radius", node_radius)) + delta * 170.0
+		fx["alpha"] = float(fx.get("alpha", 1.0)) - delta * 1.4
+		if float(fx["alpha"]) <= 0.0:
+			_node_pulse_effects.remove_at(idx_fx)
 	var flash_active: bool = _unblock_flash_time > 0.0 and ((Time.get_ticks_msec() / 1000.0) - _unblock_flash_time) < 0.35
-	var needs_60fps: bool = (not game_over) or is_moving or _trauma > 0.0 or flash_active or (_enemy_tween != null and _enemy_tween.is_valid())
+	var needs_60fps: bool = (not game_over) or is_moving or _trauma > 0.0 or flash_active or (_enemy_tween != null and _enemy_tween.is_valid()) or not _node_pulse_effects.is_empty() or _tactical_banner_timer > 0.0
 	if needs_60fps:
 		_ambient_redraw_accum = 0.0
 		queue_redraw()
@@ -480,6 +496,7 @@ func _connect_input_signals() -> void:
 	_input_handler.defender_place_firewall.connect(_on_defender_place_firewall)
 	_input_handler.defender_quarantine_node.connect(_on_defender_quarantine_node)
 	_input_handler.defender_anchor_golden_node.connect(_on_defender_anchor_golden_node)
+	_input_handler.defender_extract_data_node.connect(_on_defender_extract_data_node)
 	_input_handler.defender_hover_edge.connect(_on_defender_hover_edge)
 	_input_handler.tutorial_skipped.connect(_on_tutorial_skipped_input)
 
@@ -516,6 +533,25 @@ func _on_defender_block_edge(edge_key: String) -> void: _game_logic.defender_blo
 func _on_defender_place_firewall(node_id: StringName) -> void: _game_logic.defender_place_firewall(node_id)
 func _on_defender_quarantine_node(node_id: StringName) -> void: _game_logic.defender_quarantine_node(node_id)
 func _on_defender_anchor_golden_node(node_id: StringName) -> void: _game_logic.defender_anchor_golden_node(node_id)
+func _on_defender_extract_data_node(node_id: StringName) -> void: _game_logic.defender_extract_data_node(node_id)
+
+
+func trigger_node_feedback(node_id: StringName, banner_text: String, accent: Color, sfx_name: String = "win", sfx_pitch: float = 1.25, trauma: float = 0.25) -> void:
+	if node_positions.has(node_id):
+		_node_pulse_effects.append({
+			"pos": node_positions[node_id] as Vector2,
+			"color": accent,
+			"radius": node_radius,
+			"alpha": 1.0,
+		})
+	_tactical_banner_text = banner_text
+	_tactical_banner_color = accent
+	_tactical_banner_timer = 2.8
+	if sfx_name != "":
+		AudioManager.play_sfx(sfx_name, sfx_pitch)
+	if trauma > 0.0 and has_method("add_trauma"):
+		add_trauma(trauma)
+	queue_redraw()
 
 
 func play_codec_cinematic(cid: String, mark_seen: bool = false) -> bool:

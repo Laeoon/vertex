@@ -180,6 +180,7 @@ var ia_predictiva: bool = false
 
 ## E3: nodos bonus fuera de ruta óptima. Visitar todos garantiza 3 estrellas.
 var bonus_nodes: Array = []
+var data_nodes: Dictionary = {}
 
 ## E4: triggers reactivos por nodo al ser visitados. Formato: { "NodeId": { "efectos": [...], "mensaje": "..." } }
 var node_triggers: Dictionary = {}
@@ -246,6 +247,7 @@ func reset() -> void:
 	eventos_alarma = []
 	ia_predictiva = false
 	bonus_nodes = []
+	data_nodes = {}
 	node_triggers = {}
 	locked_edges = []
 	hidden_nodes = []
@@ -296,6 +298,7 @@ func apply_launch_context(ctx: Resource) -> void:
 	eventos_alarma = ctx.get("eventos_alarma")
 	ia_predictiva = bool(ctx.get("ia_predictiva"))
 	bonus_nodes = ctx.get("bonus_nodes")
+	data_nodes = ctx.get("data_nodes") if ctx.get("data_nodes") is Dictionary else {}
 	node_triggers = ctx.get("node_triggers")
 	locked_edges = ctx.get("locked_edges")
 	hidden_nodes = ctx.get("hidden_nodes")

@@ -83,9 +83,31 @@ func scan_selected_node() -> void:
 		rr_note += " | +1 %s" % gained
 	if bool(rr.get("deep_harvest", false)):
 		_game.bonus_visitados.append(scan_id)
+		if "golden_trail_active" in _game:
+			_game.golden_trail_active = true
 		if _game.max_turns > 0:
 			_game.max_turns += int(rr.get("extra_turns", 0))
-		rr_note += " | DEEP HARVEST: Nodo Dorado capturado (+1 bypass, +1 escalate, +%d turnos)" % int(rr.get("extra_turns", 0))
+		# Revelar vecinos sin coste de ruido adicional
+		if _game.runtime != null:
+			for n_entry in _game.runtime.get_neighbors(scan_id):
+				var nid: StringName = n_entry["to_id"]
+				var n_res = _game._find_node_resource(nid)
+				if n_res != null:
+					_game.scan_results[str(nid)] = HackerMechanicsClass.scan_node(_game.hacker_state, nid, n_res.metadata)
+		rr_note += " | DEEP HARVEST: Nodo Dorado capturado (+1 bypass, +1 escalate, +%d turnos, vecinos revelados)" % int(rr.get("extra_turns", 0))
+		if _game.has_method("trigger_node_feedback"):
+			_game.trigger_node_feedback(scan_id, "★ DEEP HARVEST · +2 turnos · +1 bypass/escalate · vecinos revelados", Color("#FFD166"), "win", 1.25, 0.28)
+	elif "data_nodes" in _game and _game.data_nodes is Dictionary:
+		var data_key: String = str(scan_id)
+		if _game.data_nodes.has(data_key) and not (scan_id in _game.data_nodes_visited):
+			_game.data_nodes_visited.append(scan_id)
+			var enc_file: String = str(_game.data_nodes[data_key])
+			if enc_file != "" and not _game.data_collected.has(enc_file):
+				_game.data_collected.append(enc_file)
+			HackerMechanicsClass.add_noise(_game.hacker_state, 5)
+			rr_note += " | +5 ruido | ◈ %s" % enc_file
+			if _game.has_method("trigger_node_feedback"):
+				_game.trigger_node_feedback(scan_id, "◈ EXPEDIENTE ESCANEADO: %s (+5 ruido)" % enc_file, Color("#00E5FF"), "scan", 1.35, 0.14)
 	_game.mensaje_estado = "ESCANEADO %s → %s | %s%s" % [str(_game.selected_neighbor), type_label.to_upper(), hint, rr_note]
 	GameLogger.debug("JuegoAtaque", "[SCAN] %s: %s — %s" % [str(_game.selected_neighbor), type_label, hint])
 	# El escaneo es una acción de tutorial (try_scan) → avisar al tutorial

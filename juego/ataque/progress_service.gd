@@ -214,6 +214,13 @@ func save(nuevas_estrellas: int) -> void:
 	if _game.bonus_nodes.size() > 0 and _game.bonus_visitados.size() >= _game.bonus_nodes.size():
 		ProgressUtil.mark_golden_node_collected(key)
 
+	# Persistir expedientes .ENC recolectados solo al ganar la misión
+	if "data_collected" in _game and _game.data_collected is Array:
+		for enc_item in _game.data_collected:
+			var enc_file: String = str(enc_item)
+			if not enc_file.is_empty():
+				ProgressUtil.mark_enc_discovered(enc_file)
+
 
 func record_loss() -> void:
 	"""Registra derrota en stats (portado del tracking en `_perder`)."""

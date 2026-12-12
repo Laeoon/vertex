@@ -282,6 +282,9 @@ func draw_frame(d: Dictionary) -> void:
 	var should_draw_enemy_path: bool = d.get("brain_path_revealed", true) if d.defender_mode else false
 	var telegraphed_edge: String = "" if d.defender_mode else str(d.get("telegraphed_edge", ""))
 	var active_loadout: Dictionary = d.get("active_loadout", {}) as Dictionary
+	if bool(d.get("golden_trail_active", false)):
+		active_loadout = active_loadout.duplicate()
+		active_loadout["color"] = Color("#FFD166")
 	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge, active_loadout)
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
@@ -330,6 +333,45 @@ func draw_frame(d: Dictionary) -> void:
 
 	# Preview predictivo táctico en hover / touch (en coordenadas de topología)
 	draw_predictive_hover_preview(d)
+
+	# Nodos de Datos (.ENC), amenaza 1-salto en Nodos Dorados y ondas expansivas (coordenadas de mundo)
+	var d_nodes: Dictionary = d.get("data_nodes", {}) as Dictionary
+	var d_visited: Array = d.get("data_nodes_visited", [])
+	for dk: Variant in d_nodes.keys():
+		var dk_sn: StringName = StringName(str(dk))
+		if hidden_nodes.has(dk_sn) or hidden_nodes.has(str(dk)):
+			continue
+		if d.node_positions.has(dk_sn):
+			var dpos: Vector2 = d.node_positions[dk_sn] as Vector2
+			var collected_dn: bool = (dk_sn in d_visited)
+			var dn_col: Color = BrandClass.TEXT_DIM if collected_dn else Color("#00E5FF")
+			var diamond_pts: PackedVector2Array = _poligono(dpos, d.node_radius + 7.0, 4)
+			diamond_pts.append(diamond_pts[0])
+			_canvas.draw_polyline(diamond_pts, dn_col, 1.8)
+			if not collected_dn and font != null:
+				_canvas.draw_string(font, dpos + Vector2(-22.0, -d.node_radius - 11.0), "[.ENC]", HORIZONTAL_ALIGNMENT_CENTER, 44.0, 9, dn_col)
+
+	var threat_nodes: Array = d.get("golden_threat_nodes", [])
+	if not threat_nodes.is_empty():
+		var t_pulse: float = 0.55 + sin(Time.get_ticks_msec() * 0.012) * 0.45
+		for tn_raw: Variant in threat_nodes:
+			var tn: StringName = StringName(str(tn_raw))
+			if d.node_positions.has(tn):
+				var tpos: Vector2 = d.node_positions[tn] as Vector2
+				_canvas.draw_arc(tpos, d.node_radius + 14.0, 0.0, TAU, 28, Color(1.0, 0.24, 0.34, t_pulse), 2.6)
+				if font != null:
+					_canvas.draw_string(font, tpos + Vector2(-34.0, d.node_radius + 20.0), "⚠ PELIGRO", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 10, Color(1.0, 0.24, 0.34, t_pulse))
+
+	for fx_raw: Variant in d.get("node_pulse_effects", []):
+		if fx_raw is Dictionary:
+			var fx: Dictionary = fx_raw
+			var fx_pos: Vector2 = fx.get("pos", Vector2.ZERO) as Vector2
+			var fx_col: Color = fx.get("color", Color("#FFD166")) as Color
+			var fx_r: float = float(fx.get("radius", d.node_radius))
+			var fx_a: float = clampf(float(fx.get("alpha", 0.0)), 0.0, 1.0)
+			if fx_a > 0.01:
+				_canvas.draw_arc(fx_pos, fx_r, 0.0, TAU, 32, Color(fx_col.r, fx_col.g, fx_col.b, fx_a), 3.0)
+				_canvas.draw_arc(fx_pos, fx_r * 0.72, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, fx_a * 0.55), 1.5)
 
 	# 2. Capa de UI fija (HUD, status bar, tutoriales, paneles)
 	if has_transform:
@@ -395,6 +437,21 @@ func draw_frame(d: Dictionary) -> void:
 
 	# Dock táctico unificado (Heist, Hacker, Defender, Cámara touch)
 	draw_tactical_action_dock(d)
+
+	# Banner táctico efímero al capturar Nodo Dorado / Expediente .ENC (espacio HUD)
+	var b_timer: float = float(d.get("tactical_banner_timer", 0.0))
+	var b_text: String = str(d.get("tactical_banner_text", ""))
+	if b_timer > 0.0 and b_text != "" and not d.game_over and font != null:
+		var b_alpha: float = clampf(b_timer / 0.5, 0.0, 1.0)
+		var b_col: Color = d.get("tactical_banner_color", Color("#FFD166")) as Color
+		var b_fs: int = maxi(11, font_size - 1)
+		var tw: float = font.get_string_size(b_text, HORIZONTAL_ALIGNMENT_LEFT, -1, b_fs).x
+		var pill_w: float = minf(d.vp_size.x - 40.0, tw + 28.0)
+		var pill_x: float = (d.vp_size.x - pill_w) * 0.5
+		var pill_rect := Rect2(pill_x, 68.0, pill_w, 28.0)
+		_canvas.draw_rect(pill_rect, Color(0.04, 0.06, 0.11, 0.92 * b_alpha))
+		_canvas.draw_rect(pill_rect, Color(b_col.r, b_col.g, b_col.b, 0.85 * b_alpha), false, 1.5)
+		_canvas.draw_string(font, Vector2(pill_x + 14.0, 86.0), b_text, HORIZONTAL_ALIGNMENT_LEFT, int(pill_w - 28.0), b_fs, Color(b_col.r, b_col.g, b_col.b, b_alpha))
 
 
 ## Fondo de pantalla completa con grilla infinita que jamás se encoje con zoom out

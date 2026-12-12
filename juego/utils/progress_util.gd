@@ -26,7 +26,7 @@ static func cargar_progreso() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var err: int = cfg.load(get_progress_file_path())
 	if err != OK:
-		return {"seen_cinematics": {}, "golden_nodes": {}, "konami_unlocked": false, "total_stars": 0}
+		return {"seen_cinematics": {}, "golden_nodes": {}, "discovered_enc": {}, "konami_unlocked": false, "total_stars": 0}
 	var result: Dictionary = {}
 	var total_stars: int = 0
 	if cfg.has_section("estrellas"):
@@ -49,6 +49,12 @@ static func cargar_progreso() -> Dictionary:
 			if cfg.get_value("golden_nodes", k, false):
 				golden[k] = true
 	result["golden_nodes"] = golden
+	var discovered_enc: Dictionary = {}
+	if cfg.has_section("discovered_enc"):
+		for k in cfg.get_section_keys("discovered_enc"):
+			if cfg.get_value("discovered_enc", k, false):
+				discovered_enc[str(k)] = true
+	result["discovered_enc"] = discovered_enc
 	result["konami_unlocked"] = bool(cfg.get_value("unlocks", "konami_sector0", false))
 	return result
 
@@ -208,6 +214,47 @@ static func has_golden_node(level_id: String, progress_data: Dictionary = {}) ->
 	if cfg.load(get_progress_file_path()) == OK:
 		return bool(cfg.get_value("golden_nodes", level_id, false))
 	return false
+
+
+## Registra de forma persistente un expediente .ENC descubierto en un nivel.
+static func mark_enc_discovered(enc_file: String, progress_data: Dictionary = {}) -> void:
+	if enc_file.is_empty():
+		return
+	if not progress_data.is_empty():
+		if not progress_data.has("discovered_enc") or not (progress_data["discovered_enc"] is Dictionary):
+			progress_data["discovered_enc"] = {}
+		progress_data["discovered_enc"][enc_file] = true
+	var path: String = get_progress_file_path()
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("discovered_enc", enc_file, true)
+	cfg.save(path)
+
+
+## Verifica si un expediente .ENC fue descubierto en partida.
+static func has_enc_discovered(enc_file: String, progress_data: Dictionary = {}) -> bool:
+	if enc_file.is_empty():
+		return false
+	if not progress_data.is_empty() and progress_data.has("discovered_enc") and progress_data["discovered_enc"] is Dictionary:
+		var d_dict: Dictionary = progress_data["discovered_enc"]
+		return bool(d_dict.get(enc_file, false))
+	var cfg := ConfigFile.new()
+	if cfg.load(get_progress_file_path()) == OK:
+		return bool(cfg.get_value("discovered_enc", enc_file, false))
+	return false
+
+
+## Devuelve el mapa de expedientes .ENC descubiertos en partida.
+static func get_discovered_enc_files(progress_data: Dictionary = {}) -> Dictionary:
+	if not progress_data.is_empty() and progress_data.has("discovered_enc") and progress_data["discovered_enc"] is Dictionary:
+		return (progress_data["discovered_enc"] as Dictionary).duplicate()
+	var cfg := ConfigFile.new()
+	var out: Dictionary = {}
+	if cfg.load(get_progress_file_path()) == OK and cfg.has_section("discovered_enc"):
+		for k in cfg.get_section_keys("discovered_enc"):
+			if cfg.get_value("discovered_enc", k, false):
+				out[str(k)] = true
+	return out
 
 
 ## Desbloqueo de Sector 0: el perfil principal de pruebas (Slot 1) permanece abierto;

@@ -134,7 +134,7 @@ static func normalize_dict(raw_data: Dictionary) -> Dictionary:
 
 	if not graph_dict.is_empty():
 		for gk: String in [
-			"start_node", "target_node", "waypoints", "bonus_nodes",
+			"start_node", "target_node", "waypoints", "bonus_nodes", "data_nodes",
 			"hidden_nodes", "locked_edges", "node_triggers", "node_positions"
 		]:
 			if graph_dict.has(gk):
@@ -271,6 +271,7 @@ static func build_launch_context(raw_data: Dictionary, fallback_id: String = "")
 	ctx.eventos_alarma = (raw_eventos as Array).duplicate(true) if (raw_eventos is Array) else []
 	ctx.ia_predictiva = bool(data.get("ia_predictiva", false))
 	ctx.bonus_nodes = (data.get("bonus_nodes", []) as Array).duplicate(true) if (data.get("bonus_nodes") is Array) else []
+	ctx.data_nodes = (data.get("data_nodes", {}) as Dictionary).duplicate(true) if (data.get("data_nodes") is Dictionary) else {}
 	ctx.node_triggers = (data.get("node_triggers", {}) as Dictionary).duplicate(true) if (data.get("node_triggers") is Dictionary) else {}
 	ctx.locked_edges = (data.get("locked_edges", []) as Array).duplicate(true) if (data.get("locked_edges") is Array) else []
 	ctx.hidden_nodes = (data.get("hidden_nodes", []) as Array).duplicate(true) if (data.get("hidden_nodes") is Array) else []

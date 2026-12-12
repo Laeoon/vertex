@@ -19,6 +19,9 @@
   "par_turnos": 6,
   "par_coste": 12.0,
   "titulo_nivel": "Hacker — Brecha en la Red Corporativa",
+  "data_nodes": {
+    "LogsCentral": "DOSSIER_NOX.enc"
+  },
   "hacker_mode": true,
   "starting_exploits": {
     "bypass": 2,
