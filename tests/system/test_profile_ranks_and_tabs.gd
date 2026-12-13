@@ -181,6 +181,36 @@ func test_profile_tab_switching_5tabs() -> void:
 	tl_tab._reset_memory(true)
 	_assert(profile._enc_attempts == 4 and tl_tab._remix_nonce >= 1,
 		"Termlink _reset_memory(true) remixes memory and restores 4 attempts after lockout")
+
+	# Block 4: Termlink fog of progress & dynamic live Vault badges (test on Slot 2 where Sector 0 is locked)
+	var prev_slot: int = SlotManager.get_active_slot()
+	SlotManager.set_active_slot(2)
+	var saved_progress: Dictionary = profile.progress.duplicate(true)
+	var saved_enc: Dictionary = profile._enc_unlocked.duplicate(true)
+	profile._enc_unlocked = {}
+	profile.progress = {"total_stars": 0, "golden_nodes": {}, "discovered_enc": {}}
+	var vis_act1: Array[int] = tl_tab.get_visible_file_indices()
+	_assert(vis_act1.size() == 6 and not vis_act1.has(0) and not vis_act1.has(7),
+		"Termlink hides Sector 0 dossiers while Sector 0 is locked on Slot 2 (6 Act I visible)")
+	_assert(tl_tab.is_file_acquired(1) and not tl_tab.is_file_acquired(4),
+		"DOSSIER_VEX is starter-acquired while uncollected Act I files start as fogged signals")
+	profile.progress["discovered_enc"] = {"FACADE_HELVETICO.enc": true}
+	_assert(tl_tab.is_file_acquired(4), "Discovering FACADE_HELVETICO.enc acquires it in Termlink")
+
+	_assert(not bool(badges_tab.get_node_live_state("ux_termlink").get("unlocked", true)) and not bool(badges_tab.get_node_live_state("golden_node").get("unlocked", true)),
+		"Dynamic badges ux_termlink and golden_node start locked on empty progress")
+	profile._enc_unlocked = {1: true, 2: true, 3: true}
+	_assert(bool(badges_tab.get_node_live_state("ux_termlink").get("unlocked", false)) and bool(badges_tab.get_node_live_state("ux_dossiers").get("unlocked", false)),
+		"Decrypting VEX+N0X+AEON unlocks ux_termlink and ux_dossiers dynamically")
+	profile.progress["golden_nodes"] = {"heist_n5": true, "hacker_n5": true, "cyber_n4": true}
+	var vis_all: Array[int] = tl_tab.get_visible_file_indices()
+	_assert(vis_all.size() == 11 and vis_all.has(0) and vis_all.has(10),
+		"Unlocking Sector 0 via 3 Act I Golden Nodes reveals all 11 dossiers in Termlink")
+	_assert(bool(badges_tab.get_node_live_state("golden_node").get("unlocked", false)) and bool(badges_tab.get_node_live_state("ux_shamir").get("unlocked", false)) and bool(badges_tab.get_node_live_state("root_genesis").get("unlocked", false)),
+		"Collecting all 3 Act I Golden Nodes unlocks golden_node, ux_shamir and root_genesis dynamically")
+	profile.progress = saved_progress
+	profile._enc_unlocked = saved_enc
+	SlotManager.set_active_slot(prev_slot)
 	profile._set_active_tab(0)
 
 	# Test Phase B3: Edge particle polyline sampling + VTX-ACADEMY
@@ -339,8 +369,20 @@ func test_profile_tab_switching_5tabs() -> void:
 
 
 func test_fallout_enc_and_hex_dump() -> void:
-	_assert(VaultModules.ENC_FILES.size() >= 4, "At least 4 .ENC dossier files available")
+	_assert(VaultModules.ENC_FILES.size() == 11, "Exactly 11 .ENC dossier files registered (Act I + Sector 0)")
 	_assert(VaultModules.BADGES.size() == 24, "Exactly 24 tactical badges registered")
+	var all_pass_valid: bool = true
+	var act1_clean: bool = true
+	for ef: Dictionary in VaultModules.ENC_FILES:
+		var pw: String = str(ef.get("pass", ""))
+		if pw.length() != 8 or not VaultTermlinkTab.WORD_POOL.has(pw):
+			all_pass_valid = false
+		if str(ef.get("tier", "")) == "act1":
+			var blob: String = (str(ef.get("title", "")) + " " + str(ef.get("content", ""))).to_lower()
+			if blob.contains("daemon") or blob.contains("root genesis") or blob.contains("root_genesis"):
+				act1_clean = false
+	_assert(all_pass_valid, "All 11 .ENC passwords are 8-char words present in Termlink WORD_POOL")
+	_assert(act1_clean, "Act I .ENC dossiers contain zero Daemon or Root Genesis spoilers")
 
 	var hex_rows := VaultModules.build_hex_dump_rows(0)
 	_assert(hex_rows.size() == 24, "Hex dump generates exactly 24 rows")

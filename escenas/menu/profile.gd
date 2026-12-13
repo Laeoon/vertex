@@ -34,6 +34,7 @@ var _shell_engine: RefCounted:
 			if shell_script != null:
 				_shell_engine_inst = shell_script.new()
 				_sync_shell_identity()
+				_sync_decrypted_dossiers_to_vfs()
 		return _shell_engine_inst
 var _tab_built: Array[bool] = [false, false, false, false, false, false]
 var _cli_course_started: bool = false
@@ -310,8 +311,33 @@ func _cycle_slot() -> void:
 	_load_profile()
 	_sync_shell_identity()
 	_load_stats()
+	_sync_decrypted_dossiers_to_vfs()
+	if _termlink_tab != null and _termlink_tab.has_method("on_slot_changed"):
+		_termlink_tab.on_slot_changed()
+	if _badges_canvas != null and is_instance_valid(_badges_canvas):
+		_badges_canvas.queue_redraw()
+	if _termlink_canvas != null and is_instance_valid(_termlink_canvas):
+		_termlink_canvas.queue_redraw()
 	_play_click_sfx()
 	queue_redraw()
+
+
+func _sync_decrypted_dossiers_to_vfs() -> void:
+	if _shell_engine_inst == null or _shell_engine_inst.vfs == null:
+		return
+	var vfs_ref: TerminalVFS = _shell_engine_inst.vfs
+	if vfs_ref._fs.has("/home/operator/expedientes"):
+		var dir_node: Dictionary = vfs_ref._fs["/home/operator/expedientes"]
+		var old_children: Array = (dir_node.get("children", []) as Array).duplicate()
+		for fname in old_children:
+			vfs_ref._fs.erase("/home/operator/expedientes/" + str(fname))
+		dir_node["children"] = []
+	for key in _enc_unlocked.keys():
+		if not bool(_enc_unlocked.get(key, false)):
+			continue
+		var idx: int = int(key)
+		if idx >= 0 and idx < VaultModules.ENC_FILES.size():
+			vfs_ref.mount_decrypted_dossier(VaultModules.ENC_FILES[idx])
 
 
 func _sync_shell_identity() -> void:
@@ -404,6 +430,13 @@ func _execute_cli_command(cmd: String) -> void:
 		return
 	if not shell_out.is_empty():
 		_cli_output_lines.append(shell_out)
+	if trimmed.to_lower().begins_with("unlock "):
+		_load_profile()
+		_load_stats()
+		if _termlink_canvas != null and is_instance_valid(_termlink_canvas):
+			_termlink_canvas.queue_redraw()
+		if _badges_canvas != null and is_instance_valid(_badges_canvas):
+			_badges_canvas.queue_redraw()
 
 	var lesson: Dictionary = VaultModules.TERMINAL_ACADEMY_LESSONS[_active_cli_course]
 	var steps: Array = lesson.get("steps", [])

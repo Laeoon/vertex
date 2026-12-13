@@ -221,6 +221,18 @@ func save(nuevas_estrellas: int) -> void:
 			if not enc_file.is_empty():
 				ProgressUtil.mark_enc_discovered(enc_file)
 
+	# Auto-descubrir expedientes clasificados de Sector 0 al superar cada misión
+	const SECTOR0_ENC_REWARDS: Dictionary = {
+		"secret_root": ["SEC_0_KERNEL_SNAPSHOT.enc"],
+		"sector_0_1": ["DOSSIER_KAIN.enc"],
+		"sector_0_2": ["DAEMON_EXFIL.enc"],
+		"sector_0_3": ["DAEMON_FUZZ.enc", "DAEMON_CORDON.enc"],
+	}
+	if SECTOR0_ENC_REWARDS.has(key):
+		var rewards: Array = SECTOR0_ENC_REWARDS[key]
+		for reward_file in rewards:
+			ProgressUtil.mark_enc_discovered(str(reward_file))
+
 
 func record_loss() -> void:
 	"""Registra derrota en stats (portado del tracking en `_perder`)."""

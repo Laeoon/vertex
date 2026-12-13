@@ -5,6 +5,9 @@ extends RefCounted
 
 const ProfileRendererClass = preload("res://escenas/menu/profile_renderer.gd")
 const VaultModules = preload("res://juego/ui/vault_modules.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
+
+const MAX_VISIBLE_CARDS: int = 4
 
 const WORD_POOL: Array[String] = [
 	"DIJKSTRA", "TOPOLOGY", "DEADLOCK", "FIREWALL",
@@ -33,6 +36,7 @@ var _last_likeness: Dictionary = {} # { "word": String, "score": int, "mask": Ar
 var _mouse_pos: Vector2 = Vector2(-1.0, -1.0)
 var _hitboxes: Array[Dictionary] = []
 var _remix_nonce: int = 0
+var _list_scroll: int = 0
 
 var _cached_mem_key: String = ""
 var _cached_mem_cols: Array = []
@@ -55,6 +59,78 @@ func build(container: Control) -> void:
 	container.add_child(ctrl)
 	_canvas = ctrl
 	p._termlink_canvas = ctrl
+	_ensure_valid_selection()
+
+
+func on_slot_changed() -> void:
+	_list_scroll = 0
+	_remix_nonce = 0
+	_cached_mem_key = ""
+	_cached_dossier_key = ""
+	_ensure_valid_selection()
+
+
+func is_file_visible(idx: int) -> bool:
+	if idx < 0 or idx >= VaultModules.ENC_FILES.size():
+		return false
+	var ef: Dictionary = VaultModules.ENC_FILES[idx]
+	if str(ef.get("tier", "act1")) != "sector0":
+		return true
+	if bool(p._enc_unlocked.get(idx, false)):
+		return true
+	var fname: String = str(ef.get("file", ""))
+	if ProgressUtilClass.has_enc_discovered(fname, p.progress):
+		return true
+	return ProgressUtilClass.is_sector0_unlocked(p.progress)
+
+
+func is_file_acquired(idx: int) -> bool:
+	if idx < 0 or idx >= VaultModules.ENC_FILES.size():
+		return false
+	var ef: Dictionary = VaultModules.ENC_FILES[idx]
+	if bool(ef.get("starter", false)):
+		return true
+	if bool(p._enc_unlocked.get(idx, false)):
+		return true
+	var fname: String = str(ef.get("file", ""))
+	if ProgressUtilClass.has_enc_discovered(fname, p.progress):
+		return true
+	var src_level: String = str(ef.get("source_level", ""))
+	if not src_level.is_empty() and int(p.progress.get(src_level, 0)) > 0:
+		return true
+	return false
+
+
+func get_visible_file_indices() -> Array[int]:
+	var act1_indices: Array[int] = []
+	var s0_indices: Array[int] = []
+	for i: int in range(VaultModules.ENC_FILES.size()):
+		if not is_file_visible(i):
+			continue
+		var ef: Dictionary = VaultModules.ENC_FILES[i]
+		if str(ef.get("tier", "act1")) == "sector0":
+			s0_indices.append(i)
+		else:
+			act1_indices.append(i)
+	var ordered: Array[int] = []
+	ordered.append_array(act1_indices)
+	ordered.append_array(s0_indices)
+	return ordered
+
+
+func _ensure_valid_selection() -> void:
+	var visible_indices: Array[int] = get_visible_file_indices()
+	if visible_indices.is_empty():
+		return
+	if not visible_indices.has(p._selected_enc_idx):
+		var pick: int = visible_indices[0]
+		for idx: int in visible_indices:
+			if is_file_acquired(idx):
+				pick = idx
+				break
+		p._selected_enc_idx = pick
+	_view_mode = "DOSSIER" if bool(p._enc_unlocked.get(p._selected_enc_idx, false)) else "HEX"
+	_list_scroll = clampi(_list_scroll, 0, maxi(0, visible_indices.size() - MAX_VISIBLE_CARDS))
 
 
 static func compute_likeness_mask(word_a: String, word_b: String) -> Array[bool]:
@@ -206,6 +282,16 @@ func _on_gui_input(event: InputEvent) -> void:
 				_canvas.queue_redraw()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP):
+			if mb.position.x <= 258.0 and mb.position.y <= 252.0:
+				var vis_count: int = get_visible_file_indices().size()
+				var max_sc: int = maxi(0, vis_count - MAX_VISIBLE_CARDS)
+				if max_sc > 0:
+					_list_scroll = clampi(_list_scroll + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, max_sc)
+					if _canvas != null:
+						_canvas.queue_redraw()
+					_canvas.accept_event()
+					return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_mouse_pos = mb.position
 			for i: int in range(_hitboxes.size() - 1, -1, -1):
@@ -215,6 +301,19 @@ func _on_gui_input(event: InputEvent) -> void:
 					var hid: String = str(hb.get("id", ""))
 					if hid.begins_with("tl_file_"):
 						_select_file(int(hid.trim_prefix("tl_file_")))
+						return
+					elif hid == "tl_scroll_up":
+						_list_scroll = maxi(0, _list_scroll - 1)
+						p._play_click_sfx()
+						if _canvas != null:
+							_canvas.queue_redraw()
+						return
+					elif hid == "tl_scroll_down":
+						var max_sc2: int = maxi(0, get_visible_file_indices().size() - MAX_VISIBLE_CARDS)
+						_list_scroll = mini(max_sc2, _list_scroll + 1)
+						p._play_click_sfx()
+						if _canvas != null:
+							_canvas.queue_redraw()
 						return
 					elif hid == "tl_reset":
 						_reset_memory(true)
@@ -248,7 +347,7 @@ func _compute_hover_signature(mpos: Vector2) -> String:
 		var r: Rect2 = hb.get("rect", Rect2())
 		if r.has_point(mpos):
 			return str(hb.get("id", ""))
-	if _canvas == null or _view_mode == "DOSSIER":
+	if _canvas == null or _view_mode == "DOSSIER" or not is_file_acquired(p._selected_enc_idx):
 		return ""
 	var sz: Vector2 = _canvas.size
 	var left_w: float = 258.0
@@ -294,7 +393,7 @@ func _reset_memory(remix: bool = true) -> void:
 
 
 func _guess_word(word: String) -> void:
-	if p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
+	if not is_file_acquired(p._selected_enc_idx) or p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
 		return
 	var ef: Dictionary = VaultModules.ENC_FILES[p._selected_enc_idx]
 	var target_pass: String = str(ef.get("pass", "DIJKSTRA"))
@@ -302,12 +401,17 @@ func _guess_word(word: String) -> void:
 
 	if word == target_pass:
 		p._enc_unlocked[p._selected_enc_idx] = true
+		var fname: String = str(ef.get("file", ""))
+		if not fname.is_empty():
+			ProgressUtilClass.mark_enc_discovered(fname)
 		_view_mode = "DOSSIER"
 		p._enc_console_lines.append("> %s" % word)
 		p._enc_console_lines.append("> ACCESO CONCEDIDO")
 		_last_likeness = {"word": word, "score": target_pass.length(), "mask": compute_likeness_mask(word, target_pass)}
 		_mount_dossier_in_vfs(ef)
 		p._save_profile()
+		if p._badges_canvas != null and is_instance_valid(p._badges_canvas):
+			p._badges_canvas.queue_redraw()
 	else:
 		var score: int = VaultModules.compute_likeness(word, target_pass)
 		var mask: Array[bool] = compute_likeness_mask(word, target_pass)
@@ -323,7 +427,7 @@ func _guess_word(word: String) -> void:
 
 
 func _trigger_trap(tok_text: String, tok_key: String) -> void:
-	if p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
+	if not is_file_acquired(p._selected_enc_idx) or p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
 		return
 	p._play_click_sfx()
 	p._removed_duds.append(tok_key)
@@ -351,20 +455,7 @@ func _trigger_trap(tok_text: String, tok_key: String) -> void:
 func _mount_dossier_in_vfs(ef: Dictionary) -> void:
 	if p._shell_engine == null or p._shell_engine.vfs == null:
 		return
-	var base_name: String = str(ef.get("file", "exp.enc")).replace(".enc", ".txt")
-	var vfs_path: String = "/home/operator/expedientes/" + base_name
-	var full_txt: String = "CLASIFICACIÓN: %s\nOBJETIVO: %s\nAFILIACIÓN: %s\n\n%s" % [
-		str(ef.get("classification", "")),
-		str(ef.get("target", "")),
-		str(ef.get("affiliation", "")),
-		str(ef.get("content", "")),
-	]
-	p._shell_engine.vfs._fs[vfs_path] = {"type": "file", "content": full_txt, "perms": "-rw-r--r--"}
-	if p._shell_engine.vfs._fs.has("/home/operator/expedientes"):
-		var dir_node: Dictionary = p._shell_engine.vfs._fs["/home/operator/expedientes"]
-		var children: Array = dir_node.get("children", [])
-		if not children.has(base_name):
-			children.append(base_name)
+	p._shell_engine.vfs.mount_decrypted_dossier(ef)
 
 
 func _count_active_traps(mem_cols: Array) -> int:
@@ -394,50 +485,108 @@ func _on_draw() -> void:
 	var rh: float = sz.y
 	var left_w: float = 258.0
 
-	# Left panel: .ENC Files + Metadata + Reset
-	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(0.0, 0.0, left_w, rh), font, "expedientes.enc", Color("#39FF88"))
+	# Left panel: Scrollable .ENC Files + Metadata + Reset
+	_ensure_valid_selection()
 	var enc_files: Array[Dictionary] = VaultModules.ENC_FILES
-	for idx: int in range(enc_files.size()):
+	var visible_indices: Array[int] = get_visible_file_indices()
+	var total_vis: int = visible_indices.size()
+	var max_scroll: int = maxi(0, total_vis - MAX_VISIBLE_CARDS)
+	_list_scroll = clampi(_list_scroll, 0, max_scroll)
+
+	var decrypted_vis: int = 0
+	for v_idx: int in visible_indices:
+		if bool(p._enc_unlocked.get(v_idx, false)):
+			decrypted_vis += 1
+	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(0.0, 0.0, left_w, rh), font, "expedientes.enc (%d/%d)" % [decrypted_vis, total_vis], Color("#39FF88"))
+
+	var has_scroll: bool = total_vis > MAX_VISIBLE_CARDS
+	var card_w: float = left_w - (32.0 if has_scroll else 24.0)
+	var end_slot: int = mini(total_vis, _list_scroll + MAX_VISIBLE_CARDS)
+	for slot_i: int in range(_list_scroll, end_slot):
+		var idx: int = visible_indices[slot_i]
 		var ef: Dictionary = enc_files[idx]
-		var fy: float = 26.0 + float(idx) * 54.0
+		var row_slot: int = slot_i - _list_scroll
+		var fy: float = 26.0 + float(row_slot) * 51.0
 		var sel: bool = (p._selected_enc_idx == idx)
-		var unlocked: bool = p._enc_unlocked.has(idx)
-		var card_r := Rect2(12.0, fy, left_w - 24.0, 46.0)
-		_canvas.draw_rect(card_r, Color("#102420") if sel else Color("#0B111B"))
-		_canvas.draw_rect(card_r, Color("#39FF88") if sel else Color("#1F2B3D"), false, 1.0)
+		var unlocked: bool = bool(p._enc_unlocked.get(idx, false))
+		var acquired: bool = is_file_acquired(idx)
+		var card_r := Rect2(12.0, fy, card_w, 45.0)
+		var border_col: Color = Color("#39FF88") if sel else (Color("#1F2B3D") if acquired else Color("#18202E"))
+		var bg_col: Color = Color("#102420") if sel else (Color("#0B111B") if acquired else Color("#080C12"))
+		_canvas.draw_rect(card_r, bg_col)
+		_canvas.draw_rect(card_r, border_col, false, 1.0)
 		if font != null:
-			_canvas.draw_string(font, Vector2(20.0, fy + 18.0), str(ef.get("file", "")), HORIZONTAL_ALIGNMENT_LEFT, int(left_w - 40.0), 10, Color("#39FF88") if sel else Color("#EAECF5"))
-			_canvas.draw_string(font, Vector2(20.0, fy + 35.0), "[✓ DESCIFRADO]" if unlocked else "[🔒 CIFRADO AES-512]", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#00E5FF") if unlocked else Color("#FFC857"))
+			if acquired:
+				_canvas.draw_string(font, Vector2(20.0, fy + 17.0), str(ef.get("file", "")), HORIZONTAL_ALIGNMENT_LEFT, int(card_w - 16.0), 10, Color("#39FF88") if sel else Color("#EAECF5"))
+				_canvas.draw_string(font, Vector2(20.0, fy + 34.0), "[✓ DESCIFRADO]" if unlocked else "[🔒 CIFRADO AES-512]", HORIZONTAL_ALIGNMENT_LEFT, int(card_w - 16.0), 10, Color("#00E5FF") if unlocked else Color("#FFC857"))
+			else:
+				_canvas.draw_string(font, Vector2(20.0, fy + 17.0), "[ ? SEÑAL NO ADQUIRIDA ]", HORIZONTAL_ALIGNMENT_LEFT, int(card_w - 16.0), 10, Color("#FFC857") if sel else Color("#586882"))
+				_canvas.draw_string(font, Vector2(20.0, fy + 34.0), "SECTOR %02d // BUSCAR [.ENC]" % (slot_i + 1), HORIZONTAL_ALIGNMENT_LEFT, int(card_w - 16.0), 9, Color("#4D5D73"))
 		_hitboxes.append({"id": "tl_file_%d" % idx, "rect": card_r})
 
+	if has_scroll:
+		# Right-edge scrollbar track + thumb
+		var sb_x: float = left_w - 14.0
+		var sb_top: float = 26.0
+		var sb_h: float = 198.0
+		_canvas.draw_rect(Rect2(sb_x, sb_top, 4.0, sb_h), Color("#111B28"))
+		var thumb_h: float = maxf(24.0, sb_h * (float(MAX_VISIBLE_CARDS) / float(total_vis)))
+		var thumb_y: float = sb_top + (sb_h - thumb_h) * (float(_list_scroll) / float(maxi(1, max_scroll)))
+		_canvas.draw_rect(Rect2(sb_x, thumb_y, 4.0, thumb_h), Color("#39FF88"))
+		# Compact scroll controls row cleanly above METADATOS (y=230..247)
+		var up_r := Rect2(12.0, 230.0, 32.0, 16.0)
+		var dn_r := Rect2(left_w - 44.0, 230.0, 32.0, 16.0)
+		ProfileRendererClass._draw_shell_pill(_canvas, up_r, font, "▲", _list_scroll > 0, Color("#39FF88") if _list_scroll > 0 else Color("#2B394D"))
+		ProfileRendererClass._draw_shell_pill(_canvas, dn_r, font, "▼", _list_scroll < max_scroll, Color("#39FF88") if _list_scroll < max_scroll else Color("#2B394D"))
+		if _list_scroll > 0:
+			_hitboxes.append({"id": "tl_scroll_up", "rect": up_r})
+		if _list_scroll < max_scroll:
+			_hitboxes.append({"id": "tl_scroll_down", "rect": dn_r})
+		if font != null:
+			_canvas.draw_string(font, Vector2(54.0, 242.0), "↕ %d-%d de %d (rueda)" % [_list_scroll + 1, end_slot, total_vis], HORIZONTAL_ALIGNMENT_LEFT, int(left_w - 108.0), 9, Color("#7A869E"))
+
 	var cur_file: Dictionary = enc_files[clampi(p._selected_enc_idx, 0, enc_files.size() - 1)]
-	var cur_unlocked: bool = p._enc_unlocked.has(p._selected_enc_idx)
-	var meta_y: float = 252.0
-	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(12.0, meta_y, left_w - 24.0, 152.0), font, "METADATOS", Color("#2F4563"), Color("#080E16"))
+	var cur_unlocked: bool = bool(p._enc_unlocked.get(p._selected_enc_idx, false))
+	var cur_acquired: bool = is_file_acquired(p._selected_enc_idx)
+	var meta_y: float = 256.0
+	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(12.0, meta_y, left_w - 24.0, 148.0), font, "METADATOS", Color("#2F4563"), Color("#080E16"))
 	if font != null:
 		var metas: Array = [
-			["PESO :", str(cur_file.get("weight", "48.4 KB")), Color("#EAECF5")],
-			["CIFR :", str(cur_file.get("cipher", "AES-512")), Color("#00E5FF")],
-			["HASH :", str(cur_file.get("hash", "0x9F4A")), Color("#7A869E")],
-			["CLAS :", str(cur_file.get("classification", "")), Color("#FFC857")],
-			["RUTA :", "/home/operator/exp/", Color("#39FF88")],
+			["PESO :", str(cur_file.get("weight", "48.4 KB")) if cur_acquired else "---", Color("#EAECF5")],
+			["CIFR :", str(cur_file.get("cipher", "AES-512")) if cur_acquired else "DESCONOCIDO", Color("#00E5FF") if cur_acquired else Color("#586882")],
+			["HASH :", str(cur_file.get("hash", "0x9F4A")) if cur_acquired else "0x????..????", Color("#7A869E")],
+			["CLAS :", str(cur_file.get("classification", "")) if cur_acquired else "SEÑAL OCULTA", Color("#FFC857") if cur_acquired else Color("#586882")],
+			["RUTA :", "/home/operator/expedientes/", Color("#39FF88")],
 		]
 		for i: int in range(metas.size()):
 			var m: Array = metas[i]
 			_canvas.draw_string(font, Vector2(22.0, meta_y + 28.0 + float(i) * 22.0), str(m[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#7A869E"))
 			_canvas.draw_string(font, Vector2(66.0, meta_y + 28.0 + float(i) * 22.0), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, int(left_w - 88.0), 10, m[2])
 
-	var locked_out: bool = (p._enc_attempts <= 0 and not cur_unlocked)
+	var locked_out: bool = (cur_acquired and p._enc_attempts <= 0 and not cur_unlocked)
 	var reset_rect := Rect2(12.0, 418.0, left_w - 24.0, 28.0)
 	var reset_lbl: String = "↺ NUEVA MEMORIA (REMEZCLAR)" if locked_out else "↺ NUEVA MEMORIA"
-	var reset_col: Color = Color("#FF2E88") if locked_out else Color("#39FF88")
+	var reset_col: Color = Color("#FF2E88") if locked_out else (Color("#39FF88") if cur_acquired else Color("#2B394D"))
 	ProfileRendererClass._draw_shell_pill(_canvas, reset_rect, font, reset_lbl, locked_out, reset_col)
-	_hitboxes.append({"id": "tl_reset", "rect": reset_rect})
+	if cur_acquired:
+		_hitboxes.append({"id": "tl_reset", "rect": reset_rect})
 
-	# Right panel: Termlink Memory Dump or Classified Dossier
+	# Right panel: Signal-Locked Hint, Termlink Memory Dump, or Classified Dossier
 	var hx: float = left_w + 14.0
 	var hw: float = maxf(320.0, rw - hx)
 	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(hx, 0.0, hw, rh), font, "KERNEL_LINK v4.08 // VOLCADO DE MEMORIA", Color("#39FF88"), Color("#050B09"))
+
+	if not cur_acquired:
+		var sy: float = 52.0
+		ProfileRendererClass._draw_shell_panel(_canvas, Rect2(hx + 24.0, sy, hw - 48.0, rh - 80.0), font, "SEÑAL NO ADQUIRIDA // ARCHIVO SELLADO", Color("#FFC857"), Color("#0A1018"))
+		if font != null:
+			_canvas.draw_string(font, Vector2(hx + 44.0, sy + 46.0), "[ ? ] EXPEDIENTE TODAVÍA NO INTERCEPTADO", HORIZONTAL_ALIGNMENT_LEFT, int(hw - 88.0), 14, Color("#FFC857"))
+			_canvas.draw_string(font, Vector2(hx + 44.0, sy + 82.0), "PISTA DE RASTREO:", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#00E5FF"))
+			_draw_wrapped_cached(-100 - p._selected_enc_idx, str(cur_file.get("hint", "Explora los nodos [.ENC] durante las misiones o busca tokens en la Terminal.")), Vector2(hx + 44.0, sy + 106.0), hw - 92.0, 20.0, 12, Color("#EAECF5"), font)
+			_canvas.draw_string(font, Vector2(hx + 44.0, sy + 180.0), "CÓMO DESBLOQUEARLO:", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#39FF88"))
+			_canvas.draw_string(font, Vector2(hx + 44.0, sy + 206.0), "1. Captura el nodo cian [.ENC] en misión y completa la extracción.", HORIZONTAL_ALIGNMENT_LEFT, int(hw - 88.0), 11, Color("#9BB0C9"))
+			_canvas.draw_string(font, Vector2(hx + 44.0, sy + 228.0), "2. O encuentra su token en la Terminal (pestaña 03) y ejecuta 'unlock <TOKEN>'.", HORIZONTAL_ALIGNMENT_LEFT, int(hw - 88.0), 11, Color("#9BB0C9"))
+		return
 
 	var mem_cols: Array = _get_cached_memory(p._selected_enc_idx)
 	var active_traps: int = _count_active_traps(mem_cols)

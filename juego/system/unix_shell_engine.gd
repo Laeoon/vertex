@@ -12,6 +12,7 @@ const DefensivePathfinderClass = preload("res://core/agents/defensive_pathfinder
 const VaultStoreClass = preload("res://juego/system/vault_store.gd")
 const VaultModulesClass = preload("res://juego/ui/vault_modules.gd")
 const BadgeRegistryClass = preload("res://juego/system/badge_registry.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 
 const ALL_COMMANDS: Array[String] = [
 	"academy", "badges", "base64", "breach3d", "cat", "cd", "chmod", "clear",
@@ -893,14 +894,16 @@ func _handle_unlock(args: Array[String]) -> Dictionary:
 	if args.is_empty():
 		return {"success": false, "output": "Uso: unlock <TOKEN>"}
 	var token: String = args[0].strip_edges().to_upper()
-	var token_map: Dictionary = {
-		"TOKEN-AS65000-OMEGA": 0,
-		"SHAMIR-CLOVER-9": 1,
-		"KAIN-GENESIS-0": 2,
-	}
-	if not token_map.has(token):
+	var file_idx: int = -1
+	for i: int in range(VaultModulesClass.ENC_FILES.size()):
+		var entry: Dictionary = VaultModulesClass.ENC_FILES[i]
+		if str(entry.get("token", "")).to_upper() == token:
+			file_idx = i
+			break
+	if file_idx < 0:
 		return {"success": false, "output": "unlock: token '%s' inválido o expirado." % token}
-	var file_idx: int = int(token_map[token])
+	var ef: Dictionary = VaultModulesClass.ENC_FILES[file_idx]
+	var fname: String = str(ef.get("file", ""))
 	var vault_state: Dictionary = VaultStoreClass.load_vault()
 	var unlocked: Dictionary = (vault_state.get("enc_unlocked", {}) as Dictionary).duplicate()
 	unlocked[file_idx] = true
@@ -909,11 +912,15 @@ func _handle_unlock(args: Array[String]) -> Dictionary:
 		str(vault_state.get("pinned_menu_track", VaultStoreClass.DEFAULT_PINNED_MENU_TRACK)),
 		str(vault_state.get("pinned_game_track", VaultStoreClass.DEFAULT_PINNED_GAME_TRACK))
 	)
-	var fname: String = str(VaultModulesClass.ENC_FILES[file_idx].get("file", ""))
+	if not fname.is_empty():
+		ProgressUtilClass.mark_enc_discovered(fname)
+	var mounted_path: String = ""
+	if vfs != null:
+		mounted_path = vfs.mount_decrypted_dossier(ef)
 	return {
 		"success": true,
-		"output": "[+] TOKEN VERIFICADO: %s desbloqueado en La Bóveda (Termlink)." % fname,
-		"side_effects": {"unlocked_token": token, "unlocked_file": fname}
+		"output": "[+] TOKEN VERIFICADO: %s desbloqueado en La Bóveda y montado en %s." % [fname, mounted_path],
+		"side_effects": {"unlocked_token": token, "unlocked_file": fname, "mounted_path": mounted_path}
 	}
 
 

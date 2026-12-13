@@ -167,8 +167,16 @@ func _test_autocomplete_secrets_overlay_and_cartridges() -> void:
 	var ssh_res: UnixShellEngineClass.ShellResult = engine.execute("ssh kain@192.168.1.100")
 	_assert(ssh_res.exit_code == 0 and ssh_res.stdout.contains("vertex_root"), "ssh kain@192.168.1.100 revela pista de sudoers")
 
+	_assert(engine.vfs._fs.has("/home/operator/expedientes"), "VFS incluye directorio /home/operator/expedientes")
 	var unl_res: UnixShellEngineClass.ShellResult = engine.execute("unlock TOKEN-AS65000-OMEGA")
 	_assert(unl_res.exit_code == 0 and unl_res.stdout.contains("desbloqueado"), "unlock TOKEN-AS65000-OMEGA desbloquea dossier")
+	var unl_aeon: UnixShellEngineClass.ShellResult = engine.execute("unlock AEON-SOC-404")
+	var unl_helv: UnixShellEngineClass.ShellResult = engine.execute("unlock HELV-BANK-77")
+	var cat_aeon: UnixShellEngineClass.ShellResult = engine.execute("cat /home/operator/expedientes/DOSSIER_AEON.txt")
+	var cat_helv: UnixShellEngineClass.ShellResult = engine.execute("cat /home/operator/expedientes/FACADE_HELVETICO.txt")
+	_assert(unl_aeon.exit_code == 0 and unl_helv.exit_code == 0, "unlock dinamico funciona para AEON-SOC-404 y HELV-BANK-77")
+	_assert(cat_aeon.exit_code == 0 and cat_aeon.stdout.contains("SIEM Centinela") and cat_helv.exit_code == 0 and cat_helv.stdout.contains("Consorcio Helvético"),
+		"unlock monta expedientes descifrados legibles en /home/operator/expedientes/")
 	VaultStoreClass.save_vault(
 		prev_vault.get("enc_unlocked", {}),
 		str(prev_vault.get("pinned_menu_track", VaultStoreClass.DEFAULT_PINNED_MENU_TRACK)),

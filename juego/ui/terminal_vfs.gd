@@ -58,7 +58,12 @@ var _fs: Dictionary = {
 	"/home/operator": {
 		"type": "dir",
 		"root_only": false,
-		"children": ["readme.txt", "network_targets.txt"]
+		"children": ["readme.txt", "network_targets.txt", "expedientes"]
+	},
+	"/home/operator/expedientes": {
+		"type": "dir",
+		"root_only": false,
+		"children": []
 	},
 	"/home/operator/readme.txt": {
 		"type": "file",
@@ -73,7 +78,7 @@ var _fs: Dictionary = {
 	"/secrets": {
 		"type": "dir",
 		"root_only": true,
-		"children": ["blueprint.txt", "kain_notes.txt", "vex_hr_purged.dat", "aeon_biometric.sha", "dossier_unlock.tok"]
+		"children": ["blueprint.txt", "kain_notes.txt", "vex_hr_purged.dat", "aeon_biometric.sha", "dossier_unlock.tok", "facade_tokens.log"]
 	},
 	"/secrets/blueprint.txt": {
 		"type": "file",
@@ -83,22 +88,27 @@ var _fs: Dictionary = {
 	"/secrets/kain_notes.txt": {
 		"type": "file",
 		"root_only": true,
-		"content": "REGISTRO DE KAIN:\n'La red no puede segmentarse sin consecuencias. Cada arista eliminada redistribuye la presión de flujo.'"
+		"content": "REGISTRO DE KAIN:\n'La red no puede segmentarse sin consecuencias. Cada arista eliminada redistribuye la presión de flujo.'\nTOKEN N0X: KAIN-GENESIS-0\nTOKEN KAIN: KAIN-BUS-01"
 	},
 	"/secrets/vex_hr_purged.dat": {
 		"type": "file",
 		"root_only": true,
-		"content": "EXPEDIENTE PURGADO // EMP-0042: VEX\nRol previo: Arquitecto Principal de Ruteo Dinámico AS-65000.\nNota: Historial borrado tras incidente Genesis. Contratado a ciegas por EXFIL."
+		"content": "EXPEDIENTE PURGADO // EMP-0042: VEX\nRol previo: Arquitecto Principal de Ruteo Dinámico AS-65000.\nNota: Historial borrado tras incidente Genesis. Contratado a ciegas por EXFIL.\nTOKEN VEX: SHAMIR-CLOVER-9"
 	},
 	"/secrets/aeon_biometric.sha": {
 		"type": "file",
 		"root_only": true,
-		"content": "SHA256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nSUJETO: COMANDANTE AEON // ESTADO: Máscara vocal encapsulada por protocolo autónomo CORDON."
+		"content": "SHA256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nSUJETO: COMANDANTE AEON // ESTADO: Órdenes SOC interceptadas por CORDON.\nTOKEN AEON: AEON-SOC-404"
 	},
 	"/secrets/dossier_unlock.tok": {
 		"type": "file",
 		"root_only": true,
-		"content": "TOKEN-AS65000-OMEGA\nUsa 'unlock TOKEN-AS65000-OMEGA' en la consola para desencriptar el dossier clasificado en La Bóveda."
+		"content": "TOKEN-AS65000-OMEGA\nUsa 'unlock TOKEN-AS65000-OMEGA' en la consola para desencriptar el dossier clasificado en La Bóveda.\nDAEMONS S0: EXFIL-S0-02 | FUZZ-S0-03 | CORDON-S0-04"
+	},
+	"/secrets/facade_tokens.log": {
+		"type": "file",
+		"root_only": true,
+		"content": "REGISTRO DE FACHADAS ACTIVAS (ACTO I):\n- Consorcio Helvético : HELV-BANK-77\n- Darknet Syndicate   : SYN-ZERO-19\n- SIEM Centinela      : SOC-BLIND-03\nUsa 'unlock <TOKEN>' para descifrar su expediente en La Bóveda."
 	},
 	"/usr": {
 		"type": "dir",
@@ -164,6 +174,32 @@ var _fs: Dictionary = {
 		"content": "session opened for user operator by (uid=1000)\nauthentication failure for user root from /dev/tty1"
 	}
 }
+
+
+func mount_decrypted_dossier(ef: Dictionary) -> String:
+	var dir_path: String = "/home/operator/expedientes"
+	if not _fs.has(dir_path):
+		_fs[dir_path] = {"type": "dir", "root_only": false, "children": []}
+		if _fs.has("/home/operator"):
+			var home_children: Array = _fs["/home/operator"].get("children", [])
+			if not home_children.has("expedientes"):
+				home_children.append("expedientes")
+
+	var base_name: String = str(ef.get("file", "expediente.enc")).replace(".enc", ".txt")
+	var vfs_path: String = dir_path + "/" + base_name
+	var full_txt: String = "TÍTULO: %s\nCLASIFICACIÓN: %s\nOBJETIVO: %s\nAFILIACIÓN: %s\n\n%s" % [
+		str(ef.get("title", "")),
+		str(ef.get("classification", "")),
+		str(ef.get("target", "")),
+		str(ef.get("affiliation", "")),
+		str(ef.get("content", "")),
+	]
+	_fs[vfs_path] = {"type": "file", "root_only": false, "content": full_txt, "perms": "-rw-r--r--"}
+	var dir_node: Dictionary = _fs[dir_path]
+	var children: Array = dir_node.get("children", [])
+	if not children.has(base_name):
+		children.append(base_name)
+	return vfs_path
 
 
 func normalize_path(target: String) -> String:

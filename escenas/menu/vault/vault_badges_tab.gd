@@ -6,6 +6,7 @@ extends RefCounted
 const BrandClass = preload("res://juego/ui/brand.gd")
 const ProfileRendererClass = preload("res://escenas/menu/profile_renderer.gd")
 const VaultModules = preload("res://juego/ui/vault_modules.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 
 const RARITY_COLORS: Dictionary = {
 	"COMÚN": Color("#00E5FF"),
@@ -64,13 +65,60 @@ func select_node(idx: int) -> void:
 		_canvas.queue_redraw()
 
 
+func get_node_live_state(node_id: String, fallback_unlocked: bool = false, fallback_progress: float = 0.0) -> Dictionary:
+	var enc_map: Dictionary = p._enc_unlocked if p != null and p._enc_unlocked is Dictionary else {}
+	var prog: Dictionary = p.progress if p != null and p.progress is Dictionary else {}
+	var golden_raw: Variant = prog.get("golden_nodes", {})
+	var golden_map: Dictionary = golden_raw if golden_raw is Dictionary else {}
+
+	var enc_count: int = 0
+	for k in enc_map.keys():
+		if bool(enc_map.get(k, false)):
+			enc_count += 1
+
+	var golden_count: int = 0
+	for gk in golden_map.keys():
+		if bool(golden_map.get(gk, false)):
+			golden_count += 1
+
+	var act1_shamir: int = 0
+	for boss_key: String in ["heist_n5", "hacker_n5", "cyber_n4"]:
+		if bool(golden_map.get(boss_key, false)):
+			act1_shamir += 1
+
+	match node_id:
+		"ux_termlink":
+			var unl: bool = enc_count >= 1
+			return {"unlocked": unl, "progress": 1.0 if unl else 0.0}
+		"ux_dossiers":
+			var op_count: int = 0
+			for op_idx: int in [1, 2, 3]:
+				if bool(enc_map.get(op_idx, false)):
+					op_count += 1
+			return {"unlocked": op_count >= 3, "progress": float(op_count) / 3.0}
+		"golden_node":
+			var unl_g: bool = golden_count >= 1
+			return {"unlocked": unl_g, "progress": 1.0 if unl_g else 0.0}
+		"ux_shamir":
+			return {"unlocked": act1_shamir >= 3, "progress": float(act1_shamir) / 3.0}
+		"root_genesis":
+			var s0_open: bool = ProgressUtilClass.is_sector0_unlocked(prog)
+			var unl_rg: bool = s0_open or bool(enc_map.get(0, false))
+			return {"unlocked": unl_rg, "progress": 1.0 if unl_rg else (float(act1_shamir) / 3.0)}
+	return {"unlocked": fallback_unlocked, "progress": fallback_progress}
+
+
+func _resolve_node_state(nd: Dictionary) -> Dictionary:
+	return get_node_live_state(str(nd.get("id", "")), bool(nd.get("unlocked", false)), float(nd.get("progress", 0.0)))
+
+
 func equip_selected() -> bool:
 	var tree: Dictionary = VaultModules.SKILL_TREES.get(_active_tree, {})
 	var nodes: Array = tree.get("nodes", [])
 	if _selected_node_idx < 0 or _selected_node_idx >= nodes.size():
 		return false
 	var node: Dictionary = nodes[_selected_node_idx]
-	if not bool(node.get("unlocked", false)):
+	if not bool(_resolve_node_state(node).get("unlocked", false)):
 		return false
 	p._featured_badge_title = str(node.get("title", "ENLACE INICIAL"))
 	p._save_profile()
@@ -175,7 +223,7 @@ func _on_draw() -> void:
 		var tr_nodes: Array = tr_dict.get("nodes", [])
 		total_nodes += tr_nodes.size()
 		for nd: Dictionary in tr_nodes:
-			if bool(nd.get("unlocked", false)):
+			if bool(_resolve_node_state(nd).get("unlocked", false)):
 				unlocked_nodes += 1
 
 	if font != null:
@@ -204,7 +252,7 @@ func _on_draw() -> void:
 			var tr_nodes: Array = tr.get("nodes", [])
 			var done: int = 0
 			for nd: Dictionary in tr_nodes:
-				if bool(nd.get("unlocked", false)):
+				if bool(_resolve_node_state(nd).get("unlocked", false)):
 					done += 1
 			var by: float = 36.0 + float(idx) * 21.0
 			var t_col: Color = tr.get("color", Color("#00E5FF"))
@@ -307,7 +355,7 @@ func _draw_skill_tree_graph(graph_rect: Rect2, tree: Dictionary, font: Font) -> 
 		var pb: Vector2 = px_pts[b]
 		var na: Dictionary = nodes[a]
 		var nb: Dictionary = nodes[b]
-		var active: bool = bool(na.get("unlocked", false)) and bool(nb.get("unlocked", false))
+		var active: bool = bool(_resolve_node_state(na).get("unlocked", false)) and bool(_resolve_node_state(nb).get("unlocked", false))
 		var edge_col: Color = Color(tree_col.r, tree_col.g, tree_col.b, 0.65) if active else Color("#1C283B")
 		var lw: float = 2.0 if active else 1.0
 
@@ -370,7 +418,7 @@ func _draw_skill_tree_graph(graph_rect: Rect2, tree: Dictionary, font: Font) -> 
 func _draw_tree_node_shape(pt: Vector2, r: float, nd: Dictionary, tree_id: String, is_sel: bool, font: Font) -> void:
 	var rarity: String = str(nd.get("rarity", "COMÚN"))
 	var base_col: Color = RARITY_COLORS.get(rarity, Color("#00E5FF"))
-	var unlocked: bool = bool(nd.get("unlocked", false))
+	var unlocked: bool = bool(_resolve_node_state(nd).get("unlocked", false))
 	var col: Color = Color.WHITE if is_sel else (base_col if unlocked else Color("#455168"))
 	var fill_col: Color = Color("#0E192B") if unlocked else Color("#080C14")
 	var lw: float = 2.6 if is_sel else (1.8 if unlocked else 1.1)
@@ -420,7 +468,8 @@ func _draw_holo_inspector(rect: Rect2, tree: Dictionary, font: Font) -> void:
 	var nd: Dictionary = nodes[idx]
 	var rarity: String = str(nd.get("rarity", "COMÚN"))
 	var col: Color = RARITY_COLORS.get(rarity, Color("#00E5FF"))
-	var unlocked: bool = bool(nd.get("unlocked", false))
+	var live_st: Dictionary = _resolve_node_state(nd)
+	var unlocked: bool = bool(live_st.get("unlocked", false))
 
 	ProfileRendererClass._draw_shell_panel(_canvas, rect, font, "HOLO-CHIP 2.5D // INSPECTOR", col)
 
@@ -443,7 +492,7 @@ func _draw_holo_inspector(rect: Rect2, tree: Dictionary, font: Font) -> void:
 		_draw_wrapped_text(body_txt, Vector2(ix + 18.0, iy + 234.0), iw - 36.0, 17.0, 11, Color("#EAECF5"), font)
 
 		var py: float = iy + ih - 94.0
-		var prog: float = float(nd.get("progress", 0.0))
+		var prog: float = float(live_st.get("progress", 0.0))
 		_canvas.draw_string(font, Vector2(ix + 18.0, py), "PROGRESO: %d%%" % int(round(prog * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#7A869E"))
 		_draw_bar(Rect2(ix + 18.0, py + 10.0, iw - 36.0, 10.0), prog, col)
 
