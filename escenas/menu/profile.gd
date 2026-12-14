@@ -132,6 +132,21 @@ func _ready() -> void:
 	if am != null and am.has_method("play_menu_music"):
 		am.play_menu_music()
 
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
+		qa_panel.qa_state_changed.connect(_on_qa_state_changed)
+
+
+func _on_qa_state_changed() -> void:
+	_active_slot = SlotManagerClass.get_active_slot()
+	_load_profile()
+	_load_stats()
+	if _termlink_canvas != null and is_instance_valid(_termlink_canvas):
+		_termlink_canvas.queue_redraw()
+	if _badges_canvas != null and is_instance_valid(_badges_canvas):
+		_badges_canvas.queue_redraw()
+	queue_redraw()
+
 
 func _process(delta: float) -> void:
 	_pulse += delta
@@ -486,19 +501,20 @@ func _execute_cli_command(cmd: String) -> void:
 	elif trimmed == "fastfetch":
 		_cli_output_lines.append("OS: VertexOS 4.7 | Host: boveda-lab | User: %s | 60 FPS" % player_name)
 		return
-	var shell_out: String = _shell_engine.execute_command_line(trimmed)
+	var shell_res: UnixShellEngine.ShellResult = _shell_engine.execute(trimmed)
+	var shell_out: String = shell_res.combined_output()
 	if shell_out == "__CLEAR__":
 		_cli_output_lines.clear()
 		return
 	if not shell_out.is_empty():
 		_cli_output_lines.append(shell_out)
-	if trimmed.to_lower().begins_with("unlock "):
-		_load_profile()
-		_load_stats()
-		if _termlink_canvas != null and is_instance_valid(_termlink_canvas):
-			_termlink_canvas.queue_redraw()
-		if _badges_canvas != null and is_instance_valid(_badges_canvas):
-			_badges_canvas.queue_redraw()
+	var se: Dictionary = shell_res.side_effects
+	if trimmed.to_lower().begins_with("unlock ") or bool(se.get("reload_state", false)):
+		_on_qa_state_changed()
+	if not se.is_empty():
+		var qa_panel: Node = get_node_or_null("/root/QaPanel")
+		if qa_panel != null and qa_panel.has_method("apply_shell_side_effects"):
+			qa_panel.apply_shell_side_effects(se)
 
 	var lesson: Dictionary = VaultModules.TERMINAL_ACADEMY_LESSONS[_active_cli_course]
 	var steps: Array = lesson.get("steps", [])

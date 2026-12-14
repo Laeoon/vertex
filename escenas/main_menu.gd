@@ -52,6 +52,12 @@ func _ready() -> void:
 	font = BrandClass.font_regular()
 	font_size = ThemeDB.fallback_font_size
 	big_font_size = font_size + 14
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
+		qa_panel.qa_state_changed.connect(func() -> void:
+			progress = ProgressUtil.cargar_progreso()
+			queue_redraw()
+		)
 
 	_main_items = [
 		{"label": loc("menu.play"), "desc": loc("menu.play_desc"), "action": "play", "icon_path": "res://assets/icons/menu_play.png", "icon_tex": null, "vector_icon": "play"},

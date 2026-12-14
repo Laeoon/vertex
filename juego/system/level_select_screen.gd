@@ -93,6 +93,12 @@ func _ready() -> void:
 	font = BrandClass.font_regular()
 	font_size = ThemeDB.fallback_font_size
 	big_font_size = font_size + 10
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
+		qa_panel.qa_state_changed.connect(func() -> void:
+			progress = ProgressUtil.cargar_progreso()
+			queue_redraw()
+		)
 	small_font_size = maxi(10, font_size - 2)
 
 	_cinematic_overlay = CinematicOverlayClass.new()

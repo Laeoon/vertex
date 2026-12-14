@@ -1,0 +1,176 @@
+extends Node
+
+## Test Suite: Secret QA Root Superuser Service, CLI commands & Data-Driven F9 Panel
+
+const QaRootServiceClass = preload("res://juego/system/qa_root_service.gd")
+const QaPanelScript = preload("res://juego/ui/qa_panel_overlay.gd")
+const UnixShellEngineClass = preload("res://juego/system/unix_shell_engine.gd")
+const SlotManagerClass = preload("res://juego/system/slot_manager.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
+const VaultStoreClass = preload("res://juego/system/vault_store.gd")
+
+var _passed: int = 0
+var _failed: int = 0
+
+
+func _ready() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	print("--- START TEST QA ROOT SUPERUSER ---")
+	var orig_slot: int = SlotManagerClass.get_active_slot()
+	QaRootServiceClass.logout()
+
+	test_secret_hidden_before_auth()
+	test_auth_via_su_and_qa_cli()
+	test_slot1_sector0_lock_override()
+	test_dynamic_catalogs_and_mutations()
+	test_qa_panel_open_refresh_close_and_esc()
+
+	# Clean up test state
+	SlotManagerClass.delete_slot(3)
+	SlotManagerClass.set_active_slot(orig_slot)
+	QaRootServiceClass.set_world_override("sector0", "")
+	QaRootServiceClass.logout()
+
+	print("---")
+	print("Results: %d passed, %d failed" % [_passed, _failed])
+	if _failed > 0:
+		push_error("QA ROOT SUPERUSER SUITE FAILED")
+	await get_tree().create_timer(0.05).timeout
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if cond:
+		_passed += 1
+		print("PASS: %s" % msg)
+	else:
+		_failed += 1
+		push_error("FAIL: %s" % msg)
+
+
+func test_secret_hidden_before_auth() -> void:
+	var sh := UnixShellEngineClass.new()
+	_assert(not UnixShellEngineClass.ALL_COMMANDS.has("qa"), "Command 'qa' is hidden from public ALL_COMMANDS")
+	var help_out: String = sh.execute_command_line("help")
+	_assert(not help_out.contains("qa help") and not help_out.contains("devroot"), "Normal 'help' does not expose secret QA commands")
+	var res: UnixShellEngineClass.ShellResult = sh.execute("qa status")
+	_assert(res.exit_code != 0 and res.combined_output().contains("no encontrado"), "Unauthenticated 'qa status' pretends command does not exist")
+	_assert(not QaRootServiceClass.is_authenticated(), "QA session starts unauthenticated")
+
+
+func test_auth_via_su_and_qa_cli() -> void:
+	var sh := UnixShellEngineClass.new()
+	var res := sh.execute("su devroot")
+	_assert(res.exit_code == 0, "'su devroot' succeeds")
+	_assert(QaRootServiceClass.is_authenticated(), "'su devroot' authenticates QA Root session")
+	_assert(bool(res.side_effects.get("open_qa_panel", false)), "'su devroot' emits open_qa_panel side effect")
+
+	var help_authed: String = sh.execute_command_line("help")
+	_assert(help_authed.contains("QA ROOT ACTIVO"), "Authenticated 'help' shows QA hint")
+
+	var qa_help := sh.execute("qa help")
+	_assert(qa_help.exit_code == 0 and qa_help.stdout.contains("qa unlock"), "'qa help' lists QA commands once authenticated")
+
+	QaRootServiceClass.logout()
+	_assert(not QaRootServiceClass.is_authenticated(), "logout revokes QA auth")
+
+	var res2 := sh.execute("qa auth vertex-qa")
+	_assert(res2.exit_code == 0 and QaRootServiceClass.is_authenticated(), "'qa auth vertex-qa' authenticates cleanly")
+
+
+func test_slot1_sector0_lock_override() -> void:
+	SlotManagerClass.set_active_slot(1)
+	QaRootServiceClass.set_world_override("sector0", "")
+	_assert(ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "Slot 1 defaults to Sector 0 unlocked")
+
+	var sh := UnixShellEngineClass.new()
+	var lock_res := sh.execute("qa lock sector0")
+	_assert(lock_res.exit_code == 0, "'qa lock sector0' executes cleanly")
+	_assert(not ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "QA override locks Sector 0 even on Slot 1")
+	_assert(not ProgressUtilClass.is_sector0_unlocked({}), "QA override locks Sector 0 even when empty dict passed")
+
+	var unlock_res := sh.execute("qa unlock sector0")
+	_assert(unlock_res.exit_code == 0, "'qa unlock sector0' executes cleanly")
+	_assert(ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "QA override unlocks Sector 0 again")
+
+	QaRootServiceClass.set_world_override("sector0", "")
+
+
+func test_dynamic_catalogs_and_mutations() -> void:
+	SlotManagerClass.set_active_slot(3)
+	SlotManagerClass.delete_slot(3)
+
+	var worlds := QaRootServiceClass.get_worlds_catalog()
+	var tuts := QaRootServiceClass.get_tutorials_catalog()
+	var encs := QaRootServiceClass.get_enc_catalog()
+	var cins := QaRootServiceClass.get_cinematics_catalog()
+	_assert(worlds.size() >= 4, "Dynamic worlds catalog loads all 4 worlds (got %d)" % worlds.size())
+	_assert(tuts.size() >= 10, "Dynamic tutorials catalog loads all 10 tutorials (got %d)" % tuts.size())
+	_assert(encs.size() == 11, "Dynamic .ENC catalog loads all 11 dossiers (got %d)" % encs.size())
+	_assert(cins.size() >= 25, "Dynamic cinematics catalog loads all cinematics (got %d)" % cins.size())
+
+	var sh := UnixShellEngineClass.new()
+	sh.execute("qa unlock world heist")
+	_assert(ProgressUtilClass.is_world_unlocked("heist", ProgressUtilClass.cargar_progreso()), "qa unlock world heist opens Heist without tutorials")
+	sh.execute("qa lock world heist")
+	_assert(not ProgressUtilClass.is_world_unlocked("heist", ProgressUtilClass.cargar_progreso()), "qa lock world heist locks Heist")
+
+	sh.execute("qa unlock level heist_n1 2")
+	_assert(ProgressUtilClass.get_stars("heist_n1") == 2, "qa unlock level sets 2 stars on heist_n1")
+	sh.execute("qa lock level heist_n1")
+	_assert(ProgressUtilClass.get_stars("heist_n1") == 0, "qa lock level clears stars on heist_n1")
+
+	sh.execute("qa unlock golden all")
+	var prog_g := ProgressUtilClass.cargar_progreso()
+	_assert(ProgressUtilClass.has_golden_node("heist_n5", prog_g) and ProgressUtilClass.has_golden_node("hacker_n5", prog_g) and ProgressUtilClass.has_golden_node("cyber_n4", prog_g), "qa unlock golden all collects all 3 Golden Nodes")
+	_assert(ProgressUtilClass.is_sector0_unlocked(prog_g), "Collecting all 3 Golden Nodes opens Sector 0 on Slot 3")
+
+	sh.execute("qa unlock enc 5")
+	_assert(QaRootServiceClass.is_enc_decrypted(5), "qa unlock enc 5 decrypts .ENC #5")
+	sh.execute("qa lock enc 5")
+	_assert(not QaRootServiceClass.is_enc_decrypted(5), "qa lock enc 5 re-locks .ENC #5")
+
+	sh.execute("qa unlock all")
+	var prog_all := ProgressUtilClass.cargar_progreso()
+	var vault_all := VaultStoreClass.load_vault()
+	_assert(int(prog_all.get("total_stars", 0)) >= 60, "qa unlock all populates stars across levels and tutorials")
+	_assert((vault_all.get("enc_unlocked", {}) as Dictionary).size() == 11, "qa unlock all decrypts all 11 .ENC files")
+
+	ProgressUtilClass.mark_cinematic_seen("act1_heist_intro")
+	_assert(ProgressUtilClass.has_seen_cinematic("act1_heist_intro"), "Cinematic marked seen")
+	sh.execute("qa lock cinematics")
+	_assert(not ProgressUtilClass.has_seen_cinematic("act1_heist_intro"), "qa lock cinematics resets seen cinematics")
+
+	sh.execute("qa reset-slot")
+	_assert(int(ProgressUtilClass.cargar_progreso().get("total_stars", 0)) == 0, "qa reset-slot clears active slot progress")
+
+
+func test_qa_panel_open_refresh_close_and_esc() -> void:
+	var panel: CanvasLayer = QaPanelScript.new()
+	add_child(panel)
+	_assert(not panel.is_open(), "QaPanel starts hidden")
+
+	QaRootServiceClass.authenticate("devroot")
+	panel.open()
+	_assert(panel.is_open(), "QaPanel opens cleanly when authenticated")
+	_assert(panel._tabs != null and panel._tabs.get_tab_count() == 5, "QaPanel builds all 5 interactive tabs")
+
+	# ESC closes panel cleanly
+	var esc_ev := InputEventKey.new()
+	esc_ev.pressed = true
+	esc_ev.keycode = KEY_ESCAPE
+	panel._input(esc_ev)
+	_assert(not panel.is_open(), "ESC closes QaPanel")
+
+	# F9 toggles panel open when authenticated
+	var f9_ev := InputEventKey.new()
+	f9_ev.pressed = true
+	f9_ev.keycode = KEY_F9
+	panel._input(f9_ev)
+	_assert(panel.is_open(), "F9 opens QaPanel when authenticated")
+
+	panel.close()
+	panel.queue_free()

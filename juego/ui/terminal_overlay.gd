@@ -304,6 +304,11 @@ func _execute_command(raw_cmd: String) -> void:
 		for line in out_str.split("\n"):
 			_output_lines.append(line)
 
+	if not res.side_effects.is_empty():
+		var qa_panel: Node = get_node_or_null("/root/QaPanel")
+		if qa_panel != null and qa_panel.has_method("apply_shell_side_effects"):
+			qa_panel.apply_shell_side_effects(res.side_effects)
+
 	_history.append(trimmed)
 	_trim_lines()
 	queue_redraw()

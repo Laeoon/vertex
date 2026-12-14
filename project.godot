@@ -25,6 +25,7 @@ LocaleManager="*res://core/locale/locale_manager.tscn"
 SettingsManager="*res://core/autoloads/settings_manager.gd"
 SceneTransition="*res://core/autoloads/scene_transition.gd"
 AudioManager="*res://core/autoloads/audio_manager.gd"
+QaPanel="*res://juego/ui/qa_panel_overlay.gd"
 
 [display]
 

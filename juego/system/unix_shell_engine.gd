@@ -13,6 +13,7 @@ const VaultStoreClass = preload("res://juego/system/vault_store.gd")
 const VaultModulesClass = preload("res://juego/ui/vault_modules.gd")
 const BadgeRegistryClass = preload("res://juego/system/badge_registry.gd")
 const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
+const QaRootServiceClass = preload("res://juego/system/qa_root_service.gd")
 
 const ALL_COMMANDS: Array[String] = [
 	"academy", "badges", "base64", "breach3d", "cat", "cd", "chmod", "clear",
@@ -456,7 +457,10 @@ func _execute_single(cmd_line: String) -> Dictionary:
 
 	match cmd:
 		"help":
-			return {"success": true, "output": "Comandos UNIX/POSIX disponibles:\n  ls [-l] [-a] [ruta] | cd [ruta] | pwd | cat <arch> | echo <txt>\n  mkdir [-p] <dir> | touch <arch> | cp <src> <dst> | mv <src> <dst> | rm [-rf] <ruta>\n  grep [-i] [-n] <pat> <arch> | find [ruta] [-name <pat>] | head / tail / wc\n  ps [aux] | kill <pid> | chmod <mod> <arch> | base64 [-d] | history\n  Tácticos: status | traceroute [nodo] | nmap <nodo> | netstat | ping <nodo>\n  Secretos & Bóveda: sudo <cmd> | ssh <host> | decrypt --list | unlock <token> | badges\n  Cartuchos Retro: games | play <breach3d|netcycle|rogue|icebreaker>\n  Redirecciones: > , >>  |  Pipes: |  |  Autocompletado: [TAB]"}
+			var help_txt: String = "Comandos UNIX/POSIX disponibles:\n  ls [-l] [-a] [ruta] | cd [ruta] | pwd | cat <arch> | echo <txt>\n  mkdir [-p] <dir> | touch <arch> | cp <src> <dst> | mv <src> <dst> | rm [-rf] <ruta>\n  grep [-i] [-n] <pat> <arch> | find [ruta] [-name <pat>] | head / tail / wc\n  ps [aux] | kill <pid> | chmod <mod> <arch> | base64 [-d] | history\n  Tácticos: status | traceroute [nodo] | nmap <nodo> | netstat | ping <nodo>\n  Secretos & Bóveda: sudo <cmd> | ssh <host> | decrypt --list | unlock <token> | badges\n  Cartuchos Retro: games | play <breach3d|netcycle|rogue|icebreaker>\n  Redirecciones: > , >>  |  Pipes: |  |  Autocompletado: [TAB]"
+			if QaRootServiceClass.is_authenticated():
+				help_txt += "\n  [QA ROOT ACTIVO] qa help | qa panel | [F9] Abrir panel gráfico QA"
+			return {"success": true, "output": help_txt}
 		"pwd":
 			return {"success": true, "output": vfs.current_path}
 		"whoami":
@@ -639,10 +643,19 @@ func _execute_single(cmd_line: String) -> Dictionary:
 			vfs.is_root = true
 			return _execute_single(" ".join(args))
 		"su":
+			if args.size() > 0 and QaRootServiceClass.authenticate(args[0]):
+				vfs.is_root = true
+				return {
+					"success": true,
+					"output": "[+] QA ROOT SUPERUSER ACTIVADO (UID=0). Pulsa [F9] en cualquier pantalla o ejecuta 'qa help'.",
+					"side_effects": {"open_qa_panel": true, "reload_state": true},
+				}
 			if args.size() > 0 and args[0] in ["as65000-root", "kain99", "cyber26"]:
 				vfs.is_root = true
 				return {"success": true, "output": "[+] Sesión elevada a root (UID=0)."}
 			return {"success": false, "output": "su: usa 'su <password>' o 'sudo <comando>'"}
+		"qa":
+			return QaRootServiceClass.execute_qa_cli(args, _game_context)
 		"ssh":
 			return _handle_ssh(args)
 		"decrypt":

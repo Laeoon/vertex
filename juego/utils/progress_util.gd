@@ -26,7 +26,7 @@ static func cargar_progreso() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var err: int = cfg.load(get_progress_file_path())
 	if err != OK:
-		return {"seen_cinematics": {}, "golden_nodes": {}, "discovered_enc": {}, "konami_unlocked": false, "total_stars": 0}
+		return {"seen_cinematics": {}, "golden_nodes": {}, "discovered_enc": {}, "qa_overrides": {}, "konami_unlocked": false, "total_stars": 0}
 	var result: Dictionary = {}
 	var total_stars: int = 0
 	if cfg.has_section("estrellas"):
@@ -55,6 +55,13 @@ static func cargar_progreso() -> Dictionary:
 			if cfg.get_value("discovered_enc", k, false):
 				discovered_enc[str(k)] = true
 	result["discovered_enc"] = discovered_enc
+	var qa_overrides: Dictionary = {}
+	if cfg.has_section("qa"):
+		for k in cfg.get_section_keys("qa"):
+			var v: String = str(cfg.get_value("qa", k, "")).strip_edges().to_lower()
+			if not v.is_empty():
+				qa_overrides[str(k)] = v
+	result["qa_overrides"] = qa_overrides
 	result["konami_unlocked"] = bool(cfg.get_value("unlocks", "konami_sector0", false))
 	return result
 
@@ -104,11 +111,27 @@ static func cargar_misiones(missions: Array[Dictionary]) -> void:
 ## - "heist": Requiere General + tutorial2 y tutorial6 (sensores y presupuesto).
 ## - "hacker": Requiere General + tut_hacker_1..tut_hacker_4.
 ## - "cybersecurity": Requiere General + tut_defensa_1 y tut_defensa_2.
+static func _get_qa_override(key: String, progress_data: Dictionary = {}) -> String:
+	if not progress_data.is_empty() and progress_data.has("qa_overrides") and progress_data["qa_overrides"] is Dictionary:
+		var qd: Dictionary = progress_data["qa_overrides"]
+		return str(qd.get(key, "")).strip_edges().to_lower()
+	var cfg := ConfigFile.new()
+	if cfg.load(get_progress_file_path()) == OK:
+		return str(cfg.get_value("qa", key, "")).strip_edges().to_lower()
+	return ""
+
+
 static func is_world_unlocked(world_id: String, progress: Dictionary) -> bool:
 	if world_id == "tutorials":
 		return true
 	if world_id == "sector0" or world_id == "secret":
 		return is_sector0_unlocked(progress)
+
+	var qa_ov: String = _get_qa_override("world_" + world_id, progress)
+	if qa_ov == "unlocked":
+		return true
+	if qa_ov == "locked":
+		return false
 
 	var general_done: bool = progress.get("tutorial1", 0) > 0 and progress.get("tutorial3", 0) > 0
 	if not general_done:
@@ -134,8 +157,16 @@ static func get_world_lock_reason(world_id: String, progress: Dictionary) -> Str
 		return ""
 	if world_id == "sector0" or world_id == "secret":
 		if not is_sector0_unlocked(progress):
+			if _get_qa_override("sector0_override", progress) == "locked":
+				return "BLOQUEADO MANUALMENTE (QA)"
 			return "REQ: 3 NODOS DORADOS (JEFES ACTO 1)"
 		return ""
+
+	var qa_ov: String = _get_qa_override("world_" + world_id, progress)
+	if qa_ov == "unlocked":
+		return ""
+	if qa_ov == "locked":
+		return "BLOQUEADO MANUALMENTE (QA)"
 
 	var general_done: bool = progress.get("tutorial1", 0) > 0 and progress.get("tutorial3", 0) > 0
 	if not general_done:
@@ -260,6 +291,11 @@ static func get_discovered_enc_files(progress_data: Dictionary = {}) -> Dictiona
 ## Desbloqueo de Sector 0: el perfil principal de pruebas (Slot 1) permanece abierto;
 ## los perfiles nuevos (Slot 2/3) requieren los 3 Nodos Dorados del Acto 1 o código Konami.
 static func is_sector0_unlocked(progress_data: Dictionary = {}) -> bool:
+	var qa_ov: String = _get_qa_override("sector0_override", progress_data)
+	if qa_ov == "locked":
+		return false
+	if qa_ov == "unlocked":
+		return true
 	if SlotManagerClass.get_active_slot() == 1:
 		return true
 	if bool(progress_data.get("konami_unlocked", false)):
