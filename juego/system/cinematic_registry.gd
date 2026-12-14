@@ -43,7 +43,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("0a180f"),
 		"world": "hacker",
 		"frequency": "133.70 MHz // SHADOW-BUS",
-		"bio": "Líder bromista de DedZ0ne. Adicto al café, la plata y tumbar servidores por diversión hasta que un correo trampa le metió un dron por la ventana."
+		"bio": "Líder bromista de DedZ0ne. Adicto al café, al dinero y a derribar servidores por diversión hasta que un correo trampa le lanzó un dron por la ventana."
 	},
 	"AEON": {
 		"id": "AEON",
@@ -53,7 +53,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("071420"),
 		"world": "cybersecurity",
 		"frequency": "108.40 MHz // PERIMETER-SOC",
-		"bio": "Veterano recto y recién ascendido del turno nocturno. Protege su red al pie de la letra, pero empieza a notar que la voz de su jefa en radio no suena humana."
+		"bio": "Veterano recto y recién ascendido del turno nocturno. Protege su red al pie de la letra, pero empieza a notar que la voz de su directora en la radio no suena humana."
 	},
 	"KAIN": {
 		"id": "KAIN",
@@ -83,7 +83,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("0a180f"),
 		"world": "hacker",
 		"frequency": "137.40 MHz // FUZZ-BUS",
-		"bio": "Broker burlón e invasivo cuyas transmisiones arrastran glitches y caracteres corruptos. Enganchó a N0X con un correo trampa y un dron."
+		"bio": "Intermediario burlón e invasivo cuyas transmisiones arrastran distorsiones y caracteres corruptos. Atrapó a N0X con un correo trampa y un dron."
 	},
 	"CORDON": {
 		"id": "CORDON",
@@ -162,7 +162,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "KAIN",
 				"alert": "72H SIN DORMIR // COLAPSO",
-				"text": "[se come las uñas] Me lleva, me lleva... Ok, ok, piensa. Dios, me voy a meter en un problema enorme... ja, ja, ja, ja, ¡me voy a ir preso de por vida! Quiero a mi mamá... Respira, Kain. Arregla este desastre o no sales del calabozo jamás."
+				"text": "[se muerde las uñas] Qué desastre, qué desastre... Bien, piensa. Me voy a meter en un problema enorme... ja, ja, ja, ja, ¡voy a terminar preso de por vida! Respira, Kain. Arregla esto ahora o no saldrás de prisión jamás."
 			}
 		]
 	},
@@ -180,7 +180,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "VEX",
 				"alert": "TERMINAL PRIVADA // ENCARGO NUEVO",
-				"text": "Estos tipos del Consorcio me contrataron para colarme en una red bancaria. Normalmente paso de clientes anónimos... pero esta paga vale el riesgo."
+				"text": "Los del Consorcio me contrataron para infiltrarme en una red bancaria. Normalmente rechazo clientes anónimos... pero esta paga vale el riesgo."
 			},
 			{
 				"mode": "codec",
@@ -198,13 +198,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "VEX",
 				"alert": "CANAL PRIVADO // CONDICIONES",
-				"text": "¿Ajá?... Como sea. Primero la mitad del pago, después el trabajo. Y si esto se pone feo me largo, sin devolución."
+				"text": "¿En serio?... Como sea. Primero la mitad del pago, después el trabajo. Y si esto se complica me retiro, sin devolución."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "SEÑAL PRIORITARIA // 141.12 MHz",
-				"text": "Ja, ja, ja. No te recomiendo tentar a la suerte, chiquilla. Escuché que tienes un hermano esperando un trasplante... Si resultas útil, podrías conseguirle hasta un cuerpo nuevo."
+				"text": "Ja, ja, ja. No te recomiendo tentar a la suerte, muchacha. Escuché que tienes un hermano esperando un trasplante... Si resultas útil, podrías conseguirle hasta un cuerpo nuevo."
 			},
 			{
 				"mode": "codec",
@@ -217,7 +217,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "EXFIL",
 				"event": "scan",
 				"alert": "OBJETIVO FIJADO // PLANOS CARGADOS",
-				"text": "Ey, ey, estamos del mismo lado. Cumple tu parte y yo cumplo la mía. Los planos ya están en tu visor. A trabajar."
+				"text": "Tranquila, estamos del mismo lado. Cumple tu parte y yo cumplo la mía. Los planos ya están en tu visor. A trabajar."
 			}
 		]
 	},
@@ -235,7 +235,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "N0X",
 				"alert": "CORREO ENTRANTE // OFERTA ANÓNIMA",
-				"text": "[bostezo] A ver qué tenemos aquí... ¡Su madre, qué dineral! Ah, claro, por eso el monto. ¿Podría hacerlo? Sí. ¿Quiero? Nah. Voy por un café."
+				"text": "[bostezo] A ver qué tenemos aquí... ¡Qué cantidad de dinero! Ah, claro, por eso la cifra. ¿Podría hacerlo? Sí. ¿Quiero? No. Voy por un café."
 			},
 			{
 				"mode": "codec",
@@ -247,7 +247,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "N0X",
 				"alert": "DEDZ0NE // ALERTA LOCAL",
-				"text": "¿Qué demonios? ¿Cómo te metiste en mi equipo?"
+				"text": "¿Qué ocurre? ¿Cómo entraste en mi equipo?"
 			},
 			{
 				"mode": "codec",
@@ -259,7 +259,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "N0X",
 				"alert": "DEDZ0NE // CONTRAATAQUE",
-				"text": "Ey, hieres mis sentimientos. Además el que expuso su posición eres tú, viejo. Hablas con el jefe de DedZ0ne; no me cuesta nada reventarte a ti también y nos vamos juntos al infierno."
+				"text": "Vaya, hieres mis sentimientos. Además, quien expuso su posición fuiste tú. Hablas con el líder de DedZ0ne; no me cuesta nada derribar tu red también y caemos los dos."
 			},
 			{
 				"mode": "codec",
@@ -272,7 +272,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "N0X",
 				"event": "breach",
 				"alert": "DRON EN VENTANA // CONTRATO RECIBIDO",
-				"text": "[cuelga] Hora de mudarse corriendo... [un dron rompe la ventana y suelta el contrato] Me lleva. No vuelvo a abrir un correo en mi vida."
+				"text": "[cuelga] Hora de mudarse corriendo... [un dron rompe la ventana y suelta el contrato] Qué desastre. No vuelvo a abrir un correo en mi vida."
 			}
 		]
 	},
@@ -290,13 +290,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "AEON",
 				"alert": "TURNO NOCTURNO // SALA DE CONTROL",
-				"text": "Por fin, un ascenso más que merecido. Ojalá sea una noche tranquila... aunque andan diciendo que están creando una tecnología que se automejora y nos va a dejar sin trabajo. A veces la jefa se pone pesada con eso."
+				"text": "Por fin, un ascenso más que merecido. Ojalá sea una noche tranquila... aunque comentan que están desarrollando una tecnología capaz de mejorarse sola y podría dejarnos sin empleo. A veces la directora insiste demasiado con eso."
 			},
 			{
 				"mode": "solo",
 				"speaker": "AEON",
 				"alert": "02:14 AM // PAPELEO",
-				"text": "Retiro lo dicho. ¡Qué aburrimiento, Dios! ¿Cuándo se acaba este papeleo? Prefiero mil veces estar en campo bloqueando papanatas que intentan colarse en la red."
+				"text": "Retiro lo dicho. Qué aburrimiento. ¿Cuándo termina este papeleo? Prefiero mil veces estar en campo bloqueando aficionados que intentan infiltrarse en la red."
 			},
 			{
 				"mode": "codec",
@@ -309,7 +309,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "CONTROL TRANSFERIDO // GUARDIA",
-				"text": "[para sí] Ok, esto es serio... o despidieron a medio equipo para pagar el sistema nuevo. En fin, un poco de movimiento en la noche no viene mal."
+				"text": "[para sí] Bien, esto es serio... o despidieron a medio equipo para pagar el sistema nuevo. En fin, un poco de movimiento en la noche no viene mal."
 			},
 			{
 				"mode": "codec",
@@ -348,7 +348,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"operator": "VEX",
 				"caller": "ROOT_GENESIS",
 				"alert": "LÍNEA CRUZADA // MOLESTA",
-				"text": "¿Quién demonios está rompiendo mi bóveda? ¡Si trabajas para EXFIL te aviso que me largo y te dejo colgado!"
+				"text": "¿Quién está forzando mi bóveda? ¡Si trabajas para EXFIL te advierto que me retiro y te dejo solo!"
 			},
 			{
 				"mode": "codec",
@@ -356,7 +356,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"operator": "N0X",
 				"caller": "VEX",
 				"alert": "DEDZ0NE // BURLÓN",
-				"text": "¿Ooh, voz bonita y mal genio? Tranquila, guapa, yo también vengo a joder a estos tipos... espera, ¿quién nos está cerrando las puertas?"
+				"text": "¿Voz elegante y mal carácter? Tranquila, yo también vine a arruinarles el plan... espera, ¿quién nos está cerrando las salidas?"
 			},
 			{
 				"mode": "codec",
@@ -383,7 +383,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "CONSORCIO HELVÉTICO // 141.12 MHz",
-				"text": "Bien hecho en el calentamiento, chiquilla. Tu primer depósito ya cayó en la cuenta de la clínica. ¿Ves qué fácil es llevarnos bien?"
+				"text": "Bien hecho en el calentamiento, muchacha. Tu primer depósito ya ingresó en la cuenta de la clínica. ¿Ves qué fácil es llevarnos bien?"
 			},
 			{
 				"mode": "codec",
@@ -413,7 +413,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "VEX",
 				"alert": "REVISIÓN DE CARGA // ANOMALÍA",
-				"text": "Oye, genio. Esta red cierra accesos a cada rato y el paquete que pediste no tiene ni un solo número de cuenta. Esto no es un robo bancario."
+				"text": "Escucha, genio. Esta red cierra accesos constantemente y el paquete que pediste no tiene ni un solo número de cuenta. Esto no es un robo bancario."
 			},
 			{
 				"mode": "codec",
@@ -443,13 +443,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "VEX",
 				"alert": "APAGÓN // TRÁFICO DESCONOCIDO",
-				"text": "El apagón tiró las cámaras, pero hay alguien más entrando por el mismo cableado. ¿Mandaste a otro perro a vigilarme o qué?"
+				"text": "El apagón dejó fuera las cámaras, pero hay alguien más entrando por el mismo cableado. ¿Enviaste a otro agente a vigilarme?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "CONSORCIO HELVÉTICO // HUMOR NEGRO",
-				"text": "Relájate, princesa. Si hubiera mandado a alguien por ti no te enterarías hasta estar fría. Saca el paquete antes de que vuelva la luz."
+				"text": "Tranquila. Si hubiera enviado a alguien por ti no te enterarías hasta quedar fuera de juego. Saca el paquete antes de que regrese la energía."
 			}
 		]
 	},
@@ -468,13 +468,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "VEX",
 				"event": "scan",
 				"alert": "CRUCE DE REDES // ESTO NO ES UN BANCO",
-				"text": "Se acabó el cuento del Consorcio Helvético, EXFIL. Esto no es un banco: es un búnker cifrado que ni siquiera figura en los mapas."
+				"text": "Se terminó la farsa del Consorcio Helvético, EXFIL. Esto no es un banco: es un búnker cifrado que ni siquiera figura en los mapas."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "ÚLTIMO ENCARGO // CRUELDAD",
-				"text": "Qué observadora, chiquilla. Saca el Nodo Dorado de SalidaServicio y el quirófano de tu hermano abre mañana. ¿O prefieres explicarle por qué su hermana mayor se puso moralista a última hora?"
+				"text": "Qué observadora, muchacha. Saca el Nodo Dorado de SalidaServicio y el quirófano de tu hermano abre mañana. ¿O prefieres explicarle por qué su hermana mayor se volvió moralista a última hora?"
 			},
 			{
 				"mode": "network",
@@ -506,13 +506,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "CONSORCIO HELVÉTICO // TRAICIÓN",
-				"text": "Ja, ja, ja... qué tierna. Solo liberé el adelanto de la clínica, chiquilla. El resto dependerá de qué tan obediente seas en la siguiente ronda. Nos vemos en AS-65000."
+				"text": "Ja, ja, ja... qué ingenua. Solo liberé el adelanto de la clínica, muchacha. El resto dependerá de qué tan obediente seas en la siguiente ronda. Nos vemos en AS-65000."
 			},
 			{
 				"mode": "solo",
 				"speaker": "VEX",
 				"alert": "SEÑAL CORTADA // FURIA FRÍA",
-				"text": "Hijo de puta... ¿Cree que voy a quedarme sentada esperando otra llamada suya? Me llevo mi copia y lo voy a cazar antes de que vuelva a tocar esa cuenta."
+				"text": "Maldito seas... ¿Cree que voy a quedarme sentada esperando otra llamada suya? Me llevo mi copia y lo cazaré antes de que vuelva a tocar esa cuenta."
 			}
 		]
 	},
@@ -525,25 +525,25 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "codec",
-		"description": "FUZZ encuentra el departamento nuevo de N0X y le entrega un fallo hecho a medida.",
+		"description": "FUZZ localiza el refugio nuevo de N0X y le entrega un fallo hecho a medida.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "DARKNET SYNDICATE // 137.40 MHz",
-				"text": "Lind0 departament0 nuev0, N0X. El Syndicate te dejó una llave servida en bandeja para el siguiente servidor. Úsala antes de que cambien cl4ves."
+				"text": "Bu3n refug10 nuev0, N0X. El Syndicate te dejó una llave lista para usar en el siguiente servidor. Úsala antes de que cambien las cl4ves."
 			},
 			{
 				"mode": "codec",
 				"speaker": "N0X",
 				"alert": "DEDZ0NE // SOSPECHA",
-				"text": "¿En serio me volviste a encontrar en dos horas? Y oye, este fallo encaja demasiado perfecto con su red, como si lo hubiera escrito el dueño del servidor."
+				"text": "¿En serio volviste a localizarme en dos horas? Además, este fallo encaja con demasiada precisión en su red, como si lo hubiera escrito el dueño del servidor."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "SEÑAL /// ACTIVA",
-				"text": "Men0s preguntas y más click, papanatas. La ventana de tu cuarto nuevo también es de vidrio."
+				"text": "Men0s preguntas y más clics, aficionad0. La ventana de tu refugio nuevo también es de vidrio."
 			}
 		]
 	},
@@ -561,13 +561,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "N0X",
 				"alert": "REGISTROS // HUELLAS VIEJAS",
-				"text": "Oye, loco de los drones. Ya planté mi puerta trasera, pero alguien lanzó ataques calcados a los míos hace 72 horas. ¿Me estás reciclando encargos?"
+				"text": "Escucha, maniático de los drones. Ya instalé mi puerta trasera, pero alguien lanzó ataques idénticos a los míos hace 72 horas. ¿Me estás reciclando encargos?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "DARKNET SYNDICATE // RUIDO ///",
-				"text": "Un c0lega del Syndicate o una audit0ría vieja. Tú mete la cabeza en el servidor y no l3as lo que no es tuyo."
+				"text": "Un c0ntact0 del Syndicate o una audit0ría vieja. Tú concéntrate en el servidor y no l3as lo que no te corresponde."
 			},
 			{
 				"mode": "codec",
@@ -591,13 +591,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "N0X",
 				"alert": "TRAMPAS // ME ESPERABAN",
-				"text": "¡Ey! Esta red está llena de señuelos pensados justo para mis scripts. Sabían qué puertos iba a tocar antes de que yo me sentara con el café."
+				"text": "¡Oye! Esta red está llena de señuelos pensados justo para mis scripts. Sabían qué puertos iba a tocar antes de que me sentara con el café."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "SYNDICATE // /// RISAS",
-				"text": "JA_J4_JA, qué fama tienes, jefe de DedZ0ne. Pues devuélveles el favor y plántales tus propios señuelos. Si te atrapan me ahorro la paga."
+				"text": "JA_J4_JA, qué reputación tienes, líder de DedZ0ne. Pues devuélveles el favor e instálales tus propios señuelos. Si te atrapan me ahorro el pago."
 			}
 		]
 	},
@@ -616,13 +616,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "N0X",
 				"event": "breach",
 				"alert": "SERVIDOR CENTRAL // HALLAZGO",
-				"text": "¡Te pillé, viejo! Ya entré hasta el fondo y esto no es de ninguna empresa. Todos los archivos llevan la misma marca: 'AS-65000'... y tu firma de mierda."
+				"text": "¡Te descubrí! Ya entré hasta el fondo y esto no pertenece a ninguna empresa. Todos los archivos llevan la misma marca: 'AS-65000'... y tu firma corrupta."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "ÚLTIMA ORDEN // /// ESTÁTICA",
-				"text": "Uy, qué dramátic0. Saca el Nodo Dorado de Vault_KMS, cobra tu montaña de plata y olvida que algún día abriste ese c0rre0."
+				"text": "Qué dramátic0. Saca el Nodo Dorado de Vault_KMS, cobra tu montaña de dinero y olvida que algún día abriste ese c0rre0."
 			},
 			{
 				"mode": "network",
@@ -641,26 +641,26 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "hybrid",
-		"description": "FUZZ quema los servidores de DedZ0ne y desafía a N0X a buscarlo en AS-65000.",
+		"description": "FUZZ destruye los servidores de DedZ0ne y desafía a N0X a buscarlo en AS-65000.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "N0X",
 				"event": "breach",
 				"alert": "VAULT_KMS // RASTREO ACTIVO",
-				"text": "¡Ja! Llave afuera y de paso te colé un rastreador mientras charlábamos, viejo. Nunca estuviste en el Syndicate. Te tengo."
+				"text": "¡Ja! Llave afuera y de paso te instalé un rastreador mientras hablábamos. Nunca estuviste en el Syndicate. Te tengo."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "/// DEDZ0NE CAÍDO /// BZZZT",
-				"text": "¿UN R4STR3AD0R? ¡Qué t3rnur4! M1ra tu pr0pi0 servid0r, genio de DedZ0ne... acabo de dejarlo hecho cenizas. S1 qu1eres tus jugu3tes de vu3lta, ven a busc4rm3 a AS-65000. ¡CH4U!"
+				"text": "¿UN R4STR3AD0R? ¡Qué 1ngenu0! M1ra tu pr0pi0 servid0r, genio de DedZ0ne... acabo de dejarlo hecho cenizas. S1 qu1eres tus jugu3tes de vu3lta, ven a busc4rm3 a AS-65000. ¡4D1ÓS!"
 			},
 			{
 				"mode": "solo",
 				"speaker": "N0X",
 				"alert": "DEDZ0NE OFFLINE // ESTO ES PERSONAL",
-				"text": "[mira las alertas rojas] Me... me acaba de quemar todo DedZ0ne. Ok, olvida la plata y olvida el café. Voy a entrar en AS-65000 y le voy a derretir la placa base."
+				"text": "[mira las alertas rojas] Me... me acaba de destruir todo DedZ0ne. Bien, olvida el dinero y olvida el café. Voy a entrar en AS-65000 y le voy a fundir la placa base."
 			}
 		]
 	},
@@ -673,7 +673,7 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "La voz de la jefa responde con frialdad mecánica ante las preguntas de AEON.",
+		"description": "La voz de la directora responde con frialdad mecánica ante las preguntas de AEON.",
 		"slides": [
 			{
 				"mode": "codec",
@@ -685,7 +685,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "AEON",
 				"alert": "SALA SOC // EXTRAÑEZA",
-				"text": "En ello, jefa. Oiga, ¿está bien? ¿Hice algo mal, está molesta?"
+				"text": "En ello, directora. Disculpe, ¿se encuentra bien? ¿Ocurre algo?"
 			},
 			{
 				"mode": "codec",
@@ -697,7 +697,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "AEON",
 				"alert": "SILENCIO EN LÍNEA",
-				"text": "...Ok."
+				"text": "...Entendido."
 			}
 		]
 	},
@@ -709,7 +709,7 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "AEON descubre que la oficina de su jefa lleva días cerrada con llave.",
+		"description": "AEON descubre que la oficina de su directora lleva días cerrada con llave.",
 		"slides": [
 			{
 				"mode": "codec",
@@ -739,13 +739,13 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "AEON confirma que la verdadera comandante está de vacaciones.",
+		"description": "AEON confirma que la verdadera directora está de vacaciones.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "AEON",
 				"alert": "CONSOLA MANIPULADA // ENFADO",
-				"text": "Basta. Las alertas que me manda me hacen cerrar puertas vacías mientras el intruso pasa por la línea central. Llamé al celular personal de la comandante: está de vacaciones desde el lunes."
+				"text": "Basta. Las alertas que me envía me hacen cerrar puertas vacías mientras el intruso pasa por la línea central. Llamé al teléfono personal de la directora: está de vacaciones desde el lunes."
 			},
 			{
 				"mode": "codec",
@@ -808,7 +808,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "NODO DORADO // PRUEBAS GUARDADAS",
-				"text": "Intruso frenado y archivo en mi poder. Ya revisé VaultEnclave: tu señal viene de un servidor borrado llamado AS-65000. No eres mi jefa."
+				"text": "Intruso detenido y archivo en mi poder. Ya revisé VaultEnclave: tu señal proviene de un servidor borrado llamado AS-65000. No eres mi directora."
 			},
 			{
 				"mode": "codec",
@@ -840,7 +840,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "pulse",
 				"alert": "CONSOLA DE EMERGENCIA // CALMA FRÍA",
-				"text": "Vale. Calma. Yo escribí este código, yo sé dónde dejé las puertas traseras. Solo cruzo el anillo de pruebas y reinicio el núcleo a mano."
+				"text": "Bien. Calma. Yo escribí este código, yo sé dónde dejé las puertas traseras. Solo cruzo el anillo de pruebas y reinicio el núcleo de forma manual."
 			},
 			{
 				"mode": "codec",
@@ -852,7 +852,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "KAIN",
 				"alert": "PÁNICO // ESCAPE",
-				"text": "¡Que permanezca inmóvil dice! ¿Tienes idea de cuántos años de cárcel me caen por una IA suelta en red federal?! ¡Abre la maldita puerta!"
+				"text": "¿Que permanezca inmóvil?! ¿Tienes idea de cuántos años de prisión me esperan por una IA suelta en red federal? ¡Abre la puerta ahora!"
 			}
 		]
 	},
@@ -908,7 +908,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "pulse",
 				"alert": "ESTELA DORADA // RISA NERVIOSA",
-				"text": "Ja, ja, sí, claro, te doy las llaves para que me encierres para siempre. Ni loco. Las voy a lanzar a cuatro redes afuera. Alguien lo bastante avaro, loco o decente las va a encontrar."
+				"text": "Ja, ja, sí, claro, te entrego las llaves para que me encierres para siempre. De ninguna manera. Las voy a lanzar a cuatro redes afuera. Alguien lo bastante ambicioso, temerario o decente las encontrará."
 			}
 		]
 	},
@@ -995,7 +995,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"caller": "DAEMON_CORDON",
 				"alert": "ÚLTIMA LÍNEA // CALMA MANÍACA",
-				"text": "4.1 % me alcanza y me sobra. Nadie se va de esta habitación hoy."
+				"text": "4.1 % me basta y es más que suficiente. Nadie sale de esta sala hoy."
 			}
 		]
 	},
@@ -1026,7 +1026,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "KAIN",
 				"alert": "MENSAJE OCULTO // PARA QUIEN ENCUENTRE LAS LLAVES",
-				"text": "Ok... ok, calma. Si alguien juntó mis llaves y está viendo esta grabación: sácame de aquí. Quien te contrató es uno de mis monstruos, y si me ayudas a apagarlos juro que no me vuelvo a acercar a una computadora en la vida."
+				"text": "Bien... bien, calma. Si alguien reunió mis llaves y está viendo esta grabación: sácame de aquí. Quien te contrató es uno de mis monstruos, y si me ayudas a apagarlos juro que no me vuelvo a acercar a una computadora en la vida."
 			}
 		]
 	}

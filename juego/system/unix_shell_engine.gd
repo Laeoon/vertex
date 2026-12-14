@@ -459,7 +459,7 @@ func _execute_single(cmd_line: String) -> Dictionary:
 		"help":
 			var help_txt: String = "Comandos UNIX/POSIX disponibles:\n  ls [-l] [-a] [ruta] | cd [ruta] | pwd | cat <arch> | echo <txt>\n  mkdir [-p] <dir> | touch <arch> | cp <src> <dst> | mv <src> <dst> | rm [-rf] <ruta>\n  grep [-i] [-n] <pat> <arch> | find [ruta] [-name <pat>] | head / tail / wc\n  ps [aux] | kill <pid> | chmod <mod> <arch> | base64 [-d] | history\n  Tácticos: status | traceroute [nodo] | nmap <nodo> | netstat | ping <nodo>\n  Secretos & Bóveda: sudo <cmd> | ssh <host> | decrypt --list | unlock <token> | badges\n  Cartuchos Retro: games | play <breach3d|netcycle|rogue|icebreaker>\n  Redirecciones: > , >>  |  Pipes: |  |  Autocompletado: [TAB]"
 			if QaRootServiceClass.is_authenticated():
-				help_txt += "\n  [QA ROOT ACTIVO] qa help | qa panel | [F9] Abrir panel gráfico QA"
+				help_txt += "\n  [QA ROOT ACTIVO] qa help | qa panel | [F2] o [Ctrl+Shift+Q] Abrir panel grafico QA"
 			return {"success": true, "output": help_txt}
 		"pwd":
 			return {"success": true, "output": vfs.current_path}
@@ -647,7 +647,7 @@ func _execute_single(cmd_line: String) -> Dictionary:
 				vfs.is_root = true
 				return {
 					"success": true,
-					"output": "[+] QA ROOT SUPERUSER ACTIVADO (UID=0). Pulsa [F9] en cualquier pantalla o ejecuta 'qa help'.",
+					"output": "[+] QA ROOT SUPERUSER ACTIVADO (UID=0). Pulsa [F2] o [Ctrl+Shift+Q] en cualquier pantalla o ejecuta 'qa help'.",
 					"side_effects": {"open_qa_panel": true, "reload_state": true},
 				}
 			if args.size() > 0 and args[0] in ["as65000-root", "kain99", "cyber26"]:

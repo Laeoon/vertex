@@ -73,7 +73,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "act1_hacker_intro",
-				"briefing": "Un correo anónimo con una oferta absurda terminó trayendo un dron hasta la ventana de N0X. Toca hacer el trabajo... mientras busca cómo cobrársela.",
+				"briefing": "Un correo anónimo con una oferta absurda terminó trayendo un dron hasta la ventana de N0X. Tendrá que cumplir el encargo... mientras busca cómo cobrarse la revancha.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n2.json",
@@ -82,7 +82,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n2",
-				"briefing": "N0X ya se cambió de departamento, pero el Syndicate le dejó un fallo hecho a medida para el siguiente objetivo. Demasiado a medida.",
+				"briefing": "N0X ya cambió de refugio, pero el Syndicate le dejó un fallo hecho a medida para el siguiente objetivo. Demasiado a medida.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n3.json",
@@ -91,7 +91,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "N0X",
 				"cinematic_id": "codec_hacker_n3",
-				"briefing": "Toca dejar una puerta trasera en el servidor interno, pero alguien más ya anduvo rompiendo exactamente los mismos puertos hace tres días.",
+				"briefing": "Debe instalar una puerta trasera en el servidor interno, pero alguien más ya estuvo forzando exactamente los mismos puertos hace tres días.",
 			},
 			{
 				"path": "res://juego/hacker/hacker_n4.json",
@@ -136,7 +136,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n1",
-				"briefing": "Un segundo ataque entra con velocidad inhumana. La jefa ordena cortar cables específicos sin explicar por qué y con un tono demasiado frío.",
+				"briefing": "Un segundo ataque entra con velocidad inhumana. La directora ordena cortar enlaces específicos sin explicar por qué y con un tono demasiado frío.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n2.json",
@@ -145,7 +145,7 @@ const WORLDS: Dictionary = {
 				"act": 1,
 				"operator": "AEON",
 				"cinematic_id": "codec_cyber_n2",
-				"briefing": "El intruso usa credenciales válidas dentro de la red interna. La oficina de la jefa lleva días cerrada con llave, pero su voz sigue dando órdenes.",
+				"briefing": "El intruso usa credenciales válidas dentro de la red interna. La oficina de la directora lleva días cerrada con llave, pero su voz sigue dando órdenes.",
 			},
 			{
 				"path": "res://juego/cyber/cyber_n3.json",

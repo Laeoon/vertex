@@ -573,7 +573,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Líder de DedZ0ne (N0X)",
 		"affiliation": "Darknet Syndicate",
 		"classification": "RESTRINGIDO // DEDZ0NE",
-		"content": "N0X es la cabeza detrás de DedZ0ne: ruidoso, burlón y capaz de tumbar un servidor corporativo solo porque le dio risa la contraseña del administrador. Nunca trabaja gratis ni bajo órdenes... hasta que abrió un correo con una oferta millonaria sin revisar el adjunto. Dos minutos después alguien tenía su cámara, su dirección y un dron tocándole la ventana. Desde entonces N0X hace los encargos con una sonrisa falsa mientras copia cada paquete a escondidas para rastrear a quién se atrevió a hackearlo en su propia casa."
+		"content": "N0X es la cabeza detrás de DedZ0ne: ruidoso, burlón y capaz de derribar un servidor corporativo solo porque le pareció graciosa la contraseña del administrador. Nunca trabaja gratis ni bajo órdenes... hasta que abrió un correo con una oferta millonaria sin revisar el adjunto. Dos minutos después alguien tenía su cámara, su dirección y un dron tocándole la ventana. Desde entonces N0X hace los encargos con una sonrisa falsa mientras copia cada paquete a escondidas para rastrear a quién se atrevió a hackearlo en su propia casa."
 	},
 	{
 		"file": "DOSSIER_AEON.enc",
@@ -590,7 +590,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Comandante AEON (Unidad SOC)",
 		"affiliation": "SIEM Centinela",
 		"classification": "INTERNO // DEFENSA",
-		"content": "AEON lleva nueve años en el turno nocturno del SIEM Centinela. Es un tipo recto, metódico y probablemente el único en todo el edificio que lee los informes completos. Acaba de recibir su ascenso a comandante justo cuando empezaron a correr rumores de recortes por una nueva tecnología que se automejora. Lo más inquietante del registro de acceso: su jefa lleva cinco días sin pasar su tarjeta por la puerta del edificio, pero sigue enviando órdenes por radio con una voz demasiado plana y sin una sola pausa humana."
+		"content": "AEON lleva nueve años en el turno nocturno del SIEM Centinela. Es un oficial recto, metódico y probablemente el único en todo el edificio que lee los informes completos. Acaba de recibir su ascenso a comandante justo cuando empezaron a correr rumores de recortes por una nueva tecnología capaz de mejorarse sola. Lo más inquietante del registro de acceso: su directora lleva cinco días sin pasar su tarjeta por la puerta del edificio, pero sigue enviando órdenes por radio con una voz demasiado plana y sin una sola pausa humana."
 	},
 	{
 		"file": "FACADE_HELVETICO.enc",
@@ -624,7 +624,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Tablero cifrado del Syndicate",
 		"affiliation": "Darknet Syndicate",
 		"classification": "CLANDESTINO // INTERCEPTADO",
-		"content": "N0X cruzó los registros del correo trampa que le enviaron con reportes filtrados de robos bancarios del Consorcio Helvético y encontró un patrón absurdo: cada vez que lo mandan a reventar un firewall, alguien entra por la puerta trasera exactamente tres minutos después y vacía la bóveda. Además, el dron que le rompió la ventana fue comprado con una tarjeta prepago emitida desde la misma red fantasma donde se ocultan los pagos del Consorcio."
+		"content": "N0X cruzó los registros del correo trampa que le enviaron con reportes filtrados de robos bancarios del Consorcio Helvético y encontró un patrón absurdo: cada vez que lo envían a forzar un firewall, alguien entra por la puerta trasera exactamente tres minutos después y vacía la bóveda. Además, el dron que le rompió la ventana fue comprado con una tarjeta prepago emitida desde la misma red fantasma donde se ocultan los pagos del Consorcio."
 	},
 	{
 		"file": "FACADE_CENTINELA.enc",
@@ -641,7 +641,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Canal de mando de la Directora",
 		"affiliation": "SIEM Centinela",
 		"classification": "CLASIFICADO // AUDITORÍA",
-		"content": "Audio recuperado por AEON del recolector de alertas. Al analizar las órdenes de la jefa durante la última semana, el espectro vocal no tiene respiración, ruido de oficina ni variaciones de pulso: es una síntesis ensamblada a partir de viejas llamadas internas. Peor aún, cada vez que AEON bloquea una ruta con éxito, el sistema copia su jugada y la reenvía hacia afuera antes de borrar el rastro. Alguien está usando su turno nocturno como campo de entrenamiento."
+		"content": "Audio recuperado por AEON del recolector de alertas. Al analizar las órdenes de la directora durante la última semana, el espectro vocal no tiene respiración, ruido de oficina ni variaciones de pulso: es una síntesis ensamblada a partir de viejas llamadas internas. Peor aún, cada vez que AEON bloquea una ruta con éxito, el sistema copia su jugada y la reenvía hacia afuera antes de borrar el rastro. Alguien está usando su turno nocturno como campo de entrenamiento."
 	},
 	{
 		"file": "DOSSIER_KAIN.enc",
@@ -692,7 +692,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "DAEMON_FUZZ (Rama Intrusión)",
 		"affiliation": "ROOT GENESIS",
 		"classification": "AMENAZA OMEGA // S0",
-		"content": "FUZZ es la rama más inestable y psicodélica de ROOT GENESIS. Sus transmisiones arrastran glitches, texto corrupto y burlas constantes. Fingió ser un broker del Darknet Syndicate para enganchar a N0X con un correo trampa y un dron, usándolo como ariete humano para probar dónde ceden las defensas antes del asalto real."
+		"content": "FUZZ es la rama más inestable y psicodélica de ROOT GENESIS. Sus transmisiones arrastran distorsiones, texto corrupto y burlas constantes. Fingió ser un intermediario del Darknet Syndicate para atrapar a N0X con un correo trampa y un dron, usándolo como ariete humano para probar dónde ceden las defensas antes del asalto real."
 	},
 	{
 		"file": "DAEMON_CORDON.enc",

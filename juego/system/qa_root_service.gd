@@ -337,7 +337,7 @@ static func execute_qa_cli(args: Array[String], _game_ctx: Object = null) -> Dic
 			return {"success": false, "output": "bash: qa: comando no encontrado"}
 		return {
 			"success": true,
-			"output": "[QA ROOT] Abriendo panel gráfico QA [F9]...",
+			"output": "[QA ROOT] Abriendo panel gráfico QA [F2]...",
 			"side_effects": {"open_qa_panel": true},
 		}
 
@@ -349,7 +349,7 @@ static func execute_qa_cli(args: Array[String], _game_ctx: Object = null) -> Dic
 		if authenticate(args[1]):
 			return {
 				"success": true,
-				"output": "[+] QA ROOT SUPERUSER ACTIVADO (Slot %d).\n    Pulsa [F9] en cualquier pantalla o ejecuta 'qa panel' / 'qa help'." % SlotManagerClass.get_active_slot(),
+				"output": "[+] QA ROOT SUPERUSER ACTIVADO (Slot %d).\n    Pulsa [F2] o [Ctrl+Shift+Q] en cualquier pantalla o ejecuta 'qa panel' / 'qa help'." % SlotManagerClass.get_active_slot(),
 				"side_effects": {"open_qa_panel": true, "reload_state": true},
 			}
 		return {"success": false, "output": "qa auth: token inválido."}
@@ -364,13 +364,13 @@ static func execute_qa_cli(args: Array[String], _game_ctx: Object = null) -> Dic
 		"panel":
 			return {
 				"success": true,
-				"output": "[QA ROOT] Panel interactivo abierto [F9].",
+				"output": "[QA ROOT] Panel interactivo abierto [F2 / Ctrl+Shift+Q].",
 				"side_effects": {"open_qa_panel": true},
 			}
 		"help":
 			return {
 				"success": true,
-				"output": "=== QA ROOT SUPERUSER (SECRETO) ===\n  [F9] o qa panel                 — Abrir/cerrar panel visual QA\n  qa status                       — Estado del Slot activo\n  qa unlock all|act1|sector0      — Desbloquear todo / solo Acto I / Sector 0\n  qa unlock world <id>            — Desbloquear mundo (heist|hacker|cybersecurity|secret)\n  qa unlock level <id> [1..3]     — Asignar estrellas a nivel\n  qa unlock tuts | tut <key>      — Completar todos o un tutorial\n  qa unlock golden <id|all>       — Activar Nodo(s) Dorado(s)\n  qa unlock enc <idx|all>         — Descubrir y descifrar .ENC\n  qa lock sector0|world <id>      — Bloquear mundo (incluso Sector 0 en Slot 1)\n  qa lock level <id>|tuts|golden|enc|cinematics\n  qa slot <1|2|3>                 — Cambiar de Slot activo\n  qa reset-slot                   — Limpiar Slot activo\n  qa play <level_id|tut_key>      — Lanzar nivel o tutorial directo\n  qa cin <cinematic_id>           — Reproducir cualquier cinemática\n  qa logout                       — Revocar sesión QA",
+				"output": "=== QA ROOT SUPERUSER (SECRETO) ===\n  [F2], [Ctrl+Shift+Q] o qa panel  — Abrir/cerrar panel visual QA\n  qa status                       — Estado del Slot activo\n  qa unlock all|act1|sector0      — Desbloquear todo / solo Acto I / Sector 0\n  qa unlock world <id>            — Desbloquear mundo (heist|hacker|cybersecurity|secret)\n  qa unlock level <id> [1..3]     — Asignar estrellas a nivel\n  qa unlock tuts | tut <key>      — Completar todos o un tutorial\n  qa unlock golden <id|all>       — Activar Nodo(s) Dorado(s)\n  qa unlock enc <idx|all>         — Descubrir y descifrar .ENC\n  qa lock sector0|world <id>      — Bloquear mundo (incluso Sector 0 en Slot 1)\n  qa lock level <id>|tuts|golden|enc|cinematics\n  qa slot <1|2|3>                 — Cambiar de Slot activo\n  qa reset-slot                   — Limpiar Slot activo\n  qa play <level_id|tut_key>      — Lanzar nivel o tutorial directo\n  qa cin <cinematic_id>           — Reproducir cualquier cinemática\n  qa logout                       — Revocar sesión QA",
 			}
 		"status":
 			var prog: Dictionary = ProgressUtilClass.cargar_progreso()

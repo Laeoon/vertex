@@ -1696,7 +1696,7 @@ func draw_node_info_panel(
 		return
 
 	var panel_w: float = 232.0
-	var panel_h: float = 148.0
+	var panel_h: float = 108.0
 	var panel_x: float = vp_size.x - 245.0
 	var panel_y: float = 82.0
 	var panel_rect: Rect2 = Rect2(panel_x, panel_y, panel_w, panel_h)
@@ -1724,29 +1724,16 @@ func draw_node_info_panel(
 
 	var meta: Dictionary = node_res.metadata
 	var edge_cost: float = 0.0
-	var deg: int = 0
 	if graph != null and graph.edges != null:
 		for e in graph.edges:
 			if e != null:
 				if (e.from_id == player_pos and e.to_id == selected_neighbor) or (e.to_id == player_pos and e.from_id == selected_neighbor):
 					edge_cost = e.transit_cost
-				if e.from_id == selected_neighbor or e.to_id == selected_neighbor:
-					deg += 1
+					break
 
 	# Coste de Salto
 	draw_string(Vector2(px, py), "Coste de Salto:", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
 	draw_string(Vector2(px + 120, py), "%.1f" % edge_cost, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, Color.WHITE)
-	py += line_h
-
-	# Centralidad deg(v)
-	draw_string(Vector2(px, py), "Grado deg(v):", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
-	draw_string(Vector2(px + 120, py), "%d" % deg, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.ACCENT)
-	py += line_h
-
-	# Latencia BGP simulada
-	var latency: int = 8 + (deg * 4) % 15
-	draw_string(Vector2(px, py), "Latencia BGP:", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
-	draw_string(Vector2(px + 120, py), "%d ms" % latency, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, Color(0.7, 0.85, 1.0))
 	py += line_h
 
 	# Alerta IDS
@@ -1972,7 +1959,7 @@ func draw_tactical_action_dock(d: Dictionary) -> void:
 	elif d.get("hacker_mode", false):
 		tag = "[FUZZ // N0X]: "
 		tag_col = BrandClass.WORLD_HACKER
-		def_msg = "IA bloqueó una ruta al inicio. Usá tus Perks arriba o pivotá por otro nodo."
+		def_msg = "La IA bloqueó una ruta al inicio. Usa tus herramientas arriba o pivota por otro nodo."
 
 	var msg_text: String = d.get("mensaje_estado", "")
 	if msg_text == "" or msg_text.begins_with("Ve hacia"):

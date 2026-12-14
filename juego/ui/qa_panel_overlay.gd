@@ -3,7 +3,7 @@ extends CanvasLayer
 ## QaPanel (Autoload)
 ## Panel gráfico QA Root Superuser data-driven, oculto hasta autenticarse con
 ## `su devroot` o `qa auth vertex-qa` en la terminal. Una vez autenticado se abre
-## o cierra desde cualquier pantalla con [F9] (y se cierra con [ESC]).
+## o cierra desde cualquier pantalla con [F2] o [Ctrl+Shift+Q] (y cierra con [ESC]).
 
 signal qa_state_changed
 
@@ -13,7 +13,6 @@ const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 const BrandClass = preload("res://juego/ui/brand.gd")
 
 const BG_DARK: Color = Color(0.03, 0.05, 0.08, 0.96)
-const PANEL_BG: Color = Color(0.06, 0.09, 0.14, 0.98)
 const BORDER_CYAN: Color = Color(0.0, 0.85, 0.72, 0.9)
 const ACCENT_GREEN: Color = Color(0.22, 1.0, 0.55)
 const ACCENT_RED: Color = Color(1.0, 0.30, 0.42)
@@ -21,28 +20,79 @@ const ACCENT_GOLD: Color = Color(1.0, 0.82, 0.25)
 const ACCENT_CYAN: Color = Color(0.0, 0.85, 1.0)
 const TEXT_MUTED: Color = Color(0.62, 0.70, 0.80)
 
+const TAB_TITLES: Array[String] = [
+	"MUNDOS / NIVELES",
+	"TUTORIALES",
+	"BOVEDA .ENC",
+	"CINEMATICAS",
+	"SLOTS / PARTIDA",
+]
+
 var _root_backdrop: ColorRect = null
 var _panel_frame: PanelContainer = null
 var _header_slot_label: Label = null
 var _status_label: Label = null
-var _tabs: TabContainer = null
-var _tab_worlds_box: VBoxContainer = null
-var _tab_tuts_box: VBoxContainer = null
-var _tab_enc_box: VBoxContainer = null
-var _tab_cin_box: VBoxContainer = null
-var _tab_slots_box: VBoxContainer = null
+var _tab_bar: HBoxContainer = null
+var _tab_buttons: Array[Button] = []
+var _scroll: ScrollContainer = null
+var _content_box: VBoxContainer = null
 var _cin_preview_layer: CanvasLayer = null
 var _cin_preview_overlay: Control = null
 var _ui_built: bool = false
+var _mono_font: Font = null
 var _btn_style_cache: Dictionary = {}
-var _tab_dirty: Array[bool] = [true, true, true, true, true]
-var _refresh_pending: bool = false
+var _panel_style_cache: StyleBoxFlat = null
+var _active_tab: int = 0
+var _built_tab: int = -1
+var _content_dirty: bool = true
+var _last_slot: int = -1
 
 
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_backdrop_size):
+		vp.size_changed.connect(_sync_backdrop_size)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		_sync_backdrop_size()
+		var vp := get_viewport()
+		if vp != null and not vp.size_changed.is_connected(_sync_backdrop_size):
+			vp.size_changed.connect(_sync_backdrop_size)
+
+
+func _sync_backdrop_size() -> void:
+	if _root_backdrop == null:
+		return
+	var vp := get_viewport()
+	if vp != null:
+		var s: Vector2 = vp.get_visible_rect().size
+		_root_backdrop.position = Vector2.ZERO
+		_root_backdrop.size = s
+
+
+func get_tab_count() -> int:
+	return TAB_TITLES.size()
+
+
+func get_active_tab() -> int:
+	return _active_tab
+
+
+func set_active_tab(idx: int) -> void:
+	var clamped: int = clampi(idx, 0, TAB_TITLES.size() - 1)
+	if clamped != _active_tab:
+		_active_tab = clamped
+		_content_dirty = true
+	_update_tab_button_styles()
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+	if is_open() and (_content_dirty or _built_tab != _active_tab or _active_tab == 4):
+		refresh()
 
 
 func is_open() -> bool:
@@ -55,16 +105,12 @@ func open() -> void:
 	if not _ui_built:
 		_build_ui()
 	_root_backdrop.visible = true
-	var cur_tab: int = _tabs.current_tab if _tabs != null else 0
-	if cur_tab >= 0 and cur_tab < _tab_dirty.size() and _tab_dirty[cur_tab]:
+	_sync_backdrop_size()
+	var cur_slot: int = SlotManagerClass.get_active_slot()
+	if _content_dirty or _built_tab != _active_tab or _active_tab == 4 or _last_slot != cur_slot:
 		refresh()
 	else:
 		_update_header_only()
-
-
-func _mark_all_tabs_dirty() -> void:
-	for i in range(_tab_dirty.size()):
-		_tab_dirty[i] = true
 
 
 func _update_header_only() -> void:
@@ -72,6 +118,7 @@ func _update_header_only() -> void:
 		return
 	var prog: Dictionary = ProgressUtilClass.cargar_progreso()
 	var active_slot: int = SlotManagerClass.get_active_slot()
+	_last_slot = active_slot
 	_header_slot_label.text = "SLOT %d  |  %d*" % [active_slot, int(prog.get("total_stars", 0))]
 
 
@@ -95,13 +142,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
-			if k.keycode == KEY_F9 and QaRootServiceClass.is_authenticated():
-				toggle()
+			var is_qa_hotkey: bool = (k.keycode == KEY_F2) or (k.keycode == KEY_Q and k.ctrl_pressed and k.shift_pressed)
+			if is_qa_hotkey and QaRootServiceClass.is_authenticated():
+				call_deferred("toggle")
 				if vp != null:
 					vp.set_input_as_handled()
 				return
 			if is_open() and k.keycode == KEY_ESCAPE:
-				close()
+				call_deferred("close")
 				if vp != null:
 					vp.set_input_as_handled()
 				return
@@ -117,7 +165,7 @@ func apply_shell_side_effects(side_effects: Dictionary) -> void:
 	if bool(side_effects.get("close_qa_panel", false)):
 		close()
 	if bool(side_effects.get("reload_state", false)):
-		_mark_all_tabs_dirty()
+		_content_dirty = true
 		if is_open():
 			refresh()
 		qa_state_changed.emit()
@@ -159,10 +207,11 @@ func preview_cinematic(cin_id: String) -> void:
 	add_child(_cin_preview_layer)
 
 	var ov: Control = ov_script.new()
-	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var vp_rect := get_viewport().get_visible_rect()
-	ov.size = vp_rect.size
 	_cin_preview_layer.add_child(ov)
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var vp := get_viewport()
+	if vp != null:
+		ov.size = vp.get_visible_rect().size
 	_cin_preview_overlay = ov
 	ov.cinematic_finished.connect(func(_id: String) -> void:
 		_cleanup_cinematic_preview()
@@ -177,122 +226,125 @@ func _cleanup_cinematic_preview() -> void:
 	_cin_preview_overlay = null
 
 
-# ─── Construcción de UI nativa Godot ────────────────────────────────────────
+# ─── Construcción de UI nativa sin TabContainer ni Theme.new() ──────────────
 
 func _build_ui() -> void:
 	_ui_built = true
+	_mono_font = BrandClass.font_regular()
 
 	_root_backdrop = ColorRect.new()
-	_root_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root_backdrop.name = "QaRootBackdrop"
 	_root_backdrop.color = Color(0.0, 0.0, 0.0, 0.72)
 	_root_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root_backdrop.visible = false
 	add_child(_root_backdrop)
+	_root_backdrop.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_sync_backdrop_size()
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.name = "QaMargin"
 	margin.add_theme_constant_override("margin_left", 42)
 	margin.add_theme_constant_override("margin_right", 42)
 	margin.add_theme_constant_override("margin_top", 28)
 	margin.add_theme_constant_override("margin_bottom", 28)
 	_root_backdrop.add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_panel_frame = PanelContainer.new()
-	var qa_theme := Theme.new()
-	var mono_font: Font = BrandClass.font_regular()
-	if mono_font != null:
-		qa_theme.default_font = mono_font
-	_panel_frame.theme = qa_theme
-	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = BG_DARK
-	frame_style.border_color = BORDER_CYAN
-	frame_style.set_border_width_all(2)
-	frame_style.set_corner_radius_all(6)
-	frame_style.set_content_margin_all(14)
-	_panel_frame.add_theme_stylebox_override("panel", frame_style)
+	_panel_frame.name = "QaPanelFrame"
+	_panel_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if _panel_style_cache == null:
+		_panel_style_cache = StyleBoxFlat.new()
+		_panel_style_cache.bg_color = BG_DARK
+		_panel_style_cache.border_color = BORDER_CYAN
+		_panel_style_cache.set_border_width_all(2)
+		_panel_style_cache.set_corner_radius_all(6)
+		_panel_style_cache.set_content_margin_all(14)
+	_panel_frame.add_theme_stylebox_override("panel", _panel_style_cache)
 	margin.add_child(_panel_frame)
 
 	var vbox := VBoxContainer.new()
+	vbox.name = "QaVBox"
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 10)
 	_panel_frame.add_child(vbox)
 
 	# Cabecera
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
+	header.name = "QaHeader"
+	header.add_theme_constant_override("separation", 10)
 	vbox.add_child(header)
 
-	var title_lbl := Label.new()
-	title_lbl.text = "VERTEX // QA ROOT SUPERUSER CONSOLE [F9]"
-	title_lbl.add_theme_color_override("font_color", ACCENT_CYAN)
-	title_lbl.add_theme_font_size_override("font_size", 17)
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title_lbl := _make_label("VERTEX // QA ROOT SUPERUSER CONSOLE [F2 / CTRL+SHIFT+Q]", ACCENT_CYAN, 16, true)
 	header.add_child(title_lbl)
 
-	_header_slot_label = Label.new()
-	_header_slot_label.add_theme_color_override("font_color", ACCENT_GOLD)
-	_header_slot_label.add_theme_font_size_override("font_size", 14)
+	_header_slot_label = _make_label("SLOT 1  |  0*", ACCENT_GOLD, 14, false)
 	header.add_child(_header_slot_label)
 
-	var btn_refresh := _make_btn("REFRESCAR", ACCENT_CYAN, func() -> void:
-		_mark_all_tabs_dirty()
+	header.add_child(_make_btn("REFRESCAR", ACCENT_CYAN, func() -> void:
+		_content_dirty = true
 		refresh()
-	)
-	header.add_child(btn_refresh)
-
-	var btn_close := _make_btn("CERRAR [ESC]", ACCENT_RED, func() -> void: close())
-	header.add_child(btn_close)
+	))
+	header.add_child(_make_btn("CERRAR [ESC]", ACCENT_RED, func() -> void:
+		close()
+	))
 
 	# Barra de estado
-	_status_label = Label.new()
-	_status_label.text = "Listo. Todos los catálogos se cargan dinámicamente del proyecto."
-	_status_label.add_theme_color_override("font_color", ACCENT_GREEN)
-	_status_label.add_theme_font_size_override("font_size", 12)
+	_status_label = _make_label("Listo. Catalogos cargados dinamicamente.", ACCENT_GREEN, 12, true)
 	vbox.add_child(_status_label)
 
-	# Pestañas
-	_tabs = TabContainer.new()
-	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_child(_tabs)
+	# Barra de pestanas plana (reemplaza TabContainer)
+	_tab_bar = HBoxContainer.new()
+	_tab_bar.name = "QaTabBar"
+	_tab_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_bar.add_theme_constant_override("separation", 6)
+	vbox.add_child(_tab_bar)
 
-	_tab_worlds_box = _add_scroll_tab("TabWorlds", "MUNDOS / NIVELES")
-	_tab_tuts_box = _add_scroll_tab("TabTutorials", "TUTORIALES")
-	_tab_enc_box = _add_scroll_tab("TabEnc", "BOVEDA .ENC")
-	_tab_cin_box = _add_scroll_tab("TabCinematics", "CINEMATICAS")
-	_tab_slots_box = _add_scroll_tab("TabSlots", "SLOTS / PARTIDA")
-	_tabs.tab_changed.connect(func(tab_idx: int) -> void:
-		if is_open() and tab_idx >= 0 and tab_idx < _tab_dirty.size() and _tab_dirty[tab_idx]:
-			refresh()
-	)
+	_tab_buttons.clear()
+	for i in range(TAB_TITLES.size()):
+		var tab_i: int = i
+		var t_btn := _make_btn(TAB_TITLES[i], ACCENT_CYAN, func() -> void:
+			set_active_tab(tab_i)
+		, i == _active_tab)
+		t_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tab_bar.add_child(t_btn)
+		_tab_buttons.append(t_btn)
 
+	# Unico ScrollContainer compartido con scroll horizontal deshabilitado
+	_scroll = ScrollContainer.new()
+	_scroll.name = "QaScroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(_scroll)
 
-func _add_scroll_tab(node_name: String, tab_title: String) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = node_name
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.add_child(scroll)
-	_tabs.set_tab_title(_tabs.get_tab_count() - 1, tab_title)
-
-	var inner := VBoxContainer.new()
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", 8)
 	var pad := MarginContainer.new()
+	pad.name = "QaScrollPad"
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_theme_constant_override("margin_left", 10)
-	pad.add_theme_constant_override("margin_right", 10)
-	pad.add_theme_constant_override("margin_top", 10)
-	pad.add_theme_constant_override("margin_bottom", 10)
-	pad.add_child(inner)
-	scroll.add_child(pad)
-	return inner
+	pad.add_theme_constant_override("margin_left", 8)
+	pad.add_theme_constant_override("margin_right", 8)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	_scroll.add_child(pad)
+
+	_content_box = VBoxContainer.new()
+	_content_box.name = "QaContentBox"
+	_content_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content_box.add_theme_constant_override("separation", 7)
+	pad.add_child(_content_box)
 
 
-func _make_btn(text: String, accent: Color, callback: Callable, active: bool = false) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 12)
+func _update_tab_button_styles() -> void:
+	for i in range(_tab_buttons.size()):
+		var b: Button = _tab_buttons[i]
+		if b != null and is_instance_valid(b):
+			_apply_btn_style(b, ACCENT_CYAN, i == _active_tab)
+
+
+func _apply_btn_style(b: Button, accent: Color, active: bool) -> void:
 	var style_key: String = "%s_%s" % [accent.to_html(false), "1" if active else "0"]
 	var pair: Array = _btn_style_cache.get(style_key, [])
 	if pair.is_empty():
@@ -309,39 +361,63 @@ func _make_btn(text: String, accent: Color, callback: Callable, active: bool = f
 	b.add_theme_stylebox_override("normal", pair[0])
 	b.add_theme_stylebox_override("hover", pair[1])
 	b.add_theme_color_override("font_color", Color.WHITE if active else accent)
+
+
+func _make_label(text: String, color: Color, fsize: int, expand: bool = true) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_font_size_override("font_size", fsize)
+	if _mono_font != null:
+		lbl.add_theme_font_override("font", _mono_font)
+	if expand:
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return lbl
+
+
+func _make_btn(text: String, accent: Color, callback: Callable, active: bool = false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 12)
+	if _mono_font != null:
+		b.add_theme_font_override("font", _mono_font)
+	_apply_btn_style(b, accent, active)
 	b.pressed.connect(callback)
 	return b
 
 
-func _clear_box(box: VBoxContainer) -> void:
-	if box == null:
+func _clear_content() -> void:
+	if _content_box == null:
 		return
-	for c in box.get_children():
-		box.remove_child(c)
+	for c in _content_box.get_children():
+		_content_box.remove_child(c)
 		c.queue_free()
 
 
 func _notify_mutated(msg: String) -> void:
 	if _status_label != null:
 		_status_label.text = "[QA] " + msg
-	_mark_all_tabs_dirty()
+	_content_dirty = true
 	refresh()
 	qa_state_changed.emit()
 
 
-# ─── Refresco dinámico de las 5 pestañas ────────────────────────────────────
+# ─── Refresco dinámico de la pestaña activa ─────────────────────────────────
 
 func refresh() -> void:
 	if not _ui_built:
 		return
+	_update_header_only()
+	_update_tab_button_styles()
 	var prog: Dictionary = ProgressUtilClass.cargar_progreso()
-	var active_slot: int = SlotManagerClass.get_active_slot()
-	_header_slot_label.text = "SLOT %d  |  %d*" % [active_slot, int(prog.get("total_stars", 0))]
+	_content_dirty = false
+	_built_tab = _active_tab
+	_clear_content()
 
-	var cur_tab: int = _tabs.current_tab if _tabs != null else 0
-	if cur_tab >= 0 and cur_tab < _tab_dirty.size():
-		_tab_dirty[cur_tab] = false
-	match cur_tab:
+	match _active_tab:
 		0:
 			_rebuild_worlds_tab(prog)
 		1:
@@ -355,7 +431,6 @@ func refresh() -> void:
 
 
 func _rebuild_worlds_tab(prog: Dictionary) -> void:
-	_clear_box(_tab_worlds_box)
 	var worlds: Array[Dictionary] = QaRootServiceClass.get_worlds_catalog()
 	var qa_ovs: Dictionary = prog.get("qa_overrides", {}) as Dictionary
 
@@ -368,14 +443,15 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 
 		var w_row := HBoxContainer.new()
 		w_row.add_theme_constant_override("separation", 8)
-		_tab_worlds_box.add_child(w_row)
+		_content_box.add_child(w_row)
 
-		var lbl := Label.new()
 		var ov_tag: String = (" [QA:%s]" % ov.to_upper()) if not ov.is_empty() else " [AUTO]"
-		lbl.text = "> %s (%s) - %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag]
-		lbl.add_theme_color_override("font_color", ACCENT_GREEN if unlocked else ACCENT_RED)
-		lbl.add_theme_font_size_override("font_size", 14)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var lbl := _make_label(
+			"> %s (%s) - %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag],
+			ACCENT_GREEN if unlocked else ACCENT_RED,
+			14,
+			true
+		)
 		w_row.add_child(lbl)
 
 		w_row.add_child(_make_btn("ABRIR", ACCENT_GREEN, func() -> void:
@@ -403,14 +479,9 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 
 			var l_row := HBoxContainer.new()
 			l_row.add_theme_constant_override("separation", 6)
-			_tab_worlds_box.add_child(l_row)
+			_content_box.add_child(l_row)
 
-			var l_lbl := Label.new()
-			l_lbl.text = "   [%s] %s" % [lid, lname]
-			l_lbl.add_theme_color_override("font_color", Color(0.85, 0.90, 0.96))
-			l_lbl.add_theme_font_size_override("font_size", 12)
-			l_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l_row.add_child(l_lbl)
+			l_row.add_child(_make_label("   [%s] %s" % [lid, lname], Color(0.85, 0.90, 0.96), 12, true))
 
 			for s_val in range(4):
 				var s_txt: String = "0*" if s_val == 0 else ("%d*" % s_val)
@@ -431,15 +502,13 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 				_launch_level(wid, lidx)
 			))
 
-		var sep := HSeparator.new()
-		_tab_worlds_box.add_child(sep)
+		_content_box.add_child(HSeparator.new())
 
 
 func _rebuild_tutorials_tab(prog: Dictionary) -> void:
-	_clear_box(_tab_tuts_box)
 	var bulk := HBoxContainer.new()
 	bulk.add_theme_constant_override("separation", 8)
-	_tab_tuts_box.add_child(bulk)
+	_content_box.add_child(bulk)
 
 	bulk.add_child(_make_btn("COMPLETAR TODOS LOS TUTORIALES", ACCENT_GREEN, func() -> void:
 		QaRootServiceClass.set_all_tutorials(true)
@@ -458,14 +527,9 @@ func _rebuild_tutorials_tab(prog: Dictionary) -> void:
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		_tab_tuts_box.add_child(row)
+		_content_box.add_child(row)
 
-		var lbl := Label.new()
-		lbl.text = "[%s] %s (%s)" % [str(t["track"]), tlabel, tkey]
-		lbl.add_theme_color_override("font_color", ACCENT_GREEN if done else Color(0.82, 0.86, 0.92))
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
+		row.add_child(_make_label("[%s] %s (%s)" % [str(t["track"]), tlabel, tkey], ACCENT_GREEN if done else Color(0.82, 0.86, 0.92), 12, true))
 
 		row.add_child(_make_btn("ESTADO: %s" % ("COMPLETADO" if done else "PENDIENTE"), ACCENT_GREEN if done else TEXT_MUTED, func() -> void:
 			QaRootServiceClass.set_tutorial_done(tkey, not done)
@@ -478,10 +542,9 @@ func _rebuild_tutorials_tab(prog: Dictionary) -> void:
 
 
 func _rebuild_enc_tab(prog: Dictionary) -> void:
-	_clear_box(_tab_enc_box)
 	var bulk := HBoxContainer.new()
 	bulk.add_theme_constant_override("separation", 8)
-	_tab_enc_box.add_child(bulk)
+	_content_box.add_child(bulk)
 
 	bulk.add_child(_make_btn("DESCUBRIR TODOS", ACCENT_CYAN, func() -> void:
 		QaRootServiceClass.set_all_enc(true, false)
@@ -506,14 +569,9 @@ func _rebuild_enc_tab(prog: Dictionary) -> void:
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		_tab_enc_box.add_child(row)
+		_content_box.add_child(row)
 
-		var lbl := Label.new()
-		lbl.text = "#%02d [A%d] %s - %s" % [idx, act_num, fname, title]
-		lbl.add_theme_color_override("font_color", ACCENT_GREEN if decrypted else (ACCENT_CYAN if discovered else TEXT_MUTED))
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
+		row.add_child(_make_label("#%02d [A%d] %s - %s" % [idx, act_num, fname, title], ACCENT_GREEN if decrypted else (ACCENT_CYAN if discovered else TEXT_MUTED), 12, true))
 
 		row.add_child(_make_btn("DESCUBIERTO: %s" % ("SI" if discovered else "NO"), ACCENT_CYAN, func() -> void:
 			QaRootServiceClass.set_enc_discovered(fname, not discovered)
@@ -526,18 +584,17 @@ func _rebuild_enc_tab(prog: Dictionary) -> void:
 
 
 func _rebuild_cinematics_tab(prog: Dictionary) -> void:
-	_clear_box(_tab_cin_box)
 	var bulk := HBoxContainer.new()
 	bulk.add_theme_constant_override("separation", 8)
-	_tab_cin_box.add_child(bulk)
+	_content_box.add_child(bulk)
 
 	bulk.add_child(_make_btn("MARCAR TODAS VISTAS", ACCENT_GREEN, func() -> void:
 		QaRootServiceClass.mark_all_cinematics_seen()
-		_notify_mutated("Todas las cinemáticas marcadas como vistas.")
+		_notify_mutated("Todas las cinematicas marcadas como vistas.")
 	))
-	bulk.add_child(_make_btn("RESETEAR VISTAS (REPRODUCIR DE NUEVO)", ACCENT_GOLD, func() -> void:
+	bulk.add_child(_make_btn("RESETEAR VISTAS (VER DE NUEVO)", ACCENT_GOLD, func() -> void:
 		QaRootServiceClass.reset_all_cinematics()
-		_notify_mutated("Historial de cinemáticas vistas limpiado.")
+		_notify_mutated("Historial de cinematicas vistas limpiado.")
 	))
 
 	for c: Dictionary in QaRootServiceClass.get_cinematics_catalog():
@@ -547,18 +604,13 @@ func _rebuild_cinematics_tab(prog: Dictionary) -> void:
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		_tab_cin_box.add_child(row)
+		_content_box.add_child(row)
 
-		var lbl := Label.new()
-		lbl.text = "[%s] %s" % [cid, title]
-		lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
+		row.add_child(_make_label("[%s] %s" % [cid, title], Color(0.86, 0.90, 0.96), 12, true))
 
 		row.add_child(_make_btn("VISTA: %s" % ("SI" if seen else "NO"), ACCENT_GREEN if seen else TEXT_MUTED, func() -> void:
 			QaRootServiceClass.set_cinematic_seen(cid, not seen)
-			_notify_mutated("Cinemática '%s' vista -> %s." % [cid, str(not seen)])
+			_notify_mutated("Cinematica '%s' vista -> %s." % [cid, str(not seen)])
 		, seen))
 		row.add_child(_make_btn("VER", ACCENT_CYAN, func() -> void:
 			preview_cinematic(cid)
@@ -566,18 +618,13 @@ func _rebuild_cinematics_tab(prog: Dictionary) -> void:
 
 
 func _rebuild_slots_tab() -> void:
-	_clear_box(_tab_slots_box)
 	var cur_slot: int = SlotManagerClass.get_active_slot()
 
-	var slot_title := Label.new()
-	slot_title.text = "GESTIÓN DE SLOTS Y PRESETS RÁPIDOS"
-	slot_title.add_theme_color_override("font_color", ACCENT_CYAN)
-	slot_title.add_theme_font_size_override("font_size", 14)
-	_tab_slots_box.add_child(slot_title)
+	_content_box.add_child(_make_label("GESTION DE SLOTS Y PRESETS RAPIDOS", ACCENT_CYAN, 14, true))
 
 	var slot_row := HBoxContainer.new()
 	slot_row.add_theme_constant_override("separation", 8)
-	_tab_slots_box.add_child(slot_row)
+	_content_box.add_child(slot_row)
 	for sid in range(1, SlotManagerClass.TOTAL_SLOTS + 1):
 		slot_row.add_child(_make_btn("SLOT %d" % sid, ACCENT_GOLD, func() -> void:
 			SlotManagerClass.set_active_slot(sid)
@@ -586,7 +633,7 @@ func _rebuild_slots_tab() -> void:
 
 	var preset_row := HBoxContainer.new()
 	preset_row.add_theme_constant_override("separation", 8)
-	_tab_slots_box.add_child(preset_row)
+	_content_box.add_child(preset_row)
 
 	preset_row.add_child(_make_btn("UNLOCK ALL (100%)", ACCENT_GREEN, func() -> void:
 		QaRootServiceClass.unlock_all()
@@ -600,31 +647,22 @@ func _rebuild_slots_tab() -> void:
 		QaRootServiceClass.reset_active_slot()
 		_notify_mutated("SLOT %d reseteado desde cero." % SlotManagerClass.get_active_slot())
 	))
-	preset_row.add_child(_make_btn("CERRAR SESIÓN QA", TEXT_MUTED, func() -> void:
+	preset_row.add_child(_make_btn("CERRAR SESION QA", TEXT_MUTED, func() -> void:
 		QaRootServiceClass.logout()
 		close()
 	))
 
-	_tab_slots_box.add_child(HSeparator.new())
-
-	var game_title := Label.new()
-	game_title.text = "ACCIONES EN PARTIDA (LIVE)"
-	game_title.add_theme_color_override("font_color", ACCENT_CYAN)
-	game_title.add_theme_font_size_override("font_size", 14)
-	_tab_slots_box.add_child(game_title)
+	_content_box.add_child(HSeparator.new())
+	_content_box.add_child(_make_label("ACCIONES EN PARTIDA (LIVE)", ACCENT_CYAN, 14, true))
 
 	var game_node: Node = _find_active_game_node()
 	if game_node == null:
-		var no_game := Label.new()
-		no_game.text = "No hay una partida activa en este momento. Lanza cualquier nivel para habilitar controles en vivo."
-		no_game.add_theme_color_override("font_color", TEXT_MUTED)
-		no_game.add_theme_font_size_override("font_size", 12)
-		_tab_slots_box.add_child(no_game)
+		_content_box.add_child(_make_label("No hay una partida activa en este momento. Lanza cualquier nivel para habilitar controles en vivo.", TEXT_MUTED, 12, true))
 		return
 
 	var live_row := HBoxContainer.new()
 	live_row.add_theme_constant_override("separation", 8)
-	_tab_slots_box.add_child(live_row)
+	_content_box.add_child(live_row)
 
 	live_row.add_child(_make_btn("+50 MOVIMIENTOS", ACCENT_GREEN, func() -> void:
 		if game_node.get("max_movement_points") != null:
@@ -633,7 +671,7 @@ func _rebuild_slots_tab() -> void:
 			game_node.set("movement_points", int(game_node.get("movement_points")) + 50)
 		if game_node.has_method("queue_redraw"):
 			game_node.queue_redraw()
-		_notify_mutated("+50 puntos de movimiento añadidos.")
+		_notify_mutated("+50 puntos de movimiento agregados.")
 	))
 	live_row.add_child(_make_btn("RUIDO / ALERTA 0%", ACCENT_CYAN, func() -> void:
 		var hs: Variant = game_node.get("hacker_state")
@@ -643,7 +681,7 @@ func _rebuild_slots_tab() -> void:
 			game_node.set("exposure_level", 0)
 		if game_node.has_method("queue_redraw"):
 			game_node.queue_redraw()
-		_notify_mutated("Ruido y exposición reiniciados a 0%.")
+		_notify_mutated("Ruido y exposicion reiniciados a 0%.")
 	))
 	live_row.add_child(_make_btn("RECOGER ORO + .ENC", ACCENT_GOLD, func() -> void:
 		var b_nodes: Variant = game_node.get("bonus_nodes")

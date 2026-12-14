@@ -1,6 +1,6 @@
 extends Node
 
-## Test Suite: Secret QA Root Superuser Service, CLI commands & Data-Driven F9 Panel
+## Test Suite: Secret QA Root Superuser Service, CLI commands & Data-Driven F2/Ctrl+Shift+Q Panel
 
 const QaRootServiceClass = preload("res://juego/system/qa_root_service.gd")
 const QaPanelScript = preload("res://juego/ui/qa_panel_overlay.gd")
@@ -26,7 +26,7 @@ func _run_tests() -> void:
 	test_auth_via_su_and_qa_cli()
 	test_slot1_sector0_lock_override()
 	test_dynamic_catalogs_and_mutations()
-	test_qa_panel_open_refresh_close_and_esc()
+	await test_qa_panel_open_refresh_close_and_esc()
 
 	# Clean up test state
 	SlotManagerClass.delete_slot(3)
@@ -155,21 +155,41 @@ func test_qa_panel_open_refresh_close_and_esc() -> void:
 	QaRootServiceClass.authenticate("devroot")
 	panel.open()
 	_assert(panel.is_open(), "QaPanel opens cleanly when authenticated")
-	_assert(panel._tabs != null and panel._tabs.get_tab_count() == 5, "QaPanel builds all 5 interactive tabs")
+	_assert(panel.get_tab_count() == 5, "QaPanel builds all 5 interactive tabs without TabContainer")
 
-	# ESC closes panel cleanly
+	# ESC closes panel cleanly (deferred from _input)
 	var esc_ev := InputEventKey.new()
 	esc_ev.pressed = true
 	esc_ev.keycode = KEY_ESCAPE
 	panel._input(esc_ev)
+	await get_tree().process_frame
 	_assert(not panel.is_open(), "ESC closes QaPanel")
 
-	# F9 toggles panel open when authenticated
+	# F9 must NOT toggle QaPanel (avoids Godot Editor debugger breakpoint conflict)
 	var f9_ev := InputEventKey.new()
 	f9_ev.pressed = true
 	f9_ev.keycode = KEY_F9
 	panel._input(f9_ev)
-	_assert(panel.is_open(), "F9 opens QaPanel when authenticated")
+	await get_tree().process_frame
+	_assert(not panel.is_open(), "F9 is unbound and does not toggle QaPanel")
+
+	# F2 toggles panel open when authenticated
+	var f2_ev := InputEventKey.new()
+	f2_ev.pressed = true
+	f2_ev.keycode = KEY_F2
+	panel._input(f2_ev)
+	await get_tree().process_frame
+	_assert(panel.is_open(), "F2 opens QaPanel when authenticated")
+
+	# Ctrl+Shift+Q toggles panel closed when authenticated
+	var csq_ev := InputEventKey.new()
+	csq_ev.pressed = true
+	csq_ev.keycode = KEY_Q
+	csq_ev.ctrl_pressed = true
+	csq_ev.shift_pressed = true
+	panel._input(csq_ev)
+	await get_tree().process_frame
+	_assert(not panel.is_open(), "Ctrl+Shift+Q closes QaPanel when authenticated")
 
 	panel.close()
 	panel.queue_free()
