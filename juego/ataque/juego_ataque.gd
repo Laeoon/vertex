@@ -42,6 +42,8 @@ var graph: NetworkGraphResource
 var runtime: NetworkRuntime
 var player_pos: StringName
 var current_waypoint_idx: int = 0
+var visited_waypoints: Array[StringName] = []
+var player_trail: Array[StringName] = []
 var turn: int = 0
 var game_over: bool = false
 var game_won: bool = false
@@ -60,6 +62,10 @@ var selected_neighbor: StringName = &""
 var show_optimal_overlay: bool = false
 var route_hint_used: bool = false
 var optimal_overlay_path: Array[StringName] = []
+var route_hint_charges: int = 2
+var route_hint_max_charges: int = 2
+var optimal_overlay_timer: float = 0.0
+const OPTIMAL_OVERLAY_DURATION: float = 3.5
 var player_total_cost: float = 0.0
 var movement_points: int = 0
 var _turn_locked_until: float = 0.0
@@ -197,6 +203,11 @@ func _process(delta: float) -> void:
 		_show_game_over_overlay()
 
 	_process_camera_shake(delta)
+	if show_optimal_overlay and optimal_overlay_timer > 0.0:
+		optimal_overlay_timer = maxf(0.0, optimal_overlay_timer - delta)
+		if optimal_overlay_timer <= 0.0:
+			show_optimal_overlay = false
+			optimal_overlay_path.clear()
 	if _tactical_banner_timer > 0.0:
 		_tactical_banner_timer = maxf(0.0, _tactical_banner_timer - delta)
 	for idx_fx: int in range(_node_pulse_effects.size() - 1, -1, -1):

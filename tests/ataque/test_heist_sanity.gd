@@ -162,6 +162,60 @@ func _run_tests() -> void:
 		print("PASS: player_total_cost=%.1f" % inst.player_total_cost)
 		passed += 1
 
+	# --- Block E: Pulso Dijkstra [P] (2 cargas, 3.5s, +15% exposición, limpia al moverse) ---
+	inst.reset_state()
+	var exp_before: int = inst.exposure_level
+	if inst.route_hint_charges != 2:
+		print("FAIL: Pulso Dijkstra debe iniciar con 2 cargas (got %d)" % inst.route_hint_charges)
+		failed += 1
+	else:
+		print("PASS: Pulso Dijkstra inicia con 2 cargas")
+		passed += 1
+
+	inst._game_logic.reveal_optimal_route()
+	if inst.show_optimal_overlay and inst.route_hint_charges == 1 and inst.optimal_overlay_timer > 3.0 and inst.exposure_level == exp_before + 15:
+		print("PASS: Pulso Dijkstra activa overlay (3.5s), consume 1 carga y suma +15%% exposición")
+		passed += 1
+	else:
+		print("FAIL: Pulso Dijkstra estado inesperado (show=%s charges=%d timer=%.2f exp=%d->%d)" % [str(inst.show_optimal_overlay), inst.route_hint_charges, inst.optimal_overlay_timer, exp_before, inst.exposure_level])
+		failed += 1
+
+	# Moverse apaga el pulso inmediatamente y extiende player_trail
+	inst._mover_jugador(&"Puerta")
+	if not inst.show_optimal_overlay and inst.player_trail.has(&"Inicio") and inst.player_trail.has(&"Puerta"):
+		print("PASS: Moverse apaga Pulso Dijkstra y registra player_trail")
+		passed += 1
+	else:
+		print("FAIL: Moverse no apagó pulso o faltó player_trail (show=%s trail=%s)" % [str(inst.show_optimal_overlay), str(inst.player_trail)])
+		failed += 1
+
+	# Gastar segunda carga y verificar rechazo en 0 cargas
+	inst._game_logic.reveal_optimal_route()
+	inst._game_logic.reveal_optimal_route()  # apaga manual
+	inst._game_logic.reveal_optimal_route()  # intento sin cargas
+	if inst.route_hint_charges == 0 and not inst.show_optimal_overlay:
+		print("PASS: Pulso Dijkstra rechaza activación con 0 cargas")
+		passed += 1
+	else:
+		print("FAIL: Pulso Dijkstra permitió activar con 0 cargas (charges=%d show=%s)" % [inst.route_hint_charges, str(inst.show_optimal_overlay)])
+		failed += 1
+
+	# --- Block E: Checkpoints de orden libre en Heist ---
+	inst.reset_state()
+	inst.ai_enabled = false
+	# Invertir orden: waypoints = [&"Cajas", &"Seguridad"], visitar Seguridad primero!
+	inst.waypoints = [&"Cajas", &"Seguridad"]
+	inst.visited_waypoints.clear()
+	inst.current_waypoint_idx = 0
+	inst._mover_jugador(&"Puerta")
+	inst._mover_jugador(&"Seguridad")
+	if inst.visited_waypoints.has(&"Seguridad") and inst._target_actual() == &"Cajas":
+		print("PASS: Heist permite recoger checkpoints en orden libre (Seguridad antes que Cajas)")
+		passed += 1
+	else:
+		print("FAIL: Orden libre falló (visited=%s target=%s)" % [str(inst.visited_waypoints), str(inst._target_actual())])
+		failed += 1
+
 	_quit()
 
 

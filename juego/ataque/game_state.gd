@@ -261,6 +261,9 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"player_total_cost": _game.player_total_cost,
 		"waypoints": _game.waypoints,
 		"waypoint_idx": _game.current_waypoint_idx,
+		"visited_waypoints": _game.visited_waypoints,
+		"free_order_waypoints": (not _game.hacker_mode and not _game.defender_mode),
+		"player_trail": _game.player_trail,
 		"bonus_nodes": _game.bonus_nodes,
 		"bonus_visitados": _game.bonus_visitados,
 		"data_nodes": _game.data_nodes,
@@ -288,6 +291,9 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"mensaje_tutorial": _game.mensaje_tutorial,
 		"show_optimal_overlay": _game.show_optimal_overlay,
 		"optimal_overlay_path": _game.optimal_overlay_path,
+		"optimal_overlay_timer": _game.optimal_overlay_timer,
+		"route_hint_charges": _game.route_hint_charges,
+		"route_hint_max_charges": _game.route_hint_max_charges,
 		"tutorial_player": tp,
 		"tutorial_arrow_pos": (&"" if def else _game.player_pos),
 		"es_tutorial": (tp != null and is_instance_valid(tp)),
@@ -352,12 +358,17 @@ func reset_state() -> void:
 	if _game._enemy_tween != null and _game._enemy_tween.is_valid():
 		_game._enemy_tween.kill()
 	_game.current_waypoint_idx = -1 if _game.waypoints.is_empty() else 0
+	_game.visited_waypoints.clear()
+	_game.player_trail.clear()
+	_game.player_trail.append(_game.start_node)
 	# Detección/persecución: limpieza en `_pursuit_system.reset()` (porta el
 	# viejo `alerted_nodes.clear()` + `pursuers.clear()` + `_pursuer_next_id=1`).
 	_game._pursuit_system.reset()
 	_game.show_optimal_overlay = false
 	_game.route_hint_used = false
 	_game.optimal_overlay_path.clear()
+	_game.route_hint_charges = _game.route_hint_max_charges
+	_game.optimal_overlay_timer = 0.0
 	_game.player_total_cost = 0.0
 	# E3: el reinicio limpia las visitas bonus — si no, un [R] preservaba
 	# visitados entre intentos y regalaba el piso de 3★ sin recolectar.
@@ -448,6 +459,12 @@ func reset_state() -> void:
 
 
 func target_actual() -> StringName:
+	if not _game.hacker_mode and not _game.defender_mode and not _game.waypoints.is_empty():
+		for wp in _game.waypoints:
+			var wp_sn: StringName = StringName(wp)
+			if not _game.visited_waypoints.has(wp_sn):
+				return wp_sn
+		return _game.target_node
 	if _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
 		return _game.waypoints[_game.current_waypoint_idx]
 	return _game.target_node

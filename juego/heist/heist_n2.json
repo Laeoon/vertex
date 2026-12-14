@@ -5,8 +5,6 @@
   "start_node": "Inicio",
   "target_node": "Boveda",
   "waypoints": [
-    "Lobby",
-    "CCTV",
     "Cajas"
   ],
   "ai_enabled": true,
@@ -17,7 +15,7 @@
   "max_movement_points": 18,
   "titulo_nivel": "Heist — La Ruta del Oro",
   "difficulty": 2,
-  "description": "Infiltración profunda: atraviesa Lobby, evita CCTV, accede a Cajas Fuertes y alcanza la Bóveda. Múltiples rutas, cada decisión cuenta.",
+  "description": "Infiltración con rutas libres: elige tu flanco para asegurar Cajas Fuertes y extrae el núcleo desde la Bóveda.",
   "block_duration": 3,
   "par_turnos": 6,
   "par_coste": 11.0

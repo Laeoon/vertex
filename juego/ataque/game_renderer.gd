@@ -156,7 +156,11 @@ static func get_top_perk_rects(
 	else:
 		# Heist mode
 		pills_info.append({"id": "tab_neighbor", "text": "[TAB] VECINO", "color": BrandClass.SUCCESS, "is_action": true})
-		pills_info.append({"id": "optimal_route", "text": "[P] RUTA DIJKSTRA", "color": BrandClass.ACCENT, "is_action": true})
+		var pulse_charges: int = int(extra_context.get("route_hint_charges", 2))
+		var pulse_active: bool = bool(extra_context.get("show_optimal_overlay", false))
+		var pulse_txt: String = "[P] PULSO ACTIVO" if pulse_active else ("[P] PULSO (%d)" % pulse_charges)
+		var pulse_col: Color = BrandClass.WARNING if pulse_active else (BrandClass.ACCENT if pulse_charges > 0 else BrandClass.TEXT_DIM)
+		pills_info.append({"id": "optimal_route", "text": pulse_txt, "color": pulse_col, "is_action": true})
 		var alert_str: String = str(extra_context.get("ids_alert", "0%"))
 		var alert_num: float = float(extra_context.get("alert_num", 0.0))
 		var alert_col: Color = BrandClass.SUCCESS if alert_num <= 0.0 else (BrandClass.WARNING if alert_num < 0.3 else BrandClass.DANGER)
@@ -285,19 +289,22 @@ func draw_frame(d: Dictionary) -> void:
 	if bool(d.get("golden_trail_active", false)):
 		active_loadout = active_loadout.duplicate()
 		active_loadout["color"] = Color("#FFD166")
-	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, d.current_path, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge, active_loadout)
+	var visible_trail: Array = d.get("player_trail", []) as Array
+	var free_wps: bool = bool(d.get("free_order_waypoints", false))
+	var vis_wps: Array = d.get("visited_waypoints", []) as Array
+	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, visible_trail, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge, active_loadout)
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
 		var enemy_start_node: StringName = d.graph.nodes[0].id if d.graph != null and d.graph.nodes.size() > 0 else &""
 		if d.get("enemy_start_node", &"") != &"":
 			enemy_start_node = d.get("enemy_start_node")
 		var enemy_vis: Vector2 = d.get("enemy_visual_pos", Vector2.ZERO)
-		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], d.current_path, d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, d.brain_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, d.brain_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector, active_loadout)
+		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], [], d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, d.brain_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, d.brain_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector, active_loadout)
 		if should_draw_enemy_path and d.brain_enemy_path.size() >= 2:
 			draw_optimal_overlay(d.brain_enemy_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
 	else:
 		var active_persists: Dictionary = d.get("hacker_state", {}).get("active_persists", {}) as Dictionary
-		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, d.current_path, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout, active_persists)
+		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, visible_trail, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout, active_persists, vis_wps, free_wps)
 
 	draw_pursuers(d.pursuers, d.node_positions, d.node_radius)
 	var m_daemons: Array = d.get("multi_daemons", [])
@@ -326,7 +333,9 @@ func draw_frame(d: Dictionary) -> void:
 			if font != null:
 				_canvas.draw_string(font, md_pos + Vector2(-24.0, -d.node_radius - 16.0), str(md.get("id", "DAEMON")), HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, draw_col)
 	if d.show_optimal_overlay:
-		draw_optimal_overlay(d.optimal_overlay_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
+		var pulse_timer: float = float(d.get("optimal_overlay_timer", 3.5))
+		var pulse_alpha: float = clampf(pulse_timer / 0.8, 0.15, 1.0) if pulse_timer > 0.0 else 1.0
+		draw_optimal_overlay(d.optimal_overlay_path, d.node_positions, d.node_radius, d.graph, hidden_nodes, pulse_alpha)
 	if d.tutorial_player != null and d.tutorial_player.is_active:
 		# Flecha guía del tutorial: en modo defensor no hay jugador.
 		draw_tutorial_highlights(d.tutorial_player, d.node_positions, d.node_radius, d.tutorial_arrow_pos)
@@ -423,6 +432,10 @@ func draw_frame(d: Dictionary) -> void:
 			"par_turnos": int(d.get("par_turnos", 0)),
 			"par_coste": float(d.get("par_coste", 0.0)),
 			"live_stars": int(d.get("stars", 3)),
+			"route_hint_charges": int(d.get("route_hint_charges", 2)),
+			"show_optimal_overlay": bool(d.get("show_optimal_overlay", false)),
+			"visited_waypoints": vis_wps,
+			"free_order_waypoints": free_wps,
 		}
 		draw_hud(d.vp_size, d.titulo_nivel, d.turn, d.player_pos, d.target, d.player_total_cost, d.max_turns, d.waypoints, d.waypoint_idx, d.pursuers, d.alerted_nodes, d.movement_points, d.max_movement_points, d.budget_display, d.get("node_cache", {}), d.get("hacker_state", {}), d.get("hacker_mode", false), is_secret_sector, heist_extra)
 
@@ -628,7 +641,11 @@ func draw_hud(
 		pace_stars += "★" if si < live_stars else "☆"
 	var sub_text := ("T%d/%d" % [turn, par_t]) if par_t > 0 else ("T%d" % turn)
 	if waypoints.size() > 0:
-		sub_text += " · WP %d/%d" % [current_waypoint_idx + 1, waypoints.size()]
+		if bool(extra_hud_data.get("free_order_waypoints", false)):
+			var done_wps: int = (extra_hud_data.get("visited_waypoints", []) as Array).size()
+			sub_text += " · OBJ %d/%d" % [done_wps, waypoints.size()]
+		else:
+			sub_text += " · WP %d/%d" % [mini(current_waypoint_idx + 1, waypoints.size()), waypoints.size()]
 	sub_text += " · %s" % pace_stars
 	var sub_col: Color = BrandClass.TEXT_DIM
 	if live_stars == 3:
@@ -1126,7 +1143,9 @@ func draw_nodes(
 	enemy_target_node: StringName = &"",
 	is_secret_sector: bool = false,
 	active_loadout: Dictionary = {},
-	active_persists: Dictionary = {}
+	active_persists: Dictionary = {},
+	visited_waypoints: Array = [],
+	free_order_waypoints: bool = false
 ) -> void:
 	# Identidad por tipo (E2): forma geométrica según NodeType.
 	# INTERNET=doble anillo · FIREWALL=triángulo · ROUTER=círculo ·
@@ -1410,13 +1429,23 @@ func draw_nodes(
 				_canvas.draw_texture_rect(pers_tex, Rect2(pos + Vector2(-radius - 14.0, radius - 14.0), Vector2(28.0, 28.0)), false, Color.WHITE)
 
 		# Waypoint indicator
-		if waypoints.has(nid_str):
-			var wp_idx: int = waypoints.find(nid_str)
-			if wp_idx >= current_waypoint_idx:
-				var wp_color: Color = BrandClass.WARNING if wp_idx == current_waypoint_idx else Color(0.6, 0.55, 0.3, 0.7)
-				var wp_symbol: String = "◇" if wp_idx == current_waypoint_idx else "○"
-				draw_circle(pos, radius + 5.0, wp_color, false, 1.6)
-				draw_string(Vector2(pos.x - radius - 16, pos.y + 5), wp_symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 1, wp_color)
+		if waypoints.has(nid_str) or waypoints.has(String(nid_str)):
+			if free_order_waypoints:
+				var is_wp_done: bool = visited_waypoints.has(nid_str) or visited_waypoints.has(String(nid_str))
+				if is_wp_done:
+					draw_string(Vector2(pos.x - radius - 16, pos.y + 5), "✓", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BrandClass.SUCCESS)
+				else:
+					draw_circle(pos, radius + 5.0, BrandClass.WARNING, false, 1.8)
+					draw_string(Vector2(pos.x - radius - 16, pos.y + 5), "◇", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 1, BrandClass.WARNING)
+			else:
+				var wp_idx: int = waypoints.find(nid_str)
+				if wp_idx == -1:
+					wp_idx = waypoints.find(String(nid_str))
+				if wp_idx >= current_waypoint_idx:
+					var wp_color: Color = BrandClass.WARNING if wp_idx == current_waypoint_idx else Color(0.6, 0.55, 0.3, 0.7)
+					var wp_symbol: String = "◇" if wp_idx == current_waypoint_idx else "○"
+					draw_circle(pos, radius + 5.0, wp_color, false, 1.6)
+					draw_string(Vector2(pos.x - radius - 16, pos.y + 5), wp_symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 1, wp_color)
 
 		# Firewalled node indicator (TAREA: Defensa estratégica)
 		if node_firewalls.has(nid_str):
@@ -1580,11 +1609,13 @@ func draw_optimal_overlay(
 	node_positions: Dictionary,
 	node_radius: float,
 	graph: NetworkGraphResource = null,
-	hidden_nodes: Array = []
+	hidden_nodes: Array = [],
+	fade_alpha: float = 1.0
 ) -> void:
 	if optimal_path.size() < 2:
 		return
-	var pulse: float = 0.5 + sin(Time.get_ticks_msec() * 0.005) * 0.3
+	var pulse: float = (0.5 + sin(Time.get_ticks_msec() * 0.005) * 0.3) * clampf(fade_alpha, 0.0, 1.0)
+	var a: float = clampf(fade_alpha, 0.0, 1.0)
 
 	# 1. 3-pass Neon Green route lines following exact edge curves
 	for i in range(optimal_path.size() - 1):
@@ -1606,7 +1637,7 @@ func draw_optimal_overlay(
 		# 3-pass Neon Green (#39ff88 / Color(0.22, 1.0, 0.53)) route line:
 		draw_polyline(pts, Color(0.1, 1.0, 0.45, 0.24 * pulse), 10.0)
 		draw_polyline(pts, Color(0.2, 1.0, 0.55, 0.55 * pulse), 5.0)
-		draw_polyline(pts, Color(0.4, 1.0, 0.65, 0.95), 2.5)
+		draw_polyline(pts, Color(0.4, 1.0, 0.65, 0.95 * a), 2.5)
 
 		# Animated directional chevrons / photon pulses traveling along exact curve
 		var progress: float = fmod((Time.get_ticks_msec() * 0.0012) + float(i) * 0.25, 1.0)
@@ -1928,12 +1959,12 @@ func draw_tactical_action_dock(d: Dictionary) -> void:
 	# 1. Left Cluster: Single status / operator log line
 	var tag := "[EXFIL // VEX]: "
 	var tag_col: Color = BrandClass.WORLD_HEIST
-	var def_msg := "Tu turno: selecciona un nodo adyacente para exfiltrar el fragmento Shamir."
+	var def_msg := "Tu turno: selecciona un nodo adyacente para infiltrar la red."
 
 	if is_secret_sector:
 		tag = "[TCP_SEQ_GHOST // KAIN]: "
 		tag_col = BrandClass.WORLD_SECRET
-		def_msg = "«IA bloqueó una ruta al inicio. Inyectá [1] BYPASS o pivotá por Celda Gamma.»"
+		def_msg = "«La IA bloqueó una ruta al inicio. Inyecta [1] BYPASS o pivota por Celda Gamma.»"
 	elif d.defender_mode:
 		tag = "[CORDON // AEON]: "
 		tag_col = BrandClass.WORLD_CYBER

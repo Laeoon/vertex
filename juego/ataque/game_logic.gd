@@ -64,6 +64,12 @@ func mover_jugador(destino: StringName) -> void:
 	_game.player_total_cost += edge_cost
 
 	_game.player_pos = destino
+	if "player_trail" in _game and _game.player_trail is Array:
+		_game.player_trail.append(destino)
+	if _game.show_optimal_overlay:
+		_game.show_optimal_overlay = false
+		_game.optimal_overlay_timer = 0.0
+		_game.optimal_overlay_path.clear()
 	AudioManager.play_sfx("move")
 
 	# Bonus nodes (E3): pisar un nodo bonus lo registra una sola vez. El
@@ -112,32 +118,65 @@ func mover_jugador(destino: StringName) -> void:
 	if not _game.game_over:
 		_procesar_eventos_alarma()
 
-	var target_check: StringName = _game._target_actual()
-	if _game.player_pos == target_check:
-		if _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
-			_game.current_waypoint_idx += 1
-			var next: StringName = _game._target_actual()
-			if _game.player_pos == next:
+	if is_heist_free_waypoints() and _game.waypoints.size() > 0:
+		var matched_wp: bool = false
+		for wp in _game.waypoints:
+			var wp_sn: StringName = StringName(wp)
+			if _game.player_pos == wp_sn and not _game.visited_waypoints.has(wp_sn):
+				_game.visited_waypoints.append(wp_sn)
+				_game.current_waypoint_idx = _game.visited_waypoints.size()
+				matched_wp = true
+				break
+		if matched_wp:
+			var rem_wps: Array[StringName] = pending_waypoints()
+			if rem_wps.is_empty() and _game.player_pos == _game.target_node:
 				ganar()
 				return
-			GameLogger.info("JuegoAtaque", "Waypoint %s alcanzado! Siguiente: %s" % [target_check, next])
-			_game.mensaje_estado = "Waypoint alcanzado! Ve hacia %s" % next
-			if _game.hacker_mode:
-				var resting_on_persist: bool = _game.hacker_state.get("active_persists", {}).has(str(_game.player_pos))
-				if resting_on_persist:
-					HackerMechanicsClass.decay_noise(_game.hacker_state, HackerMechanicsClass.NOISE_DECAY_PER_TURN * 2)
-					GameLogger.debug("JuegoAtaque", "Descansando en persist: doble decay de ruido (-%d)" % (HackerMechanicsClass.NOISE_DECAY_PER_TURN * 2))
-				else:
-					HackerMechanicsClass.decay_noise(_game.hacker_state)
-				_game._check_hacker_consequences()
+			if rem_wps.is_empty():
+				_game.mensaje_estado = "Objetivos asegurados (%d/%d). Extrae en %s" % [_game.visited_waypoints.size(), _game.waypoints.size(), str(_game.target_node)]
+			else:
+				_game.mensaje_estado = "Objetivo %s asegurado (%d/%d) — orden libre" % [str(_game.player_pos), _game.visited_waypoints.size(), _game.waypoints.size()]
 			_game.mostrar_ruta()
 			if _game._ai_blocker != null:
 				_game._ai_blocker.update_telegraphed_edge()
 			_game.queue_redraw()
 			return
-		else:
-			ganar()
-			return
+		if _game.player_pos == _game.target_node:
+			var pending_now: Array[StringName] = pending_waypoints()
+			if pending_now.is_empty():
+				ganar()
+				return
+			var missing_names: Array[String] = []
+			for p_wp in pending_now:
+				missing_names.append(str(p_wp))
+			_game.mensaje_estado = "Falta recoger: %s antes de extraer" % ", ".join(missing_names)
+	else:
+		var target_check: StringName = _game._target_actual()
+		if _game.player_pos == target_check:
+			if _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
+				_game.current_waypoint_idx += 1
+				var next: StringName = _game._target_actual()
+				if _game.player_pos == next:
+					ganar()
+					return
+				GameLogger.info("JuegoAtaque", "Waypoint %s alcanzado! Siguiente: %s" % [target_check, next])
+				_game.mensaje_estado = "Waypoint alcanzado! Ve hacia %s" % next
+				if _game.hacker_mode:
+					var resting_on_persist: bool = _game.hacker_state.get("active_persists", {}).has(str(_game.player_pos))
+					if resting_on_persist:
+						HackerMechanicsClass.decay_noise(_game.hacker_state, HackerMechanicsClass.NOISE_DECAY_PER_TURN * 2)
+						GameLogger.debug("JuegoAtaque", "Descansando en persist: doble decay de ruido (-%d)" % (HackerMechanicsClass.NOISE_DECAY_PER_TURN * 2))
+					else:
+						HackerMechanicsClass.decay_noise(_game.hacker_state)
+					_game._check_hacker_consequences()
+				_game.mostrar_ruta()
+				if _game._ai_blocker != null:
+					_game._ai_blocker.update_telegraphed_edge()
+				_game.queue_redraw()
+				return
+			else:
+				ganar()
+				return
 
 	if _game.max_turns > 0 and _game.turn >= _game.max_turns:
 		perder("Te detectaron! (%d turnos maximo)" % _game.max_turns)
@@ -169,21 +208,16 @@ func mover_jugador(destino: StringName) -> void:
 		_game._check_hacker_consequences()
 
 	if not _game.game_over:
-		target_check = _game._target_actual()
-		var desde_aqui: Dictionary = DefensivePathfinderClass.find_path_with_cost(_game.graph, _game.player_pos, target_check, _game.runtime)
+		var target_check_post: StringName = _game._target_actual()
+		var desde_aqui: Dictionary = DefensivePathfinderClass.find_path_with_cost(_game.graph, _game.player_pos, target_check_post, _game.runtime)
 		if not desde_aqui["reachable"]:
-			_game.mensaje_estado = "¡Sin ruta hacia %s desde %s!" % [target_check, _game.player_pos]
+			_game.mensaje_estado = "¡Sin ruta hacia %s desde %s!" % [target_check_post, _game.player_pos]
 
 		var vecinos: Array = vecinos_jugador()
 		if vecinos.is_empty() and _game.player_pos != _game._target_actual() and not _game.game_over:
-			# Fix sumidero (slice 5): llegar al target FINAL con waypoints
-			# pendientes moría con "¡Sin salida!" (el target no tiene aristas
-			# salientes) — el mensaje de diseño es el de _ganar(): avisar el
-			# waypoint pendiente en lugar de un "sin salida" confuso.
-			if _game.waypoints.size() > 0 and _game.current_waypoint_idx >= 0 \
-					and _game.current_waypoint_idx < _game.waypoints.size() \
-					and _game.player_pos == _game.target_node:
-				perder("Debes pasar por %s primero" % str(_game.waypoints[_game.current_waypoint_idx]))
+			var pending_after: Array[StringName] = pending_waypoints()
+			if not pending_after.is_empty() and _game.player_pos == _game.target_node:
+				perder("Debes pasar por %s primero" % str(pending_after[0]))
 				return
 			perder("¡Sin salida! No hay caminos accesibles desde %s" % str(_game.player_pos))
 			return
@@ -191,11 +225,41 @@ func mover_jugador(destino: StringName) -> void:
 	_game._turn_locked_until = Time.get_ticks_msec() + 200
 
 
+func is_heist_free_waypoints() -> bool:
+	return not _game.hacker_mode and not _game.defender_mode
+
+
+func pending_waypoints() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _game.waypoints.is_empty():
+		return out
+	if is_heist_free_waypoints():
+		for wp in _game.waypoints:
+			var wp_sn: StringName = StringName(wp)
+			if not _game.visited_waypoints.has(wp_sn):
+				out.append(wp_sn)
+		return out
+	if _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
+		for i in range(_game.current_waypoint_idx, _game.waypoints.size()):
+			out.append(StringName(_game.waypoints[i]))
+	return out
+
+
+func _graph_has_sensors() -> bool:
+	if _game.graph == null:
+		return false
+	for n in _game.graph.nodes:
+		if n != null and float(n.metadata.get("detection_chance", 0.0)) > 0.0:
+			return true
+	return false
+
+
 ## Puerto del viejo juego_ataque._ganar().
 func ganar() -> void:
 	# Si hay waypoints definidos y no se han visitado todos, perder
-	if _game.waypoints.size() > 0 and _game.current_waypoint_idx < _game.waypoints.size():
-		perder("Debes pasar por %s primero" % str(_game.waypoints[_game.current_waypoint_idx]))
+	var pending_win: Array[StringName] = pending_waypoints()
+	if not pending_win.is_empty():
+		perder("Debes pasar por %s primero" % str(pending_win[0]))
 		return
 
 	# Transición multi-grafo en vivo (Sector 0.1 y 0.2): sin pantalla de victoria intermedia
@@ -317,26 +381,50 @@ func select_neighbor_directional(dir_vector: Vector2) -> void:
 		_game.queue_redraw()
 
 
-## Puerto del viejo juego_ataque._reveal_optimal_route() (P5): toggle [P] de
-## la pista de ruta más corta.
+## Pulso Dijkstra [P]: escaneo momentáneo (3.5s, 2 cargas) con coste táctico
+## (+15% exposición o -1 mov en Heist; +10 ruido en Hacker) y tope de 2★.
 func reveal_optimal_route() -> void:
 	if _game.defender_mode:
 		if _game._defender_brain != null:
 			_game._defender_brain.toggle_fog_path()
 			_game._notify_tutorial_action("radar")
 		return
-	_game.show_optimal_overlay = not _game.show_optimal_overlay
 	if _game.show_optimal_overlay:
-		_game.route_hint_used = true
-		refresh_optimal_overlay_path()
-		_game._notify_tutorial_action("show_route")
-	else:
+		_game.show_optimal_overlay = false
+		_game.optimal_overlay_timer = 0.0
 		_game.optimal_overlay_path.clear()
 		_game.mensaje_estado = ""
+		_game.queue_redraw()
+		return
+	if _game.route_hint_charges <= 0:
+		_game.mensaje_estado = "Pulso Dijkstra agotado (0/%d cargas)" % _game.route_hint_max_charges
+		_game.queue_redraw()
+		return
+
+	_game.route_hint_charges -= 1
+	_game.show_optimal_overlay = true
+	_game.route_hint_used = true
+	_game.optimal_overlay_timer = _game.OPTIMAL_OVERLAY_DURATION
+
+	var in_tut: bool = _game.tutorial_player != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
+	var penalty_tag: String = ""
+	if not in_tut:
+		if _game.hacker_mode:
+			HackerMechanicsClass.add_noise(_game.hacker_state, 10)
+			penalty_tag = " · +10 ruido"
+		elif _graph_has_sensors():
+			_game.exposure_level = mini(95, int(_game.exposure_level) + 15)
+			penalty_tag = " · +15%% exposición"
+		elif _game.max_movement_points > 0 and _game.movement_points > 1:
+			_game.movement_points -= 1
+			penalty_tag = " · -1 mov"
+
+	refresh_optimal_overlay_path(penalty_tag)
+	_game._notify_tutorial_action("show_route")
 	_game.queue_redraw()
 
 
-func refresh_optimal_overlay_path() -> void:
+func refresh_optimal_overlay_path(penalty_tag: String = "") -> void:
 	var target: StringName = _game._target_actual()
 	var result: Dictionary = DefensivePathfinderClass.find_path_with_cost(_game.graph, _game.player_pos, target, _game.runtime)
 	var raw_path: Array = result.get("path", [])
@@ -349,7 +437,7 @@ func refresh_optimal_overlay_path() -> void:
 		valid_path.append(StringName(nid))
 	if bool(result.get("reachable", false)) and not has_hidden and valid_path.size() >= 2:
 		_game.optimal_overlay_path = valid_path
-		_game.mensaje_estado = "Pista [P] (máx 2★): ruta más corta a %s" % str(target)
+		_game.mensaje_estado = "Pulso Dijkstra (%d/%d · máx 2★%s): ruta a %s" % [_game.route_hint_charges, _game.route_hint_max_charges, penalty_tag, str(target)]
 	else:
 		_game.optimal_overlay_path.clear()
 		_game.mensaje_estado = "No hay ruta disponible"
