@@ -48,6 +48,9 @@ var _content_dirty: bool = true
 var _last_slot: int = -1
 
 
+var _prev_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+
+
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -55,6 +58,31 @@ func _ready() -> void:
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_sync_backdrop_size):
 		vp.size_changed.connect(_sync_backdrop_size)
+	var tree := get_tree()
+	if tree != null and not tree.node_added.is_connected(_on_tree_node_added):
+		tree.node_added.connect(_on_tree_node_added)
+	call_deferred("_promote_to_front")
+
+
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null and tree.node_added.is_connected(_on_tree_node_added):
+		tree.node_added.disconnect(_on_tree_node_added)
+
+
+func _on_tree_node_added(node: Node) -> void:
+	var tree := get_tree()
+	if tree != null and node != self and node.get_parent() == tree.root:
+		call_deferred("_promote_to_front")
+
+
+func _promote_to_front() -> void:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return
+	var root := tree.root
+	if get_parent() == root and get_index() != root.get_child_count() - 1:
+		root.move_child(self, root.get_child_count() - 1)
 
 
 func _notification(what: int) -> void:
@@ -100,10 +128,15 @@ func is_open() -> bool:
 
 
 func open() -> void:
-	if not QaRootServiceClass.is_authenticated():
+	if not QaRootServiceClass.is_panel_available():
 		return
+	if QaRootServiceClass.DEV_PANEL_ALWAYS_AVAILABLE and not QaRootServiceClass.is_authenticated():
+		QaRootServiceClass.authenticate("devroot")
+	_promote_to_front()
 	if not _ui_built:
 		_build_ui()
+	_prev_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_root_backdrop.visible = true
 	_sync_backdrop_size()
 	var cur_slot: int = SlotManagerClass.get_active_slot()
@@ -125,6 +158,9 @@ func _update_header_only() -> void:
 func close() -> void:
 	if _root_backdrop != null:
 		_root_backdrop.visible = false
+	if _prev_mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = _prev_mouse_mode
+		_prev_mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func toggle() -> void:
@@ -143,7 +179,7 @@ func _input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
 			var is_qa_hotkey: bool = (k.keycode == KEY_F2) or (k.keycode == KEY_Q and k.ctrl_pressed and k.shift_pressed)
-			if is_qa_hotkey and QaRootServiceClass.is_authenticated():
+			if is_qa_hotkey and QaRootServiceClass.is_panel_available():
 				call_deferred("toggle")
 				if vp != null:
 					vp.set_input_as_handled()
@@ -703,12 +739,17 @@ func _rebuild_slots_tab() -> void:
 	))
 	live_row.add_child(_make_btn("GANAR NIVEL YA", ACCENT_GREEN, func() -> void:
 		close()
-		if game_node.has_method("_ganar"):
+		var gl: Variant = game_node.get("_game_logic")
+		if gl != null and gl.has_method("ganar"):
+			gl.call("ganar")
+		elif game_node.has_method("_ganar"):
 			game_node.call("_ganar")
 	))
 	live_row.add_child(_make_btn("REINICIAR NIVEL", ACCENT_RED, func() -> void:
 		close()
-		if game_node.has_method("_reiniciar"):
+		if game_node.has_method("reset_state"):
+			game_node.call("reset_state")
+		elif game_node.has_method("_reiniciar"):
 			game_node.call("_reiniciar")
 	))
 

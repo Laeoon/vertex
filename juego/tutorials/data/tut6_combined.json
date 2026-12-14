@@ -37,7 +37,7 @@
       "position": "top",
       "highlight_nodes": ["Oficina", "CentroDatos"],
       "highlight_edges": [],
-      "pause_game": false,
+      "pause_game": true,
       "action_required": null,
       "auto_advance_after": null
     },
@@ -65,8 +65,8 @@
       "highlight_nodes": ["CentroDatos"],
       "highlight_edges": [],
       "pause_game": false,
-      "action_required": "move_to:CentroDatos",
-      "hint": "Llega a Oficina y luego a CentroDatos antes de quedarte sin presupuesto.",
+      "action_required": "win_level",
+      "hint": "Pasa por Oficina y luego entra en CentroDatos antes de quedarte sin presupuesto.",
       "auto_advance_after": null
     }
   ]

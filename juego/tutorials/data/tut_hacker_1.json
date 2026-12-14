@@ -46,7 +46,7 @@
     {
       "id": "try_scan_mod1",
       "title": "Práctica: Escanea WebServer",
-      "text": "1. Selecciona WebServer con [Tab] o clic derecho.\n2. Pulsa [X] o toca [X] SCAN en la barra superior.",
+      "text": "1. Selecciona WebServer con [Tab] o apuntándolo con el cursor.\n2. Pulsa [X] o toca [X] SCAN en la barra superior.",
       "anchor_type": "node",
       "anchor_id": "WebServer",
       "position": "top",
@@ -93,7 +93,7 @@
       "position": "top",
       "highlight_nodes": ["Core"],
       "highlight_edges": [],
-      "pause_game": false,
+      "pause_game": true,
       "action_required": null,
       "auto_advance_after": null
     }

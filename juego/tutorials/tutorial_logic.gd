@@ -228,11 +228,17 @@ func can_perform_action(action_type: String) -> bool:
 	## Devuelve si la acción `action_type` está permitida ahora mismo.
 	if not _p.is_active or _p.current_step_index < 0 or _p.current_step_index >= _p.steps.size():
 		return true
-	if not _p._waiting_for_action:
-		return true
+	# En pasos informativos o tras haber cumplido la acción del paso actual,
+	# bloquear cualquier acción de tablero hasta avanzar el diálogo.
+	if not _p._waiting_for_action or _p._action_fulfilled:
+		return false
 	var req_raw: Variant = _p.steps[_p.current_step_index].get("action_required", "")
 	var required: String = "" if req_raw == null else str(req_raw)
 	if required == "" or required == action_type:
+		return true
+	if required == "decoy" and action_type == "honeypot":
+		return true
+	if required == "honeypot" and action_type == "decoy":
 		return true
 	if required.begins_with("move_to:") and action_type == "move":
 		return true
@@ -242,6 +248,21 @@ func can_perform_action(action_type: String) -> bool:
 		return true
 	if action_type == "input" and required in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "radar", "show_route", "input"]:
 		return true
+	return false
+
+
+## Valida destino concreto cuando el paso exige `move_to:<Nodo>`.
+func can_move_to(dest_node: String) -> bool:
+	if not _p.is_active or _p.current_step_index < 0 or _p.current_step_index >= _p.steps.size():
+		return true
+	if not _p._waiting_for_action or _p._action_fulfilled:
+		return false
+	var req_raw: Variant = _p.steps[_p.current_step_index].get("action_required", "")
+	var required: String = "" if req_raw == null else str(req_raw)
+	if required == "win_level" or required == "move" or required == "input":
+		return true
+	if required.begins_with("move_to:"):
+		return dest_node == required.trim_prefix("move_to:")
 	return false
 
 
@@ -276,9 +297,11 @@ func get_highlight_edges() -> Array:
 func is_game_paused() -> bool:
 	if not _p.is_active or _p.current_step_index < 0 or _p.current_step_index >= _p.steps.size():
 		return false
-	if _p._waiting_for_action:
-		return false
-	return _p.steps[_p.current_step_index].get("pause_game", false)
+	# Todo paso informativo (sin acción) o paso cuya acción ya fue cumplida
+	# mantiene el tablero pausado hasta que el jugador confirme avanzar.
+	if not _p._waiting_for_action or _p._action_fulfilled:
+		return true
+	return false
 
 
 ## Puerto del viejo tutorial_player._advance_to_step().
@@ -289,6 +312,7 @@ func _advance_to_step(idx: int) -> void:
 	_p.current_step_index = idx
 	_p._action_fulfilled = false
 	_p._waiting_for_action = false
+	_p._step_entered_msec = Time.get_ticks_msec()
 	_p._auto_advance_timer = 0.0
 	_p._auto_advance_target = 0.0
 	_p._show_step_index = false

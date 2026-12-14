@@ -283,12 +283,12 @@ func _input(event: InputEvent) -> void:
 		return
 
 	# Q / E o PageUp / PageDown giran el tambor sin conflicto con controles internos
-	if ke.keycode == KEY_Q or ke.keycode == KEY_PAGEUP:
+	if (ke.keycode == KEY_Q and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed) or ke.keycode == KEY_PAGEUP:
 		_rotate_drum(-1)
 		if vp != null:
 			vp.set_input_as_handled()
 		return
-	if ke.keycode == KEY_E or ke.keycode == KEY_PAGEDOWN:
+	if (ke.keycode == KEY_E and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed) or ke.keycode == KEY_PAGEDOWN:
 		_rotate_drum(1)
 		if vp != null:
 			vp.set_input_as_handled()

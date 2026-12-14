@@ -338,7 +338,7 @@ func draw_frame(d: Dictionary) -> void:
 		draw_optimal_overlay(d.optimal_overlay_path, d.node_positions, d.node_radius, d.graph, hidden_nodes, pulse_alpha)
 	if d.tutorial_player != null and d.tutorial_player.is_active:
 		# Flecha guía del tutorial: en modo defensor no hay jugador.
-		draw_tutorial_highlights(d.tutorial_player, d.node_positions, d.node_radius, d.tutorial_arrow_pos)
+		draw_tutorial_highlights(d.tutorial_player, d.node_positions, d.node_radius, d.tutorial_arrow_pos, d.get("neighbors", []), d.get("current_path", []))
 
 	# Preview predictivo táctico en hover / touch (en coordenadas de topología)
 	draw_predictive_hover_preview(d)
@@ -1790,11 +1790,11 @@ func _resolve_node_pos(node_positions: Dictionary, nid: Variant) -> Variant:
 	return null
 
 
-func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_radius: float, player_pos: StringName = &"") -> void:
-	## Railes visuales del tutorial (Slice 3.8 v2 / v0.8.0 fix String vs StringName):
-	##   Rail 1 — nodos destacados más grandes, brillantes y con anillo pulsante.
-	##   Rail 3 — flecha desde la posición del jugador al nodo objetivo cuando el
-	##            paso actual pide una acción (move/scan/exploit/block_edge/quarantine).
+func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_radius: float, player_pos: StringName = &"", neighbors: Array = [], current_path: Array = []) -> void:
+	## Railes visuales del tutorial (Slice 3.8 v2 / v0.8.0):
+	##   Rail 1 — nodos destacados con anillo pulsante.
+	##   Rail 3 — flecha hacia el siguiente salto clickable real (nunca miente
+	##            "CLIC AQUÍ" sobre nodos a 2+ saltos ni sobre acciones de tecla).
 	if tutorial_player == null or not tutorial_player.is_active:
 		return
 	var idx: int = tutorial_player.current_step_index
@@ -1804,7 +1804,8 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 
 	var is_action_step: bool = false
 	var ar: Variant = step.get("action_required", "")
-	if ar != null and str(ar) != "":
+	var action_str: String = "" if ar == null else str(ar)
+	if action_str != "":
 		is_action_step = true
 
 	var highlight_nodes: Array = step.get("highlight_nodes", [])
@@ -1826,16 +1827,31 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 		var ring_r: float = r + 4.0 + sin(t * 1.4) * 3.0
 		draw_circle(pos, ring_r, Color(color.r, color.g, color.b, pulse * 0.5), false, 2.0)
 
-	# Rail 3: flecha hacia el objetivo — desde la posición del jugador al
-	# primer nodo destacado que no sea el propio jugador (en pasos de acción).
-	if is_action_step and player_pos != &"" and not highlight_nodes.is_empty():
-		var target_nid: String = ""
+	var is_move_action: bool = (action_str == "move" or action_str.begins_with("move_to:"))
+	var is_node_click_action: bool = is_move_action or action_str in ["quarantine", "firewall"]
+	var highlight_edges: Array = step.get("highlight_edges", [])
+	var is_edge_action: bool = is_action_step and (action_str == "block_edge" or (not highlight_edges.is_empty() and highlight_nodes.is_empty()))
+
+	# Resolver el nodo objetivo real clickable para flecha y retículo en acciones de movimiento:
+	# si el nodo destacado está a 2+ saltos, apuntar al primer salto válido de current_path.
+	var clickable_target: StringName = &""
+	var is_intermediate_hop: bool = false
+	if is_move_action:
 		for nid in highlight_nodes:
-			if str(nid) != str(player_pos):
-				target_nid = str(nid)
+			var sn: StringName = StringName(str(nid))
+			if sn != player_pos and sn in neighbors:
+				clickable_target = sn
 				break
+		if clickable_target == &"" and current_path.size() >= 2:
+			var hop: StringName = StringName(str(current_path[1]))
+			if hop in neighbors:
+				clickable_target = hop
+				is_intermediate_hop = true
+
+	# Rail 3: flecha desde la posición del jugador al siguiente salto clickable
+	if is_move_action and player_pos != &"" and clickable_target != &"":
 		var from_v: Variant = _resolve_node_pos(node_positions, player_pos)
-		var to_v: Variant = _resolve_node_pos(node_positions, target_nid) if target_nid != "" else null
+		var to_v: Variant = _resolve_node_pos(node_positions, clickable_target)
 		if from_v != null and to_v != null:
 			var from_pos: Vector2 = from_v as Vector2
 			var to_pos: Vector2 = to_v as Vector2
@@ -1848,10 +1864,6 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 				var perp: Vector2 = Vector2(-dir.y, dir.x) * 9.0
 				draw_line(from_pos, tip, Color(0.3, 1.0, 0.6, alpha), 3.0, true)
 				draw_polygon(PackedVector2Array([tip, base + perp, base - perp]), Color(0.3, 1.0, 0.6, alpha))
-
-	var highlight_edges: Array = step.get("highlight_edges", [])
-	var action_str: String = str(ar) if ar != null else ""
-	var is_edge_action: bool = is_action_step and (action_str == "block_edge" or (not highlight_edges.is_empty() and highlight_nodes.is_empty()))
 
 	for edge_key in highlight_edges:
 		var parts: PackedStringArray = str(edge_key).split("→")
@@ -1870,16 +1882,51 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 			var mid: Vector2 = (from_pos + to_pos) / 2.0
 			_draw_target_reticle_and_arrow(mid, "▼ ARISTA", "CLIC AQUÍ", color)
 
-	# Retículo interactivo solo en pasos de acción sobre nodo (en pasos informativos
-	# bastan los anillos pulsantes para no tapar etiquetas ni solapar badges).
-	if is_action_step and not is_edge_action:
-		for nid in highlight_nodes:
-			if player_pos != &"" and str(nid) == str(player_pos) and highlight_nodes.size() > 1:
-				continue
-			var pos_v: Variant = _resolve_node_pos(node_positions, nid)
-			if pos_v != null:
-				var pos: Vector2 = pos_v as Vector2
-				_draw_target_reticle_and_arrow(pos, "▼ OBJETIVO", "CLIC AQUÍ", Color(0.3, 1.0, 0.6))
+	# Retículos honestos solo en pasos de acción (nunca en pasos informativos ni win_level)
+	if is_action_step and not is_edge_action and action_str != "win_level":
+		if is_move_action:
+			if clickable_target != &"":
+				var pos_c: Variant = _resolve_node_pos(node_positions, clickable_target)
+				if pos_c != null:
+					var lbl: String = "▼ SIGUIENTE PASO" if is_intermediate_hop else "▼ OBJETIVO"
+					_draw_target_reticle_and_arrow(pos_c as Vector2, lbl, "CLIC AQUÍ", Color(0.3, 1.0, 0.6))
+		elif is_node_click_action:
+			for nid in highlight_nodes:
+				var pos_v: Variant = _resolve_node_pos(node_positions, nid)
+				if pos_v != null:
+					_draw_target_reticle_and_arrow(pos_v as Vector2, "▼ OBJETIVO", "CLIC AQUÍ", Color(0.3, 1.0, 0.6))
+		else:
+			# Acciones de herramienta por teclado/HUD: mostrar tecla real en vez de "CLIC AQUÍ"
+			var tool_lbl: String = "▼ ACCIÓN"
+			var tool_sub: String = "USA BARRA SUPERIOR"
+			match action_str:
+				"scan":
+					tool_lbl = "▼ ESCANEAR"
+					tool_sub = "PULSA [X]"
+				"bypass":
+					tool_lbl = "▼ BYPASS"
+					tool_sub = "PULSA [1]"
+				"escalate":
+					tool_lbl = "▼ ESCALATE"
+					tool_sub = "PULSA [2]"
+				"persist":
+					tool_lbl = "▼ PERSIST"
+					tool_sub = "PULSA [3]"
+				"decoy", "honeypot":
+					tool_lbl = "▼ DECOY"
+					tool_sub = "PULSA [4]"
+				"show_route":
+					tool_lbl = "▼ RUTA ÓPTIMA"
+					tool_sub = "PULSA [P]"
+				"radar":
+					tool_lbl = "▼ RADAR"
+					tool_sub = "PULSA [4]"
+			for nid in highlight_nodes:
+				if player_pos != &"" and str(nid) == str(player_pos) and highlight_nodes.size() > 1:
+					continue
+				var pos_v: Variant = _resolve_node_pos(node_positions, nid)
+				if pos_v != null:
+					_draw_target_reticle_and_arrow(pos_v as Vector2, tool_lbl, tool_sub, Color(0.0, 0.9, 1.0))
 
 
 func draw_tutorial_text(mensaje_tutorial: String) -> void:

@@ -241,7 +241,7 @@ func _input(event: InputEvent) -> void:
 				_play_click_sfx()
 				_activate_selected()
 			KEY_TAB, KEY_Q, KEY_E:
-				if current_state == State.WORLD_SELECT:
+				if current_state == State.WORLD_SELECT and not k.ctrl_pressed and not k.shift_pressed and not k.alt_pressed:
 					set_world_tab(1 - world_tab_idx)
 			KEY_RIGHT:
 				var items := _current_items()

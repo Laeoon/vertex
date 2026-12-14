@@ -84,7 +84,7 @@ class MockGame extends Node:
 		return "NodeA→RouterB"
 
 	func _vecinos_jugador() -> Array:
-		return [&"RouterB"]
+		return [&"RouterB", &"SecurityPost"]
 
 	func _is_blocked(_ekey: String) -> bool:
 		return false
@@ -523,6 +523,29 @@ func _test_tutorial_enter_double_action_prevention() -> void:
 	# presionar [Enter] NO debe volver a mover al jugador accidentalmente
 	handler._input(ev_enter)
 	_assert(move_calls == 0, "Fix Enter Bug: Presionar [Enter] tras cumplir acción NO produce segundo movimiento")
+	_assert(tp.is_game_paused(), "Paso con acción cumplida pausa tablero hasta confirmar [Enter]")
+
+	# Ctrl+Shift+Q NO debe disparar return_to_menu_requested en gameplay
+	tp.skip()
+	var quit_calls := 0
+	handler.return_to_menu_requested.connect(func(): quit_calls += 1)
+	var ev_csq := InputEventKey.new()
+	ev_csq.keycode = KEY_Q
+	ev_csq.ctrl_pressed = true
+	ev_csq.shift_pressed = true
+	ev_csq.pressed = true
+	handler._input(ev_csq)
+	_assert(quit_calls == 0, "Ctrl+Shift+Q en InputHandler NO dispara salida al menú")
+
+	# move_to:<Dest> restringe destino exacto (evita entrar a callejón sin salida)
+	tp.load_tutorial("res://juego/tutorials/data/tut2_perimetro.json")
+	tp.start()
+	tp.advance() # step 1
+	tp.advance() # step 2
+	tp.advance() # step 3 (info step -> debe pausar tablero)
+	_assert(tp.is_game_paused(), "Paso informativo en tut2 pausa el tablero")
+	tp.advance() # step 4 (move_to:Puerta_B)
+	_assert(not tp.can_move_to("Puerta_A") and tp.can_move_to("Puerta_B"), "move_to:Puerta_B bloquea callejón Puerta_A y habilita Puerta_B")
 
 	handler.queue_free()
 	tp_inst.queue_free()

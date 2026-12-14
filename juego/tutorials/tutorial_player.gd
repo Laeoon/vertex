@@ -26,6 +26,7 @@ var _auto_advance_timer: float = 0.0
 var _auto_advance_target: float = 0.0
 var _action_fulfilled: bool = false
 var _waiting_for_action: bool = false
+var _step_entered_msec: int = 0
 
 var _panel_color: Color = Color(0.05, 0.05, 0.1, 0.92)
 var _panel_border: Color = Color(0.0, 1.0, 0.83, 0.8)
@@ -116,6 +117,7 @@ func notify_action(action_type: String) -> void: _logic.notify_action(action_typ
 func notify_moved(dest_node: String = "") -> void: _logic.notify_moved(dest_node)
 func notify_input() -> void: _logic.notify_input()
 func can_perform_action(action_type: String) -> bool: return _logic.can_perform_action(action_type)
+func can_move_to(dest_node: String) -> bool: return _logic.can_move_to(dest_node)
 func step_requires_action() -> bool: return _logic.step_requires_action()
 func _step_requires_action(step: Dictionary) -> bool: return _logic._step_requires_action(step)
 func get_highlight_nodes() -> Array: return _logic.get_highlight_nodes()

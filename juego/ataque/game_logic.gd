@@ -22,6 +22,10 @@ func setup(game: Node) -> void:
 
 ## Puerto del viejo juego_ataque._mover_jugador().
 func mover_jugador(destino: StringName) -> void:
+	if destino == &"" or destino == _game.player_pos:
+		return
+	if not (destino in vecinos_jugador()):
+		return
 	var edge_key: String = "%s→%s" % [_game.player_pos, destino]
 	if _game._is_blocked(edge_key):
 		# Si el destino tiene persist activa, ignorar bloqueo
@@ -222,6 +226,8 @@ func mover_jugador(destino: StringName) -> void:
 			perder("¡Sin salida! No hay caminos accesibles desde %s" % str(_game.player_pos))
 			return
 
+		auto_select_vecino()
+
 	_game._turn_locked_until = Time.get_ticks_msec() + 200
 
 
@@ -327,12 +333,30 @@ func vecinos_jugador() -> Array:
 ## Puerto del viejo juego_ataque._auto_select_vecino().
 func auto_select_vecino() -> void:
 	var vecinos: Array = vecinos_jugador()
-	if vecinos.size() > 0:
-		if _game.selected_neighbor in vecinos:
-			return
-		_game.selected_neighbor = vecinos[0]
-	else:
+	if vecinos.is_empty():
 		_game.selected_neighbor = &""
+		return
+	if _game.selected_neighbor in vecinos:
+		# Si el vecino ya elegido es un callejón sin salida o bloqueado y hay ruta válida,
+		# re-enfocar sobre el siguiente paso de la ruta óptima.
+		var cur_ekey: String = "%s→%s" % [_game.player_pos, _game.selected_neighbor]
+		if not _game._is_blocked(cur_ekey):
+			return
+	# Priorizar el primer salto de current_path (evita preseleccionar callejones sin salida).
+	if _game.current_path.size() >= 2:
+		var next_hop: StringName = StringName(_game.current_path[1])
+		if next_hop in vecinos:
+			var hop_ekey: String = "%s→%s" % [_game.player_pos, next_hop]
+			if not _game._is_blocked(hop_ekey):
+				_game.selected_neighbor = next_hop
+				return
+	# Fallback: priorizar un vecino sin arista bloqueada.
+	for v in vecinos:
+		var ekey: String = "%s→%s" % [_game.player_pos, v]
+		if not _game._is_blocked(ekey):
+			_game.selected_neighbor = v
+			return
+	_game.selected_neighbor = vecinos[0]
 
 
 ## Puerto del viejo juego_ataque._cycle_neighbor().

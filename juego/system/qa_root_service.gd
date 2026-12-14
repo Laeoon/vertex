@@ -15,12 +15,14 @@ const CinematicRegistryClass = preload("res://juego/system/cinematic_registry.gd
 
 const QA_SECRET_TOKENS: Array[String] = ["devroot", "vertex-qa"]
 const GOLDEN_BOSS_IDS: Array[String] = ["heist_n5", "hacker_n5", "cyber_n4"]
+# TODO(v1.0): cambiar a false antes del lanzamiento para exigir comando de terminal.
+const DEV_PANEL_ALWAYS_AVAILABLE: bool = true
 
 const CANONICAL_TUTORIALS: Array[Dictionary] = [
-	{"key": "tutorial1", "track": "GENERAL", "label": "General M1: Topología y Reconocimiento", "json_path": "res://juego/tutorials/data/tutorial1.json"},
-	{"key": "tutorial3", "track": "GENERAL", "label": "General M2: Defensa en Capas y Rutas", "json_path": "res://juego/tutorials/data/tutorial3.json"},
-	{"key": "tutorial2", "track": "HEIST", "label": "Heist M1: Sensores y Perímetro", "json_path": "res://juego/tutorials/data/tutorial2.json"},
-	{"key": "tutorial6", "track": "HEIST", "label": "Heist M2: Presupuesto y Op. Combinadas", "json_path": "res://juego/tutorials/data/tutorial6.json"},
+	{"key": "tutorial1", "track": "GENERAL", "label": "General M1: Topología y Reconocimiento", "json_path": "res://juego/tutorials/data/tut1_movimiento.json"},
+	{"key": "tutorial3", "track": "GENERAL", "label": "General M2: Defensa en Capas y Rutas", "json_path": "res://juego/tutorials/data/tut3_avanzado.json"},
+	{"key": "tutorial2", "track": "HEIST", "label": "Heist M1: Sensores y Perímetro", "json_path": "res://juego/tutorials/data/tut2_perimetro.json"},
+	{"key": "tutorial6", "track": "HEIST", "label": "Heist M2: Presupuesto y Op. Combinadas", "json_path": "res://juego/tutorials/data/tut6_combined.json"},
 	{"key": "tut_hacker_1", "track": "HACKER", "label": "Hacker M1: Reconocimiento e Infiltración", "json_path": "res://juego/tutorials/data/tut_hacker_1.json"},
 	{"key": "tut_hacker_2", "track": "HACKER", "label": "Hacker M2: Escalada y Telemetría", "json_path": "res://juego/tutorials/data/tut_hacker_2.json"},
 	{"key": "tut_hacker_3", "track": "HACKER", "label": "Hacker M3: Persistencia y Refugio", "json_path": "res://juego/tutorials/data/tut_hacker_3.json"},
@@ -42,6 +44,10 @@ static func authenticate(token: String) -> bool:
 
 static func is_authenticated() -> bool:
 	return _authenticated
+
+
+static func is_panel_available() -> bool:
+	return DEV_PANEL_ALWAYS_AVAILABLE or _authenticated
 
 
 static func logout() -> void:

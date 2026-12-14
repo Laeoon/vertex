@@ -149,6 +149,23 @@ func _input(event: InputEvent) -> void:
 		return
 	sync_state()
 
+	# ─── Tutorial (antes de Terminal y movimiento para aislar pasos modales) ──
+	if tutorial_player != null and is_instance_valid(tutorial_player) and tutorial_player.is_active:
+		if event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
+			var k: InputEventKey = event as InputEventKey
+			if k.keycode == KEY_F2 or (k.keycode == KEY_Q and k.ctrl_pressed and k.shift_pressed):
+				return
+			if k.keycode == KEY_ESCAPE:
+				tutorial_skipped.emit()
+				return
+			if k.keycode in [KEY_ENTER, KEY_SPACE]:
+				if not tutorial_player._waiting_for_action or tutorial_player._action_fulfilled:
+					return
+				if Time.get_ticks_msec() - int(tutorial_player.get("_step_entered_msec")) < 220:
+					return
+		if tutorial_player.is_game_paused():
+			return
+
 	# Interceptar input si la terminal está abierta o si se presiona [~] / [T] / [F1]
 	if game != null and "_terminal_overlay" in game and game._terminal_overlay != null:
 		if event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
@@ -170,26 +187,11 @@ func _input(event: InputEvent) -> void:
 	if is_moving:
 		if event is InputEventKey and event.pressed:
 			var k: InputEventKey = event as InputEventKey
-			if k.keycode in [KEY_Q, KEY_ESCAPE, KEY_M, KEY_PAUSE, KEY_R]:
+			if (k.keycode == KEY_Q and not k.ctrl_pressed and not k.shift_pressed and not k.alt_pressed) or k.keycode in [KEY_ESCAPE, KEY_M, KEY_PAUSE, KEY_R]:
 				pass
 			else:
 				return
 		else:
-			return
-
-	# ─── Tutorial ──────────────────────────────────────────────
-	if tutorial_player != null and is_instance_valid(tutorial_player) and tutorial_player.is_active:
-		if event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
-			var k: InputEventKey = event as InputEventKey
-			if k.keycode == KEY_ESCAPE:
-				tutorial_skipped.emit()
-				return
-			if k.keycode in [KEY_ENTER, KEY_SPACE]:
-				# Fix Enter Double-Action Bug: En pasos informativos o cuando la acción ya se cumplió,
-				# Enter/Space avanza exclusivamente el diálogo del tutorial; no se procesa movimiento.
-				if not tutorial_player._waiting_for_action or tutorial_player._action_fulfilled:
-					return
-		if tutorial_player.is_game_paused():
 			return
 
 	# ─── Teclado general ──────────────────────────────────────
@@ -213,7 +215,8 @@ func _input(event: InputEvent) -> void:
 
 		match k.keycode:
 			KEY_Q:
-				return_to_menu_requested.emit()
+				if not k.ctrl_pressed and not k.shift_pressed and not k.alt_pressed:
+					return_to_menu_requested.emit()
 				return
 			KEY_ESCAPE, KEY_M, KEY_PAUSE:
 				pause_toggle_requested.emit()
@@ -236,6 +239,9 @@ func _input(event: InputEvent) -> void:
 					level_select_requested.emit()
 				return
 			KEY_P:
+				if _tutorial_blocks("show_route"):
+					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+					return
 				toggle_optimal_route.emit()
 				return
 			KEY_HOME:
@@ -289,40 +295,43 @@ func _input(event: InputEvent) -> void:
 				if _tutorial_blocks("move"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return
-				if not game_over and selected_neighbor != &"" and Time.get_ticks_msec() >= _turn_locked_until:
+				if not game_over and selected_neighbor != &"" and _es_vecino_valido(selected_neighbor) and Time.get_ticks_msec() >= _turn_locked_until:
+					if _tutorial_blocks_move_to(selected_neighbor):
+						_mensaje_temp("[!] Tutorial: selecciona el nodo indicado antes de avanzar")
+						return
 					move_requested.emit(selected_neighbor)
 					return
 			KEY_X:
 				if hacker_mode and not game_over:
-					if _tutorial_blocks("input"):
+					if _tutorial_blocks("scan"):
 						_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 						return
 					scan_requested.emit()
 					return
 			KEY_1:
 				if hacker_mode and not game_over:
-					if _tutorial_blocks("input"):
+					if _tutorial_blocks("bypass"):
 						_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 						return
 					exploit_used.emit("bypass")
 					return
 			KEY_2:
 				if hacker_mode and not game_over:
-					if _tutorial_blocks("input"):
+					if _tutorial_blocks("escalate"):
 						_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 						return
 					exploit_used.emit("escalate")
 					return
 			KEY_3:
 				if hacker_mode and not game_over:
-					if _tutorial_blocks("input"):
+					if _tutorial_blocks("persist"):
 						_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 						return
 					exploit_used.emit("persist")
 					return
 			KEY_4:
 				if hacker_mode and not game_over:
-					if _tutorial_blocks("input"):
+					if _tutorial_blocks("decoy"):
 						_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 						return
 					exploit_used.emit("decoy")
@@ -404,11 +413,18 @@ func _input(event: InputEvent) -> void:
 	if defender_mode and event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
 		var k: InputEventKey = event as InputEventKey
 		if k.keycode in [KEY_ENTER, KEY_SPACE] and not game_over and Time.get_ticks_msec() >= _turn_locked_until:
+			if tutorial_player != null and is_instance_valid(tutorial_player) and tutorial_player.is_active:
+				if _tutorial_blocks("win_level"):
+					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+					return
 			defender_resolve_turn.emit()
 			return
 
 		# Tecla [1]: Modo Aristas (desactiva modos especiales)
 		if k.keycode in [KEY_1, KEY_KP_1] and not game_over:
+			if _tutorial_blocks("block_edge"):
+				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+				return
 			quarantine_mode = false
 			firewall_mode = false
 			defender_toggle_quarantine.emit()
@@ -417,12 +433,18 @@ func _input(event: InputEvent) -> void:
 
 		# Tecla [2] o [F]: Modo Firewall de nodo
 		if k.keycode in [KEY_2, KEY_KP_2, KEY_F] and not game_over:
+			if _tutorial_blocks("firewall"):
+				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+				return
 			quarantine_mode = false
 			defender_toggle_firewall.emit()
 			return
 
 		# Tecla [3] o [C]: Modo Cuarentena de nodo
 		if k.keycode in [KEY_3, KEY_KP_3, KEY_C] and not game_over:
+			if _tutorial_blocks("quarantine"):
+				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+				return
 			firewall_mode = false
 			quarantine_mode = not quarantine_mode
 			defender_toggle_quarantine.emit()
@@ -430,6 +452,9 @@ func _input(event: InputEvent) -> void:
 
 		# Tecla [4] o [P]: Radar / Revelar ruta óptima o niebla
 		if k.keycode in [KEY_4, KEY_KP_4, KEY_P] and not game_over:
+			if _tutorial_blocks("radar"):
+				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+				return
 			toggle_optimal_route.emit()
 			return
 
@@ -648,6 +673,11 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 			if _tutorial_blocks("move"):
 				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 				return true
+			if not _es_vecino_valido(selected_neighbor):
+				return true
+			if _tutorial_blocks_move_to(selected_neighbor):
+				_mensaje_temp("[!] Tutorial: selecciona el nodo indicado antes de avanzar")
+				return true
 			move_requested.emit(selected_neighbor)
 			return true
 
@@ -760,15 +790,24 @@ func _handle_attacker_canvas_click(click_pos: Vector2) -> bool:
 		if _tutorial_blocks("move"):
 			_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 			return true
+		if _tutorial_blocks_move_to(clicked_node):
+			_mensaje_temp("[!] Tutorial: selecciona el nodo indicado antes de avanzar")
+			return true
 		selected_neighbor = clicked_node
 		move_requested.emit(clicked_node)
 		return true
 	else:
+		if _tutorial_blocks("move"):
+			_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+			return true
 		var path_to: Array[StringName] = _pathfind_to(player_pos, clicked_node)
 		if path_to.size() >= 2:
 			var first_step: StringName = path_to[1] as StringName
 			var ekey: String = "%s→%s" % [player_pos, first_step]
 			if not _is_edge_blocked(ekey):
+				if _tutorial_blocks_move_to(first_step):
+					_mensaje_temp("[!] Tutorial: selecciona el nodo indicado antes de avanzar")
+					return true
 				node_targeted.emit(clicked_node, first_step)
 				return true
 	return false
@@ -845,10 +884,15 @@ func _mensaje_temp(texto: String) -> void:
 
 
 func _tutorial_blocks(action_type: String) -> bool:
-	"""Slice 3.8 v2 — True si el tutorial está activo esperando una acción
-	diferente a `action_type`, en cuyo caso esta se bloquea (evita que el
-	jugador haga movimientos/acciones accidentales por el camino incorrecto).
-	Fuera del tutorial o en pasos informativos devuelve false (no bloquea)."""
+	"""True si el tutorial está activo e impide ejecutar `action_type` ahora mismo."""
 	if tutorial_player == null or not is_instance_valid(tutorial_player) or not tutorial_player.is_active:
 		return false
 	return not tutorial_player.can_perform_action(action_type)
+
+
+func _tutorial_blocks_move_to(dest_node: StringName) -> bool:
+	if tutorial_player == null or not is_instance_valid(tutorial_player) or not tutorial_player.is_active:
+		return false
+	if tutorial_player.has_method("can_move_to"):
+		return not bool(tutorial_player.call("can_move_to", str(dest_node)))
+	return not tutorial_player.can_perform_action("move")

@@ -42,6 +42,9 @@ func setup(p_player, p_render) -> void:
 func _input(event: InputEvent) -> void:
 	if player == null:
 		return
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	var glossary_open: bool = player._glossary != null and player._glossary.is_open()
 	if not player.is_active and not glossary_open:
 		return
@@ -70,12 +73,20 @@ func _input(event: InputEvent) -> void:
 					return
 		return
 
-	if event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
+	if event is InputEventKey and event.pressed:
 		var k: InputEventKey = event as InputEventKey
+		# Dejar pasar atajos globales de QA (F2 / Ctrl+Shift+Q) sin tragarlos
+		if k.keycode == KEY_F2 or (k.keycode == KEY_Q and k.ctrl_pressed and k.shift_pressed):
+			return
+		if k.echo:
+			if player.is_game_paused():
+				get_viewport().set_input_as_handled()
+			return
 		match k.keycode:
 			KEY_LEFT, KEY_BACKSPACE:
 				previous_requested.emit()
 				get_viewport().set_input_as_handled()
+				return
 			KEY_ESCAPE:
 				if player._show_step_index:
 					toggle_step_index_requested.emit()
@@ -84,32 +95,43 @@ func _input(event: InputEvent) -> void:
 				else:
 					skip_requested.emit()
 				get_viewport().set_input_as_handled()
+				return
 			KEY_I:
 				toggle_step_index_requested.emit()
 				_tooltip_reset()
 				get_viewport().set_input_as_handled()
+				return
 			KEY_G:
 				toggle_glossary_requested.emit()
 				_tooltip_reset()
 				get_viewport().set_input_as_handled()
+				return
 			KEY_H:
 				if player._waiting_for_action:
 					hint_requested.emit()
 				else:
 					help_toggled.emit()
 				get_viewport().set_input_as_handled()
+				return
 			KEY_ENTER, KEY_SPACE:
-				# Slice 3.8 v2 — [Enter] confirma. En pasos de acción solo avanza
-				# si la acción YA se cumplió; si no, el evento se deja pasar sin
-				# consumir para que el juego pueda procesarlo (mover, resolver
-				# turno del defensor, etc.) y el jugador complete la acción.
+				# En pasos de acción solo avanza si la acción YA se cumplió; si no,
+				# deja pasar al juego SOLO tras un cooldown breve de 220ms para evitar
+				# que pulsaciones rápidas de Enter al leer disparen un movimiento accidental.
 				if player._waiting_for_action:
 					if player._action_fulfilled:
 						next_requested.emit()
 						get_viewport().set_input_as_handled()
+					elif Time.get_ticks_msec() - int(player._step_entered_msec) < 220:
+						get_viewport().set_input_as_handled()
 				else:
 					next_requested.emit()
 					get_viewport().set_input_as_handled()
+				return
+		# Si el tutorial pausa el tablero (paso informativo o acción ya cumplida),
+		# consumir cualquier otra tecla para impedir fugas hacia InputHandler.
+		if player.is_game_paused():
+			get_viewport().set_input_as_handled()
+			return
 
 	# Clic con mouse o Tap táctil en botones del tutorial
 	var is_click := false
@@ -183,6 +205,12 @@ func _input(event: InputEvent) -> void:
 							help_toggled.emit()
 						get_viewport().set_input_as_handled()
 						return
+
+		# Si el tutorial pausa el tablero (leyendo texto o esperando [Enter] tras cumplir acción),
+		# bloquear clics/taps sobre nodos y botones del tablero para evitar movimientos accidentales.
+		if player.is_game_paused():
+			get_viewport().set_input_as_handled()
+			return
 
 
 ## Puerto de los viejos tutorial_player._update_tooltip_buttons() y

@@ -191,5 +191,20 @@ func test_qa_panel_open_refresh_close_and_esc() -> void:
 	await get_tree().process_frame
 	_assert(not panel.is_open(), "Ctrl+Shift+Q closes QaPanel when authenticated")
 
+	# Dev mode: F2 opens QaPanel even right after logout (no terminal login required until v1.0)
+	QaRootServiceClass.logout()
+	_assert(not QaRootServiceClass.is_authenticated(), "logout clears explicit auth flag")
+	panel._input(f2_ev)
+	await get_tree().process_frame
+	_assert(panel.is_open(), "F2 opens QaPanel directly in dev mode without terminal login")
+
+	# All canonical tutorial JSON paths exist on disk (no dead tutorial1/2/3/6.json)
+	var all_tut_paths_ok: bool = true
+	for t_row in QaRootServiceClass.CANONICAL_TUTORIALS:
+		var jp: String = str(t_row.get("json_path", ""))
+		if not FileAccess.file_exists(jp):
+			all_tut_paths_ok = false
+	_assert(all_tut_paths_ok, "All CANONICAL_TUTORIALS json_path entries exist on disk")
+
 	panel.close()
 	panel.queue_free()

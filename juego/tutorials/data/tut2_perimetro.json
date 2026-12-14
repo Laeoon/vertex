@@ -41,13 +41,13 @@
     },
     {
       "id": "ai_already_blocked",
-      "title": "Puerta_A Cerrada",
-      "text": "La IA acaba de bloquear el paso directo por Puerta_A.\nTu salida libre ahora está por Puerta_B.",
+      "title": "Puerta_A Bloqueada",
+      "text": "La IA acaba de bloquear la salida de Puerta_A.\nTu camino libre hacia Target ahora pasa por Puerta_B.",
       "anchor_type": "screen",
       "anchor_id": "",
       "position": "top",
       "highlight_nodes": ["Puerta_A", "Puerta_B"],
-      "highlight_edges": ["Inicio→Puerta_A", "Inicio→Puerta_B"],
+      "highlight_edges": ["Puerta_A→Target", "Inicio→Puerta_B"],
       "pause_game": true,
       "action_required": null,
       "auto_advance_after": null
@@ -61,7 +61,7 @@
       "position": "top",
       "highlight_nodes": ["Puerta_B"],
       "highlight_edges": ["Inicio→Puerta_B"],
-      "pause_game": false,
+      "pause_game": true,
       "action_required": null,
       "auto_advance_after": null
     },
@@ -81,14 +81,14 @@
     },
     {
       "id": "after_ai_turn",
-      "title": "La IA Reacciona",
-      "text": "Tras tu movimiento la IA agota su último bloqueo disponible.\nA partir de ahora tienes vía libre hacia el objetivo.",
+      "title": "Camino Despejado",
+      "text": "El bloqueo de Puerta_A sigue activo, pero tu desvío por Puerta_B quedó libre.\nAhora avanza directo hacia el objetivo.",
       "anchor_type": "screen",
       "anchor_id": "",
       "position": "top",
       "highlight_nodes": ["Target"],
       "highlight_edges": [],
-      "pause_game": false,
+      "pause_game": true,
       "action_required": null,
       "auto_advance_after": null
     },
