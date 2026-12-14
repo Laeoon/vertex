@@ -38,7 +38,6 @@ func _run_tests() -> void:
 	print("Results: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
 		push_error("QA ROOT SUPERUSER SUITE FAILED")
-	await get_tree().create_timer(0.05).timeout
 	get_tree().quit(0 if _failed == 0 else 1)
 
 

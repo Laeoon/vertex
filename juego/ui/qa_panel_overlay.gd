@@ -10,8 +10,6 @@ signal qa_state_changed
 const QaRootServiceClass = preload("res://juego/system/qa_root_service.gd")
 const SlotManagerClass = preload("res://juego/system/slot_manager.gd")
 const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
-const LevelManagerClass = preload("res://juego/system/level_manager.gd")
-const CinematicOverlayClass = preload("res://juego/ui/cinematic_overlay.gd")
 const BrandClass = preload("res://juego/ui/brand.gd")
 
 const BG_DARK: Color = Color(0.03, 0.05, 0.08, 0.96)
@@ -36,6 +34,7 @@ var _tab_slots_box: VBoxContainer = null
 var _cin_preview_layer: CanvasLayer = null
 var _cin_preview_overlay: Control = null
 var _ui_built: bool = false
+var _btn_style_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -106,10 +105,22 @@ func apply_shell_side_effects(side_effects: Dictionary) -> void:
 	elif side_effects.has("launch_level") and side_effects["launch_level"] is Dictionary:
 		var ld: Dictionary = side_effects["launch_level"]
 		close()
-		LevelManagerClass.launch_level(str(ld.get("world", "heist")), int(ld.get("idx", 0)))
+		_launch_level(str(ld.get("world", "heist")), int(ld.get("idx", 0)))
 	elif side_effects.has("launch_tutorial"):
 		close()
-		LevelManagerClass.launch_tutorial(str(side_effects["launch_tutorial"]))
+		_launch_tutorial(str(side_effects["launch_tutorial"]))
+
+
+func _launch_level(world_id: String, idx: int) -> void:
+	var lm: Script = load("res://juego/system/level_manager.gd") as Script
+	if lm != null:
+		lm.call("launch_level", world_id, idx)
+
+
+func _launch_tutorial(json_path: String) -> void:
+	var lm: Script = load("res://juego/system/level_manager.gd") as Script
+	if lm != null:
+		lm.call("launch_tutorial", json_path)
 
 
 func preview_cinematic(cin_id: String) -> void:
@@ -117,11 +128,14 @@ func preview_cinematic(cin_id: String) -> void:
 		return
 	close()
 	_cleanup_cinematic_preview()
+	var ov_script: Script = load("res://juego/ui/cinematic_overlay.gd") as Script
+	if ov_script == null:
+		return
 	_cin_preview_layer = CanvasLayer.new()
 	_cin_preview_layer.layer = 125
 	add_child(_cin_preview_layer)
 
-	var ov := CinematicOverlayClass.new()
+	var ov: Control = ov_script.new()
 	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var vp_rect := get_viewport().get_visible_rect()
 	ov.size = vp_rect.size
@@ -161,6 +175,11 @@ func _build_ui() -> void:
 	_root_backdrop.add_child(margin)
 
 	_panel_frame = PanelContainer.new()
+	var qa_theme := Theme.new()
+	var mono_font: Font = BrandClass.font_regular()
+	if mono_font != null:
+		qa_theme.default_font = mono_font
+	_panel_frame.theme = qa_theme
 	var frame_style := StyleBoxFlat.new()
 	frame_style.bg_color = BG_DARK
 	frame_style.border_color = BORDER_CYAN
@@ -191,10 +210,10 @@ func _build_ui() -> void:
 	_header_slot_label.add_theme_font_size_override("font_size", 14)
 	header.add_child(_header_slot_label)
 
-	var btn_refresh := _make_btn("⟳ REFRESCAR", ACCENT_CYAN, func() -> void: refresh())
+	var btn_refresh := _make_btn("REFRESCAR", ACCENT_CYAN, func() -> void: refresh())
 	header.add_child(btn_refresh)
 
-	var btn_close := _make_btn("✕ CERRAR [ESC]", ACCENT_RED, func() -> void: close())
+	var btn_close := _make_btn("CERRAR [ESC]", ACCENT_RED, func() -> void: close())
 	header.add_child(btn_close)
 
 	# Barra de estado
@@ -215,6 +234,10 @@ func _build_ui() -> void:
 	_tab_enc_box = _add_scroll_tab("BÓVEDA .ENC")
 	_tab_cin_box = _add_scroll_tab("CINEMÁTICAS")
 	_tab_slots_box = _add_scroll_tab("SLOTS / PARTIDA")
+	_tabs.tab_changed.connect(func(_idx: int) -> void:
+		if is_open():
+			refresh()
+	)
 
 
 func _add_scroll_tab(tab_title: String) -> VBoxContainer:
@@ -243,16 +266,21 @@ func _make_btn(text: String, accent: Color, callback: Callable, active: bool = f
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 12)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(accent.r, accent.g, accent.b, 0.28 if active else 0.10)
-	sb.border_color = accent if active else Color(accent.r, accent.g, accent.b, 0.55)
-	sb.set_border_width_all(2 if active else 1)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(5)
-	b.add_theme_stylebox_override("normal", sb)
-	var sb_h: StyleBoxFlat = sb.duplicate()
-	sb_h.bg_color = Color(accent.r, accent.g, accent.b, 0.36)
-	b.add_theme_stylebox_override("hover", sb_h)
+	var style_key: String = "%s_%s" % [accent.to_html(false), "1" if active else "0"]
+	var pair: Array = _btn_style_cache.get(style_key, [])
+	if pair.is_empty():
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(accent.r, accent.g, accent.b, 0.28 if active else 0.10)
+		sb.border_color = accent if active else Color(accent.r, accent.g, accent.b, 0.55)
+		sb.set_border_width_all(2 if active else 1)
+		sb.set_corner_radius_all(4)
+		sb.set_content_margin_all(5)
+		var sb_h: StyleBoxFlat = sb.duplicate()
+		sb_h.bg_color = Color(accent.r, accent.g, accent.b, 0.36)
+		pair = [sb, sb_h]
+		_btn_style_cache[style_key] = pair
+	b.add_theme_stylebox_override("normal", pair[0])
+	b.add_theme_stylebox_override("hover", pair[1])
 	b.add_theme_color_override("font_color", Color.WHITE if active else accent)
 	b.pressed.connect(callback)
 	return b
@@ -262,6 +290,7 @@ func _clear_box(box: VBoxContainer) -> void:
 	if box == null:
 		return
 	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
 
 
@@ -279,13 +308,20 @@ func refresh() -> void:
 		return
 	var prog: Dictionary = ProgressUtilClass.cargar_progreso()
 	var active_slot: int = SlotManagerClass.get_active_slot()
-	_header_slot_label.text = "SLOT %d  |  ★ %d" % [active_slot, int(prog.get("total_stars", 0))]
+	_header_slot_label.text = "SLOT %d  |  %d*" % [active_slot, int(prog.get("total_stars", 0))]
 
-	_rebuild_worlds_tab(prog)
-	_rebuild_tutorials_tab(prog)
-	_rebuild_enc_tab(prog)
-	_rebuild_cinematics_tab(prog)
-	_rebuild_slots_tab()
+	var cur_tab: int = _tabs.current_tab if _tabs != null else 0
+	match cur_tab:
+		0:
+			_rebuild_worlds_tab(prog)
+		1:
+			_rebuild_tutorials_tab(prog)
+		2:
+			_rebuild_enc_tab(prog)
+		3:
+			_rebuild_cinematics_tab(prog)
+		4:
+			_rebuild_slots_tab()
 
 
 func _rebuild_worlds_tab(prog: Dictionary) -> void:
@@ -304,7 +340,7 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 
 		var lbl := Label.new()
 		var ov_tag: String = (" [QA:%s]" % ov.to_upper()) if not ov.is_empty() else " [AUTO]"
-		lbl.text = "▸ %s (%s) — %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag]
+		lbl.text = "> %s (%s) — %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag]
 		lbl.add_theme_color_override("font_color", ACCENT_GREEN if unlocked else ACCENT_RED)
 		lbl.add_theme_font_size_override("font_size", 14)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -345,22 +381,22 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 			l_row.add_child(l_lbl)
 
 			for s_val in range(4):
-				var s_txt: String = "0★" if s_val == 0 else ("%d★" % s_val)
+				var s_txt: String = "0*" if s_val == 0 else ("%d*" % s_val)
 				var s_col: Color = TEXT_MUTED if s_val == 0 else ACCENT_GOLD
 				l_row.add_child(_make_btn(s_txt, s_col, func() -> void:
 					QaRootServiceClass.set_level_stars(lid, s_val)
-					_notify_mutated("Nivel '%s' -> %d★." % [lid, s_val])
+					_notify_mutated("Nivel '%s' -> %d*." % [lid, s_val])
 				, stars == s_val))
 
 			if has_gold_slot:
-				l_row.add_child(_make_btn("★ ORO: %s" % ("SI" if gold_ok else "NO"), ACCENT_GOLD, func() -> void:
+				l_row.add_child(_make_btn("ORO: %s" % ("SI" if gold_ok else "NO"), ACCENT_GOLD, func() -> void:
 					QaRootServiceClass.set_golden_node(lid, not gold_ok)
 					_notify_mutated("Nodo Dorado '%s' -> %s." % [lid, "ACTIVO" if not gold_ok else "QUITADO"])
 				, gold_ok))
 
-			l_row.add_child(_make_btn("▶ JUGAR", ACCENT_CYAN, func() -> void:
+			l_row.add_child(_make_btn("JUGAR", ACCENT_CYAN, func() -> void:
 				close()
-				LevelManagerClass.launch_level(wid, lidx)
+				_launch_level(wid, lidx)
 			))
 
 		var sep := HSeparator.new()
@@ -403,9 +439,9 @@ func _rebuild_tutorials_tab(prog: Dictionary) -> void:
 			QaRootServiceClass.set_tutorial_done(tkey, not done)
 			_notify_mutated("Tutorial '%s' -> %s." % [tkey, "COMPLETADO" if not done else "PENDIENTE"])
 		, done))
-		row.add_child(_make_btn("▶ LANZAR", ACCENT_CYAN, func() -> void:
+		row.add_child(_make_btn("LANZAR", ACCENT_CYAN, func() -> void:
 			close()
-			LevelManagerClass.launch_tutorial(tpath)
+			_launch_tutorial(tpath)
 		))
 
 
@@ -492,7 +528,7 @@ func _rebuild_cinematics_tab(prog: Dictionary) -> void:
 			QaRootServiceClass.set_cinematic_seen(cid, not seen)
 			_notify_mutated("Cinemática '%s' vista -> %s." % [cid, str(not seen)])
 		, seen))
-		row.add_child(_make_btn("▶ VER", ACCENT_CYAN, func() -> void:
+		row.add_child(_make_btn("VER", ACCENT_CYAN, func() -> void:
 			preview_cinematic(cid)
 		))
 

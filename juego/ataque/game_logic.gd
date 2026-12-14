@@ -239,7 +239,7 @@ func pending_waypoints() -> Array[StringName]:
 			if not _game.visited_waypoints.has(wp_sn):
 				out.append(wp_sn)
 		return out
-	if _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
+	if _game.waypoints.size() > 0 and _game.current_waypoint_idx >= 0 and _game.current_waypoint_idx < _game.waypoints.size():
 		for i in range(_game.current_waypoint_idx, _game.waypoints.size()):
 			out.append(StringName(_game.waypoints[i]))
 	return out

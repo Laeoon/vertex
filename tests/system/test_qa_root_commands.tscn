@@ -1,6 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" path="res://tests/system/test_qa_root_commands.gd" id="1_qa"]
-
-[node name="TestQaRootCommands" type="Node"]
-script = ExtResource("1_qa")
