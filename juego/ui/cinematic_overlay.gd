@@ -353,85 +353,120 @@ func _draw_header(vp: Vector2, theme_col: Color, op_data: Dictionary) -> void:
 	draw_string(font, Vector2(_skip_rect.position.x + 12, _skip_rect.position.y + 22), "[ ESC ] SALTAR TRANSMISIÓN", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 1, BrandClass.TEXT)
 
 
+static func resolve_codec_panels(cinematic: Dictionary, slide: Dictionary) -> Dictionary:
+	var slide_mode: String = str(slide.get("mode", cinematic.get("mode", "codec")))
+	var op_id: String = str(slide.get("operator", cinematic.get("operator", "VEX")))
+	var caller_id: String = str(slide.get("caller", cinematic.get("caller", "")))
+	var speaker_str: String = str(slide.get("speaker", ""))
+
+	var is_solo: bool = (slide_mode == "solo") or (str(slide.get("layout", "")) == "solo") or (slide.has("caller") and caller_id.is_empty())
+
+	if not is_solo and caller_id.is_empty():
+		match op_id:
+			"VEX": caller_id = "EXFIL"
+			"N0X": caller_id = "FUZZ"
+			"AEON", "AEGIS": caller_id = "CORDON"
+			_: caller_id = "ROOT_GENESIS"
+
+	# Dynamic per-slide portrait swap when multiple Daemons or operators speak in one scene
+	if not is_solo and not speaker_str.is_empty() and speaker_str != op_id and speaker_str != caller_id:
+		if speaker_str.begins_with("DAEMON_") or speaker_str == "ROOT_GENESIS" or speaker_str in ["EXFIL", "FUZZ", "CORDON"]:
+			caller_id = speaker_str
+		elif speaker_str in ["VEX", "N0X", "AEON", "KAIN"]:
+			op_id = speaker_str
+	elif is_solo and not speaker_str.is_empty():
+		op_id = speaker_str
+
+	var is_caller_speaking: bool = false
+	if not is_solo and not speaker_str.is_empty():
+		if speaker_str == op_id:
+			is_caller_speaking = false
+		elif speaker_str == caller_id:
+			is_caller_speaking = true
+		else:
+			is_caller_speaking = (speaker_str == "ROOT_GENESIS" or speaker_str.begins_with("DAEMON_"))
+
+	return {
+		"is_solo": is_solo,
+		"operator_id": op_id,
+		"caller_id": caller_id,
+		"speaker": speaker_str if not speaker_str.is_empty() else op_id,
+		"is_caller_speaking": is_caller_speaking,
+	}
+
+
 func _draw_codec_mode(vp: Vector2, theme_col: Color, slide: Dictionary, op_data: Dictionary) -> void:
 	var top_y := 62.0
 	var portrait_w := 210.0
 	var portrait_h := 220.0
 
+	var panel_info: Dictionary = resolve_codec_panels(current_cinematic, slide)
+	var is_solo: bool = bool(panel_info.get("is_solo", false))
+	var op_id: String = str(panel_info.get("operator_id", op_data.get("id", "VEX")))
+	var caller_id: String = str(panel_info.get("caller_id", ""))
+	var speaker_str: String = str(panel_info.get("speaker", op_id))
+	var is_caller_speaking: bool = bool(panel_info.get("is_caller_speaking", false))
+	var is_op_speaking: bool = not is_caller_speaking
+
+	var resolved_op_data: Dictionary = CinematicRegistryClass.get_operator(op_id)
+	if resolved_op_data.is_empty():
+		resolved_op_data = op_data
+	var op_col: Color = resolved_op_data.get("color", theme_col)
+
 	var left_rect := Rect2(30.0, top_y, portrait_w, portrait_h)
 	var right_rect := Rect2(vp.x - 30.0 - portrait_w, top_y, portrait_w, portrait_h)
-	var center_x := left_rect.position.x + portrait_w + 14.0
-	var center_w := right_rect.position.x - center_x - 14.0
+	var center_x: float = 30.0 if is_solo else (left_rect.position.x + portrait_w + 14.0)
+	var center_w: float = right_rect.position.x - center_x - 14.0
 	var center_rect := Rect2(center_x, top_y, center_w, portrait_h)
 
-	var op_id: String = op_data.get("id", "VEX")
-
-	# 1. Caller / Handler (Panel Izquierdo)
-	var caller_id: String = slide.get("caller", current_cinematic.get("caller", ""))
-	if caller_id.is_empty():
-		match op_id:
-			"VEX": caller_id = "EXFIL"
-			"N0X": caller_id = "FUZZ"
-			"AEON", "AEGIS": caller_id = "CORDON"
-			_: caller_id = "KAIN"
-
-	var caller_data := CinematicRegistryClass.get_operator(caller_id)
+	var caller_data: Dictionary = CinematicRegistryClass.get_operator(caller_id) if not is_solo else {}
 	var caller_col: Color = caller_data.get("color", Color("ff4757"))
 
-	var speaker_str: String = slide.get("speaker", "")
-	var is_caller_speaking := (speaker_str == caller_id or speaker_str == "KAIN" or speaker_str == "ZERO" or speaker_str == "ROOT_GENESIS" or speaker_str.begins_with("DAEMON") or speaker_str.begins_with("ARCHITECT"))
-	var is_op_speaking := not is_caller_speaking
+	# 1. Marco Izquierdo (Caller / Handler — omitido en modo SOLO para no dejar retratos mudos)
+	if not is_solo:
+		draw_rect(left_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.95))
+		var left_border_col := caller_col if is_caller_speaking else BrandClass.with_alpha(caller_col, 0.45)
+		draw_rect(left_rect, left_border_col, false, 2.2 if is_caller_speaking else 1.2)
+		if is_caller_speaking:
+			draw_rect(left_rect.grow(3.0), BrandClass.with_alpha(caller_col, 0.35 * (0.8 + sin(_pulse * 2.0) * 0.2)), false, 1.8)
 
-	# Marco Izquierdo (Caller / Handler)
-	draw_rect(left_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.95))
-	var left_border_col := caller_col if is_caller_speaking else BrandClass.with_alpha(caller_col, 0.45)
-	draw_rect(left_rect, left_border_col, false, 2.2 if is_caller_speaking else 1.2)
-	if is_caller_speaking:
-		draw_rect(left_rect.grow(3.0), BrandClass.with_alpha(caller_col, 0.35 * (0.8 + sin(_pulse * 2.0) * 0.2)), false, 1.8)
+		_draw_corner_brackets(left_rect, caller_col)
 
-	_draw_corner_brackets(left_rect, caller_col)
+		draw_rect(Rect2(left_rect.position.x, left_rect.position.y, left_rect.size.x, 22), BrandClass.with_alpha(caller_col, 0.18))
+		draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 16), "[ INCOMING // CALLER ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, caller_col)
 
-	# Banner superior izquierdo
-	draw_rect(Rect2(left_rect.position.x, left_rect.position.y, left_rect.size.x, 22), BrandClass.with_alpha(caller_col, 0.18))
-	draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 16), "[ INCOMING // CALLER ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, caller_col)
+		var left_center := Vector2(left_rect.position.x + left_rect.size.x * 0.5, left_rect.position.y + 98.0)
+		_draw_operator_silhouette(left_center, caller_id, caller_col)
 
-	var left_center := Vector2(left_rect.position.x + left_rect.size.x * 0.5, left_rect.position.y + 98.0)
-	_draw_operator_silhouette(left_center, caller_id, caller_col)
+		var l_scan_y := left_rect.position.y + fmod(_time * 70.0, left_rect.size.y)
+		draw_line(Vector2(left_rect.position.x, l_scan_y), Vector2(left_rect.position.x + left_rect.size.x, l_scan_y), BrandClass.with_alpha(caller_col, 0.30), 1.2)
 
-	# Scanline vertical en el retrato izquierdo
-	var l_scan_y := left_rect.position.y + fmod(_time * 70.0, left_rect.size.y)
-	draw_line(Vector2(left_rect.position.x, l_scan_y), Vector2(left_rect.position.x + left_rect.size.x, l_scan_y), BrandClass.with_alpha(caller_col, 0.30), 1.2)
-
-	# Info caller
-	var c_name: String = caller_data.get("name", caller_id)
-	draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 185), c_name, HORIZONTAL_ALIGNMENT_LEFT, left_rect.size.x - 16, small_font_size - 1, caller_col)
-	var c_title: String = caller_data.get("title", "")
-	draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 203), c_title, HORIZONTAL_ALIGNMENT_LEFT, left_rect.size.x - 16, small_font_size - 3, BrandClass.TEXT_DIM)
+		var c_name: String = caller_data.get("name", caller_id)
+		draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 185), c_name, HORIZONTAL_ALIGNMENT_LEFT, left_rect.size.x - 16, small_font_size - 1, caller_col)
+		var c_title: String = caller_data.get("title", "")
+		draw_string(font, Vector2(left_rect.position.x + 8, left_rect.position.y + 203), c_title, HORIZONTAL_ALIGNMENT_LEFT, left_rect.size.x - 16, small_font_size - 3, BrandClass.TEXT_DIM)
 
 	# 2. Marco Derecho (Operador Local)
 	draw_rect(right_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.95))
-	var right_border_col := theme_col if is_op_speaking else BrandClass.with_alpha(theme_col, 0.45)
+	var right_border_col := op_col if is_op_speaking else BrandClass.with_alpha(op_col, 0.45)
 	draw_rect(right_rect, right_border_col, false, 2.2 if is_op_speaking else 1.2)
 	if is_op_speaking:
-		draw_rect(right_rect.grow(3.0), BrandClass.with_alpha(theme_col, 0.35 * (0.8 + sin(_pulse * 2.0) * 0.2)), false, 1.8)
+		draw_rect(right_rect.grow(3.0), BrandClass.with_alpha(op_col, 0.35 * (0.8 + sin(_pulse * 2.0) * 0.2)), false, 1.8)
 
-	_draw_corner_brackets(right_rect, theme_col)
+	_draw_corner_brackets(right_rect, op_col)
 
-	# Banner superior derecho
-	draw_rect(Rect2(right_rect.position.x, right_rect.position.y, right_rect.size.x, 22), BrandClass.with_alpha(theme_col, 0.18))
-	draw_string(font, Vector2(right_rect.position.x + 8, right_rect.position.y + 16), "[ OPERADOR // LOCAL ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, theme_col)
+	draw_rect(Rect2(right_rect.position.x, right_rect.position.y, right_rect.size.x, 22), BrandClass.with_alpha(op_col, 0.18))
+	draw_string(font, Vector2(right_rect.position.x + 8, right_rect.position.y + 16), "[ REGISTRO // PERSONAL ]" if is_solo else "[ OPERADOR // LOCAL ]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, op_col)
 
 	var right_center := Vector2(right_rect.position.x + right_rect.size.x * 0.5, right_rect.position.y + 98.0)
-	_draw_operator_silhouette(right_center, op_id, theme_col)
+	_draw_operator_silhouette(right_center, op_id, op_col)
 
-	# Scanline vertical en el retrato derecho
 	var r_scan_y := right_rect.position.y + fmod(_time * 85.0, right_rect.size.y)
-	draw_line(Vector2(right_rect.position.x, r_scan_y), Vector2(right_rect.position.x + right_rect.size.x, r_scan_y), BrandClass.with_alpha(theme_col, 0.30), 1.2)
+	draw_line(Vector2(right_rect.position.x, r_scan_y), Vector2(right_rect.position.x + right_rect.size.x, r_scan_y), BrandClass.with_alpha(op_col, 0.30), 1.2)
 
-	# Info operador
-	var op_name: String = op_data.get("name", op_id)
-	draw_string(font, Vector2(right_rect.position.x + 8, right_rect.position.y + 185), op_name, HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 16, small_font_size - 1, theme_col)
-	var op_title: String = op_data.get("title", "")
+	var op_name: String = resolved_op_data.get("name", op_id)
+	draw_string(font, Vector2(right_rect.position.x + 8, right_rect.position.y + 185), op_name, HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 16, small_font_size - 1, op_col)
+	var op_title: String = resolved_op_data.get("title", "")
 	draw_string(font, Vector2(right_rect.position.x + 8, right_rect.position.y + 203), op_title, HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 16, small_font_size - 3, BrandClass.TEXT_DIM)
 
 	# 3. Monitor Táctico Central (Entre ambos retratos)
@@ -494,13 +529,14 @@ func _draw_codec_mode(vp: Vector2, theme_col: Color, slide: Dictionary, op_data:
 	# Telemetría forense a la derecha dentro del monitor
 	var tel_x := center_rect.position.x + center_rect.size.x * 0.64
 	var tel_y := net_y_start + 14.0
+	var is_s0_cin: bool = str(current_cinematic.get("world", "")) == "secret"
 	var tel_lines := [
-		"ROUTE: BGP_PEERING_0x00",
+		"ROUTE: ENCRYPTED_LINK",
 		"CIPHER: AES-256-GCM",
-		"MIN_CUT: EDMONDS_KARP",
+		"SIGNAL: LOCKED",
 		"PACKET_LOSS: 0.00%",
 		"LATENCY: 9.4 ms",
-		"TRACE: GENESIS_SHARD"
+		"TRACE: AS-65000" if is_s0_cin else "TRACE: ACTIVE_LINE"
 	]
 	for tl in tel_lines:
 		draw_string(font, Vector2(tel_x, tel_y), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 3, BrandClass.TEXT_DIM)

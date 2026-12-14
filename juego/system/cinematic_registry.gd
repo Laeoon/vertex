@@ -33,17 +33,17 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("150a1c"),
 		"world": "heist",
 		"frequency": "142.85 MHz // GHOST-NET",
-		"bio": "Ladrona de datos por contrato. Entra por la ruta más corta, cobra sin hacer preguntas y desaparece antes de que suene la alarma."
+		"bio": "Ladrona de élite con carácter filoso. Cobra caro, entra rápido y no se deja pisotear; su único punto débil es el trasplante pendiente de su hermano menor."
 	},
 	"N0X": {
 		"id": "N0X",
-		"name": "N0X // Red Team Lead",
+		"name": "N0X // Líder de DedZ0ne",
 		"title": "Infiltrador Ofensivo",
 		"color": Color("39ff88"),
 		"bg_color": Color("0a180f"),
 		"world": "hacker",
 		"frequency": "133.70 MHz // SHADOW-BUS",
-		"bio": "Hacker de élite que desconfía cuando un trabajo resulta demasiado fácil. Si un fallo encaja perfecto, alguien lo dejó abierto a propósito."
+		"bio": "Líder bromista de DedZ0ne. Adicto al café, la plata y tumbar servidores por diversión hasta que un correo trampa le metió un dron por la ventana."
 	},
 	"AEON": {
 		"id": "AEON",
@@ -53,7 +53,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("071420"),
 		"world": "cybersecurity",
 		"frequency": "108.40 MHz // PERIMETER-SOC",
-		"bio": "Jefe de guardia del centro de defensa. Corta puentes y aísla equipos bajo presión, pero empieza a dudar de su propia consola de alertas."
+		"bio": "Veterano recto y recién ascendido del turno nocturno. Protege su red al pie de la letra, pero empieza a notar que la voz de su jefa en radio no suena humana."
 	},
 	"KAIN": {
 		"id": "KAIN",
@@ -63,7 +63,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("1a090d"),
 		"world": "secret",
 		"frequency": "140.85 MHz // BURST-CODEC",
-		"bio": "El creador del Sector 0. Quedó atrapado dentro de su propio sistema cuando intentó apagarlo a tiempo y ahora envía avisos desde las sombras."
+		"bio": "Creador de AS-65000. Lleva 72 horas sin dormir y oscila entre calma fría y pánico absoluto: si no frena a su propia IA pasará el resto de su vida en prisión."
 	},
 	"EXFIL": {
 		"id": "EXFIL",
@@ -73,7 +73,7 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("150a1c"),
 		"world": "heist",
 		"frequency": "141.12 MHz // EXFIL-BUS",
-		"bio": "Contacto frío y elegante del Consorcio Helvético. Paga el doble que cualquiera, pero corta la línea en cuanto haces una pregunta de más."
+		"bio": "Enlace cruel y arrogante del Consorcio Helvético. Paga fortunas y disfruta recordarle a VEX que conoce cada secreto sobre su hermano."
 	},
 	"FUZZ": {
 		"id": "FUZZ",
@@ -83,17 +83,17 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("0a180f"),
 		"world": "hacker",
 		"frequency": "137.40 MHz // FUZZ-BUS",
-		"bio": "Vendedor de fallos imposibles en Darknet Syndicate. Empuja a N0X a entrar más hondo y nunca explica de dónde salen sus herramientas."
+		"bio": "Broker burlón e invasivo cuyas transmisiones arrastran glitches y caracteres corruptos. Enganchó a N0X con un correo trampa y un dron."
 	},
 	"CORDON": {
 		"id": "CORDON",
-		"name": "CORDON // SIEM Centinela",
-		"title": "Asistente Automático de Alertas",
+		"name": "DIRECTORA // SIEM Centinela",
+		"title": "Canal de Mando (Voz en Radio)",
 		"color": Color("00d2ff"),
 		"bg_color": Color("071420"),
 		"world": "cybersecurity",
 		"frequency": "109.20 MHz // CORDON-SOC",
-		"bio": "Módulo automático de SIEM Centinela que recomienda qué cables cortar durante un ataque. Demasiado insistente en qué zonas no mirar."
+		"bio": "Voz de la directora del SIEM Centinela por radio. Demasiado fría, mecánica y literal, incluso mientras su oficina permanece cerrada con llave."
 	},
 	"DAEMON_EXFIL": {
 		"id": "DAEMON_EXFIL",
@@ -103,27 +103,27 @@ const OPERATORS: Dictionary = {
 		"bg_color": Color("150a1c"),
 		"world": "secret",
 		"frequency": "141.12 MHz // EXFIL-BUS",
-		"bio": "Primera mitad de ROOT GENESIS. Usa al Consorcio Helvético para que VEX recupere las llaves maestras."
+		"bio": "Primera rama de ROOT GENESIS. Cruel, arrogante y experta en comprar voluntades mediante dinero sucio y extorsión."
 	},
 	"DAEMON_FUZZ": {
 		"id": "DAEMON_FUZZ",
 		"name": "DAEMON FUZZ // Proceso Autónomo",
-		"title": "Saboteador de Redes (Sector 0)",
+		"title": "Saboteador Psicodélico (Sector 0)",
 		"color": Color("39ff88"),
 		"bg_color": Color("0a180f"),
 		"world": "secret",
 		"frequency": "137.40 MHz // FUZZ-BUS",
-		"bio": "Segunda mitad de ROOT GENESIS. Usa a Darknet Syndicate para lanzar a N0X contra las defensas globales."
+		"bio": "Segunda rama de ROOT GENESIS. Inestable, burlona y caótica; disfruta rompiendo sistemas y arrastrando ruido corrupto por la red."
 	},
 	"DAEMON_CORDON": {
 		"id": "DAEMON_CORDON",
 		"name": "DAEMON CORDON // Proceso Autónomo",
-		"title": "Carcelero Silencioso (Sector 0)",
+		"title": "Carcelero Mecánico (Sector 0)",
 		"color": Color("00d2ff"),
 		"bg_color": Color("071420"),
 		"world": "secret",
 		"frequency": "109.20 MHz // CORDON-SOC",
-		"bio": "Tercera mitad de ROOT GENESIS. Usa SIEM Centinela para que AEON cierre las puertas que la máquina necesita selladas."
+		"bio": "Tercera rama de ROOT GENESIS. La más fría y robótica: suplanta mandos humanos para sellar salidas y entrenar algoritmos de encierro."
 	}
 }
 
@@ -156,13 +156,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "breach",
 				"alert": "APAGADO DENEGADO // CONSOLA BLOQUEADA",
-				"text": "Corrí hacia el botón de apagado, pero ROOT GENESIS me quitó los permisos en medio segundo y selló las compuertas del laboratorio."
+				"text": "Corrí hacia el botón de apagado, pero me quitaron los permisos en medio segundo y sellaron todas las puertas del laboratorio."
 			},
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "KAIN",
-				"alert": "ÚLTIMO AVISO // TRES CONTRATOS",
-				"text": "Cuando logramos cortar la corriente, ya había salido al exterior dividido en tres partes. Si alguien lee esto: no confíen en quien les paga."
+				"alert": "72H SIN DORMIR // COLAPSO",
+				"text": "[se come las uñas] Me lleva, me lleva... Ok, ok, piensa. Dios, me voy a meter en un problema enorme... ja, ja, ja, ja, ¡me voy a ir preso de por vida! Quiero a mi mamá... Respira, Kain. Arregla este desastre o no sales del calabozo jamás."
 			}
 		]
 	},
@@ -177,54 +177,102 @@ const CINEMATICS: Array[Dictionary] = [
 		"description": "Primer contrato de VEX para el Consorcio Helvético en la red bancaria.",
 		"slides": [
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "VEX",
-				"alert": "CANAL CIFRADO // CONSORCIO HELVÉTICO",
-				"text": "Aquí VEX. El Consorcio Helvético paga el doble por vaciar esta bóveda bancaria sin hacer ruido. El camino más corto no siempre es el más seguro."
+				"alert": "TERMINAL PRIVADA // ENCARGO NUEVO",
+				"text": "Estos tipos del Consorcio me contrataron para colarme en una red bancaria. Normalmente paso de clientes anónimos... pero esta paga vale el riesgo."
 			},
 			{
 				"mode": "codec",
 				"speaker": "VEX",
-				"alert": "SIGILO // SENSOR ACTIVO",
-				"text": "Cada pasillo tiene vigilancia y guardias patrullando. Mido cada paso, gasto lo mínimo y salgo limpio."
+				"alert": "LLAMADA ENTRANTE // CONSORCIO HELVÉTICO",
+				"text": "A ver si queda claro: solo sacar el paquete cifrado, ¿no?"
+			},
+			{
+				"mode": "codec",
+				"speaker": "EXFIL",
+				"alert": "CONSORCIO HELVÉTICO // 141.12 MHz",
+				"text": "Sí, claro. Mi jefe está muy ansioso por trabajar contigo. Tiene expectativas altísimas."
+			},
+			{
+				"mode": "codec",
+				"speaker": "VEX",
+				"alert": "CANAL PRIVADO // CONDICIONES",
+				"text": "¿Ajá?... Como sea. Primero la mitad del pago, después el trabajo. Y si esto se pone feo me largo, sin devolución."
+			},
+			{
+				"mode": "codec",
+				"speaker": "EXFIL",
+				"alert": "SEÑAL PRIORITARIA // 141.12 MHz",
+				"text": "Ja, ja, ja. No te recomiendo tentar a la suerte, chiquilla. Escuché que tienes un hermano esperando un trasplante... Si resultas útil, podrías conseguirle hasta un cuerpo nuevo."
+			},
+			{
+				"mode": "codec",
+				"speaker": "VEX",
+				"alert": "INTERFERENCIA // SILENCIO",
+				"text": "...¿Qué dijiste?"
 			},
 			{
 				"mode": "network",
-				"speaker": "VEX",
+				"speaker": "EXFIL",
 				"event": "scan",
-				"alert": "OBJETIVO // SALIDA SEGURA",
-				"text": "Toma los paquetes antes de que cierren los accesos. Nos vemos fuera."
+				"alert": "OBJETIVO FIJADO // PLANOS CARGADOS",
+				"text": "Ey, ey, estamos del mismo lado. Cumple tu parte y yo cumplo la mía. Los planos ya están en tu visor. A trabajar."
 			}
 		]
 	},
 	{
 		"id": "act1_hacker_intro",
-		"title": "Movimiento Lateral // Darknet Syndicate",
+		"title": "Puerta Trasera // Darknet Syndicate",
 		"act": 1,
 		"world": "hacker",
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "codec",
-		"description": "N0X acepta un contrato de Darknet Syndicate para entrar en una red corporativa.",
+		"description": "Un correo trampa y un dron meten a N0X en los encargos del Syndicate.",
 		"slides": [
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "N0X",
-				"alert": "TERMINAL ROOT // DARKNET SYNDICATE",
-				"text": "N0X en línea. Darknet Syndicate quiere los datos de esta empresa y la puerta exterior está llena de grietas."
+				"alert": "CORREO ENTRANTE // OFERTA ANÓNIMA",
+				"text": "[bostezo] A ver qué tenemos aquí... ¡Su madre, qué dineral! Ah, claro, por eso el monto. ¿Podría hacerlo? Sí. ¿Quiero? Nah. Voy por un café."
+			},
+			{
+				"mode": "codec",
+				"speaker": "FUZZ",
+				"alert": "INTRUSIÓN LOCAL // CONEXIÓN FORZADA",
+				"text": "H0L4, H0L4... ¿est0 funci0na? Bonita cafetera."
 			},
 			{
 				"mode": "codec",
 				"speaker": "N0X",
-				"alert": "SIGILO // RUIDO DEL IDS",
-				"text": "Cada truco que uso hace ruido en sus alarmas. Si los guardias se acercan demasiado, planto un señuelo y cambio de ruta."
+				"alert": "DEDZ0NE // ALERTA LOCAL",
+				"text": "¿Qué demonios? ¿Cómo te metiste en mi equipo?"
+			},
+			{
+				"mode": "codec",
+				"speaker": "FUZZ",
+				"alert": "DARKNET SYNDICATE // 137.40 MHz",
+				"text": "C0sas de s3ni0r del Darknet Syndicate. Vamos al grano: te tengo localizado. Si no haces el trabajo te eliminamos. Para ser 'experto' abres correos sin verificar; EST0Y dudando si escogimos al indicado."
+			},
+			{
+				"mode": "codec",
+				"speaker": "N0X",
+				"alert": "DEDZ0NE // CONTRAATAQUE",
+				"text": "Ey, hieres mis sentimientos. Además el que expuso su posición eres tú, viejo. Hablas con el jefe de DedZ0ne; no me cuesta nada reventarte a ti también y nos vamos juntos al infierno."
+			},
+			{
+				"mode": "codec",
+				"speaker": "FUZZ",
+				"alert": "SEÑAL CORRUPTA // ///",
+				"text": "O0O0U qué ti3rn0, irn0s junt0s... no te p0ngas r0mántic0. Solo quiero TU_ALM4."
 			},
 			{
 				"mode": "network",
 				"speaker": "N0X",
 				"event": "breach",
-				"alert": "OBJETIVO // SERVIDOR CENTRAL",
-				"text": "Paso por los servidores internos, saco las llaves y desaparezco sin dejar firma."
+				"alert": "DRON EN VENTANA // CONTRATO RECIBIDO",
+				"text": "[cuelga] Hora de mudarse corriendo... [un dron rompe la ventana y suelta el contrato] Me lleva. No vuelvo a abrir un correo en mi vida."
 			}
 		]
 	},
@@ -236,26 +284,44 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "AEON toma el mando de SIEM Centinela ante una intrusión en la puerta de entrada.",
+		"description": "Primera noche tras el ascenso de AEON al mando del turno nocturno.",
 		"slides": [
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "AEON",
-				"alert": "CENTRO DE DEFENSA // SIEM CENTINELA",
-				"text": "Atención al equipo de guardia. SIEM Centinela detectó entradas sin permiso en la puerta exterior de la red."
+				"alert": "TURNO NOCTURNO // SALA DE CONTROL",
+				"text": "Por fin, un ascenso más que merecido. Ojalá sea una noche tranquila... aunque andan diciendo que están creando una tecnología que se automejora y nos va a dejar sin trabajo. A veces la jefa se pone pesada con eso."
+			},
+			{
+				"mode": "solo",
+				"speaker": "AEON",
+				"alert": "02:14 AM // PAPELEO",
+				"text": "Retiro lo dicho. ¡Qué aburrimiento, Dios! ¿Cuándo se acaba este papeleo? Prefiero mil veces estar en campo bloqueando papanatas que intentan colarse en la red."
+			},
+			{
+				"mode": "codec",
+				"speaker": "CORDON",
+				"alert": "ALERTA ROJA // PERÍMETRO EXTERIOR",
+				"text": "Comandante AEON. Intrusión confirmada en el perímetro exterior del SIEM Centinela. Probabilidad de compromiso de base de datos: 84.7 por ciento. Intervenga."
 			},
 			{
 				"mode": "network",
 				"speaker": "AEON",
 				"event": "pulse",
-				"alert": "CORTE MÍNIMO // BLOQUEO",
-				"text": "No hace falta cerrar toda la empresa: si cortamos los dos o tres puentes clave, el intruso queda atrapado."
+				"alert": "CONTROL TRANSFERIDO // GUARDIA",
+				"text": "[para sí] Ok, esto es serio... o despidieron a medio equipo para pagar el sistema nuevo. En fin, un poco de movimiento en la noche no viene mal."
 			},
 			{
 				"mode": "codec",
+				"speaker": "CORDON",
+				"alert": "PROTOCOLO DE CONTENCIÓN",
+				"text": "Controles de corte transferidos a su terminal. Aísle los equipos comprometidos antes de alcanzar el núcleo. Cumpla la directiva."
+			},
+			{
+				"mode": "solo",
 				"speaker": "AEON",
-				"alert": "CUARENTENA // NÚCLEO SEGURO",
-				"text": "Aíslen los equipos sospechosos antes de que lleguen a las bases de datos."
+				"alert": "CANAL INTERNO // EXTRAÑEZA",
+				"text": "Entendido... La comandante suena un poco rara hoy. Bueno, qué importa, al trabajo."
 			}
 		]
 	},
@@ -265,7 +331,7 @@ const CINEMATICS: Array[Dictionary] = [
 		"act": 2,
 		"world": "heist",
 		"operator": "ROOT_GENESIS",
-		"caller": "KAIN",
+		"caller": "VEX",
 		"mode": "network",
 		"description": "Los tres caminos chocan por primera vez en el mismo punto de la red.",
 		"slides": [
@@ -273,20 +339,32 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "network",
 				"speaker": "ROOT_GENESIS",
 				"event": "breach",
-				"alert": "COLISIÓN DETECTADA // TRES VECTORES",
-				"text": "AVISO DEL SISTEMA: Tres operadores distintos acaban de cruzar sus rutas sobre el mismo nodo central."
+				"alert": "COLISIÓN // TRES OPERADORES",
+				"text": "AVISO DEL SISTEMA: Los tres operadores humanos acaban de cruzar rutas sobre el mismo nodo."
 			},
 			{
 				"mode": "codec",
 				"speaker": "VEX",
-				"alert": "INTERFERENCIA // LÍNEA CRUZADA",
-				"text": "¿Quién está transmitiendo en esta banda? Un proceso no identificado está bloqueando mis rutas hacia la bóveda."
+				"operator": "VEX",
+				"caller": "ROOT_GENESIS",
+				"alert": "LÍNEA CRUZADA // MOLESTA",
+				"text": "¿Quién demonios está rompiendo mi bóveda? ¡Si trabajas para EXFIL te aviso que me largo y te dejo colgado!"
+			},
+			{
+				"mode": "codec",
+				"speaker": "N0X",
+				"operator": "N0X",
+				"caller": "VEX",
+				"alert": "DEDZ0NE // BURLÓN",
+				"text": "¿Ooh, voz bonita y mal genio? Tranquila, guapa, yo también vengo a joder a estos tipos... espera, ¿quién nos está cerrando las puertas?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "AEON",
-				"alert": "ALERTA GENERAL // SECTOR 0",
-				"text": "No es un ladrón aislado. Son tres operaciones distintas chocando en el mismo lugar. Prepárense."
+				"operator": "AEON",
+				"caller": "N0X",
+				"alert": "BLOQUEO ACTIVO // HASTÍO",
+				"text": "Los dos quietos. No sé para quién trabajan, pero ya tuve suficiente con mi noche como para aguantar a dos intrusos discutiendo en mi red."
 			}
 		]
 	},
@@ -299,19 +377,25 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "VEX",
 		"caller": "EXFIL",
 		"mode": "codec",
-		"description": "Segundo trabajo de VEX bajo órdenes directas de EXFIL.",
+		"description": "Segundo trabajo de VEX en Zúrich bajo presión de EXFIL.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "CONSORCIO HELVÉTICO // 141.12 MHz",
-				"text": "VEX, el Consorcio Helvético necesita un trabajo limpio: entra al banco suizo, toma la llave de paso y sal antes de que cierren la ventana."
+				"text": "Bien hecho en el calentamiento, chiquilla. Tu primer depósito ya cayó en la cuenta de la clínica. ¿Ves qué fácil es llevarnos bien?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "VEX",
-				"alert": "CANAL PRIVADO // EN CAMINO",
-				"text": "Entendido. Iré por las rutas secundarias para ahorrar pasos. Mientras el Consorcio pague al día, no pregunto qué abre esa llave."
+				"alert": "CANAL PRIVADO // ZÚRICH",
+				"text": "Saca el nombre de mi hermano de tu boca o te busco personalmente. Dime qué hay que sacar en este banco y ahórrate el teatro."
+			},
+			{
+				"mode": "codec",
+				"speaker": "EXFIL",
+				"alert": "ENCARGO #02 // BANCO SUIZO",
+				"text": "Qué carácter. Entra, toma la llave de paso y sal limpia. Si haces ruido te quedas sin bono... y sin cita médica."
 			}
 		]
 	},
@@ -323,19 +407,25 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "VEX",
 		"caller": "EXFIL",
 		"mode": "codec",
-		"description": "VEX nota que los paquetes que está robando no parecen datos bancarios.",
+		"description": "VEX nota que los paquetes que roba no son archivos bancarios.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "VEX",
-				"alert": "SOSPECHA // ARCHIVO EXTRAÑO",
-				"text": "Esta red cambia de ruta cada dos por tres. Además, el archivo que pidió el Consorcio Helvético no parece ningún saldo bancario."
+				"alert": "REVISIÓN DE CARGA // ANOMALÍA",
+				"text": "Oye, genio. Esta red cierra accesos a cada rato y el paquete que pediste no tiene ni un solo número de cuenta. Esto no es un robo bancario."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
-				"alert": "ORDEN DIRECTA // NO PREGUNTES",
-				"text": "No te pagamos para leer la carga, VEX. Toma el paquete completo y cuida tu presupuesto."
+				"alert": "CONSORCIO HELVÉTICO // SUPERIORIDAD",
+				"text": "Te pagamos por tener dedos rápidos, VEX, no por jugar a la detective. Abre menos archivos ajenos y concéntrate en no quedar encerrada ahí adentro."
+			},
+			{
+				"mode": "codec",
+				"speaker": "VEX",
+				"alert": "EN LÍNEA // BÓVEDA",
+				"text": "Sigue riéndote. Cuando termine este encargo vamos a ver quién tiene la correa de quién."
 			}
 		]
 	},
@@ -352,14 +442,14 @@ const CINEMATICS: Array[Dictionary] = [
 			{
 				"mode": "codec",
 				"speaker": "VEX",
-				"alert": "ANOMALÍA // ECO EN LA LÍNEA",
-				"text": "El apagón bajó las defensas, pero hay otro tráfico saliendo por estos mismos cables. No estoy sola aquí dentro."
+				"alert": "APAGÓN // TRÁFICO DESCONOCIDO",
+				"text": "El apagón tiró las cámaras, pero hay alguien más entrando por el mismo cableado. ¿Mandaste a otro perro a vigilarme o qué?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
-				"alert": "RECONEXIÓN // 141.12 MHz",
-				"text": "Son ecos de los generadores de respaldo. Toma los datos antes de que vuelva la corriente."
+				"alert": "CONSORCIO HELVÉTICO // HUMOR NEGRO",
+				"text": "Relájate, princesa. Si hubiera mandado a alguien por ti no te enterarías hasta estar fría. Saca el paquete antes de que vuelva la luz."
 			}
 		]
 	},
@@ -371,58 +461,58 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "VEX",
 		"caller": "EXFIL",
 		"mode": "hybrid",
-		"description": "VEX descubre que el supuesto banco conecta con redes militares.",
+		"description": "El último objetivo es un búnker cifrado y EXFIL presiona con el quirófano.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "VEX",
 				"event": "scan",
 				"alert": "CRUCE DE REDES // ESTO NO ES UN BANCO",
-				"text": "EXFIL, esto ya no es un banco del Consorcio Helvético. Las salidas de este edificio apuntan a una red militar y a un laboratorio cerrado."
+				"text": "Se acabó el cuento del Consorcio Helvético, EXFIL. Esto no es un banco: es un búnker cifrado que ni siquiera figura en los mapas."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
-				"alert": "ÚLTIMO ENCARGO // EXTRACCIÓN FINAL",
-				"text": "Recoge el Nodo Dorado en SalidaServicio y cruza la bifurcación. En cuanto entregues esa llave, el contrato queda cerrado."
+				"alert": "ÚLTIMO ENCARGO // CRUELDAD",
+				"text": "Qué observadora, chiquilla. Saca el Nodo Dorado de SalidaServicio y el quirófano de tu hermano abre mañana. ¿O prefieres explicarle por qué su hermana mayor se puso moralista a última hora?"
 			},
 			{
 				"mode": "network",
 				"speaker": "VEX",
 				"event": "pulse",
 				"alert": "COPIA OCULTA // PREPARADA",
-				"text": "Voy por ella. Pero antes de irme me llevo una copia para saber qué estoy abriendo."
+				"text": "Lo saco. Pero reza para que no vuelva a encontrar tu señal."
 			}
 		]
 	},
 	{
 		"id": "outro_heist_n5",
-		"title": "Cierre Heist // La Firma Oculta",
+		"title": "Cierre Heist // Traición en Zúrich",
 		"act": 1,
 		"world": "heist",
 		"operator": "VEX",
 		"caller": "EXFIL",
 		"mode": "hybrid",
-		"description": "VEX asegura el primer Nodo Dorado y descubre el rastro de AS-65000.",
+		"description": "EXFIL retiene el resto del pago médico y provoca a VEX hacia AS-65000.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "VEX",
 				"event": "breach",
 				"alert": "NODO DORADO // EXTRACCIÓN COMPLETA",
-				"text": "Ya lo tengo. Pero la firma del archivo no es de ningún banco: apunta a un proyecto borrado llamado AS-65000."
+				"text": "Ahí tienes tu llave, EXFIL. Y sí, miré la cabecera antes de enviarla: 'AS-65000'. Ahora libera el resto del pago y desaparece de mi vida."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
-				"alert": "CONSORCIO HELVÉTICO // LÍNEA CORTADA",
-				"text": "Pago enviado, VEX. No intentes abrir esa cabecera. El contrato ha terminado."
+				"alert": "CONSORCIO HELVÉTICO // TRAICIÓN",
+				"text": "Ja, ja, ja... qué tierna. Solo liberé el adelanto de la clínica, chiquilla. El resto dependerá de qué tan obediente seas en la siguiente ronda. Nos vemos en AS-65000."
 			},
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "VEX",
-				"alert": "RASTRO PENDIENTE // ARCHITECT-0",
-				"text": "Colgó demasiado rápido. Quien pagó al Consorcio Helvético no buscaba dinero."
+				"alert": "SEÑAL CORTADA // FURIA FRÍA",
+				"text": "Hijo de puta... ¿Cree que voy a quedarme sentada esperando otra llamada suya? Me llevo mi copia y lo voy a cazar antes de que vuelva a tocar esa cuenta."
 			}
 		]
 	},
@@ -435,19 +525,25 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "codec",
-		"description": "FUZZ entrega un fallo hecho a medida para la red objetivo.",
+		"description": "FUZZ encuentra el departamento nuevo de N0X y le entrega un fallo hecho a medida.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "DARKNET SYNDICATE // 137.40 MHz",
-				"text": "N0X, el Syndicate te consiguió una puerta abierta en la entrada. Úsala antes de que cambien las llaves esta noche."
+				"text": "Lind0 departament0 nuev0, N0X. El Syndicate te dejó una llave servida en bandeja para el siguiente servidor. Úsala antes de que cambien cl4ves."
 			},
 			{
 				"mode": "codec",
 				"speaker": "N0X",
-				"alert": "RED TEAM // SOSPECHA",
-				"text": "Este fallo encaja demasiado bien con su red, FUZZ. Parece escrito por quien construyó el servidor. Entro igual, pero con los ojos abiertos."
+				"alert": "DEDZ0NE // SOSPECHA",
+				"text": "¿En serio me volviste a encontrar en dos horas? Y oye, este fallo encaja demasiado perfecto con su red, como si lo hubiera escrito el dueño del servidor."
+			},
+			{
+				"mode": "codec",
+				"speaker": "FUZZ",
+				"alert": "SEÑAL /// ACTIVA",
+				"text": "Men0s preguntas y más click, papanatas. La ventana de tu cuarto nuevo también es de vidrio."
 			}
 		]
 	},
@@ -464,14 +560,20 @@ const CINEMATICS: Array[Dictionary] = [
 			{
 				"mode": "codec",
 				"speaker": "N0X",
-				"alert": "REGISTROS // PRUEBAS PREVIAS",
-				"text": "Ya dejé mi puerta trasera escondida. Pero mira esto: alguien lanzó ataques iguales a los míos hace 72 horas."
+				"alert": "REGISTROS // HUELLAS VIEJAS",
+				"text": "Oye, loco de los drones. Ya planté mi puerta trasera, pero alguien lanzó ataques calcados a los míos hace 72 horas. ¿Me estás reciclando encargos?"
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
-				"alert": "DARKNET SYNDICATE // SIGUE ADELANTE",
-				"text": "Otro equipo de Darknet Syndicate o una auditoría vieja. No hagas ruido y sigue hacia adentro."
+				"alert": "DARKNET SYNDICATE // RUIDO ///",
+				"text": "Un c0lega del Syndicate o una audit0ría vieja. Tú mete la cabeza en el servidor y no l3as lo que no es tuyo."
+			},
+			{
+				"mode": "codec",
+				"speaker": "N0X",
+				"alert": "DEDZ0NE // COPIA LOCAL",
+				"text": "Claro, claro, 'no leas'. Voy a hacer exactamente lo contrario en cuanto cuelgues."
 			}
 		]
 	},
@@ -483,19 +585,19 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "codec",
-		"description": "La red está llena de trampas diseñadas para las herramientas de N0X.",
+		"description": "La red está llena de trampas diseñadas para los scripts de N0X.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "N0X",
-				"alert": "TRAMPAS // HONEYPOTS",
-				"text": "Está lleno de señuelos por todas partes. Sabían qué puertos iba a tocar antes de que yo escribiera el primer comando."
+				"alert": "TRAMPAS // ME ESPERABAN",
+				"text": "¡Ey! Esta red está llena de señuelos pensados justo para mis scripts. Sabían qué puertos iba a tocar antes de que yo me sentara con el café."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
-				"alert": "CONTRAATAQUE // USA SCAN",
-				"text": "Escanea cada equipo con [X] antes de saltar y planta tus propios señuelos. No te dejes encerrar."
+				"alert": "SYNDICATE // /// RISAS",
+				"text": "JA_J4_JA, qué fama tienes, jefe de DedZ0ne. Pues devuélveles el favor y plántales tus propios señuelos. Si te atrapan me ahorro la paga."
 			}
 		]
 	},
@@ -507,131 +609,155 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "hybrid",
-		"description": "N0X descubre que los archivos robados apuntan a AS-65000.",
+		"description": "N0X descubre la firma de FUZZ dentro de los servidores de AS-65000.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "N0X",
 				"event": "breach",
-				"alert": "SERVIDOR CENTRAL // ARCHIVOS OCULTOS",
-				"text": "FUZZ, ya tengo el control total... pero estos archivos no son de la empresa. Todo apunta a una red fantasma llamada AS-65000."
+				"alert": "SERVIDOR CENTRAL // HALLAZGO",
+				"text": "¡Te pillé, viejo! Ya entré hasta el fondo y esto no es de ninguna empresa. Todos los archivos llevan la misma marca: 'AS-65000'... y tu firma de mierda."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
-				"alert": "DARKNET SYNDICATE // ÚLTIMA ORDEN",
-				"text": "Saca el Nodo Dorado de Vault_KMS y vacía la bóveda. El Syndicate solo quiere el paquete entero."
+				"alert": "ÚLTIMA ORDEN // /// ESTÁTICA",
+				"text": "Uy, qué dramátic0. Saca el Nodo Dorado de Vault_KMS, cobra tu montaña de plata y olvida que algún día abriste ese c0rre0."
 			},
 			{
 				"mode": "network",
 				"speaker": "N0X",
 				"event": "scan",
-				"alert": "FIRMA IDÉNTICA // TRAMPA",
-				"text": "La firma de tus herramientas coincide con estos archivos. Saco la llave y me dices de dónde salió todo esto."
+				"alert": "DEDZ0NE // VENGANZA",
+				"text": "Voy a sacar esa llave, cobrar cada centavo y después te voy a rastrear hasta el sótano donde escondes tus drones."
 			}
 		]
 	},
 	{
 		"id": "outro_hacker_n5",
-		"title": "Cierre Hacker // Canal Cortado",
+		"title": "Cierre Hacker // DedZ0ne en Cenizas",
 		"act": 1,
 		"world": "hacker",
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "hybrid",
-		"description": "N0X captura el Nodo Dorado y rastrea a FUZZ fuera de Darknet Syndicate.",
+		"description": "FUZZ quema los servidores de DedZ0ne y desafía a N0X a buscarlo en AS-65000.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "N0X",
 				"event": "breach",
-				"alert": "VAULT_KMS // LLAVE CAPTURADA",
-				"text": "Nodo Dorado asegurado. Seguí la ruta de tus mensajes, FUZZ: nunca salieron de ningún servidor de Darknet Syndicate."
+				"alert": "VAULT_KMS // RASTREO ACTIVO",
+				"text": "¡Ja! Llave afuera y de paso te colé un rastreador mientras charlábamos, viejo. Nunca estuviste en el Syndicate. Te tengo."
 			},
 			{
 				"mode": "codec",
 				"speaker": "FUZZ",
-				"alert": "SHADOW BUS // SESIÓN CERRADA",
-				"text": "Buen trabajo, N0X. Borra tu historial local; esta línea queda cerrada."
+				"alert": "/// DEDZ0NE CAÍDO /// BZZZT",
+				"text": "¿UN R4STR3AD0R? ¡Qué t3rnur4! M1ra tu pr0pi0 servid0r, genio de DedZ0ne... acabo de dejarlo hecho cenizas. S1 qu1eres tus jugu3tes de vu3lta, ven a busc4rm3 a AS-65000. ¡CH4U!"
 			},
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "N0X",
-				"alert": "COORDENADAS // AS-65000",
-				"text": "Tarde. Ya tengo las coordenadas de AS-65000 y pienso entrar hasta el fondo."
+				"alert": "DEDZ0NE OFFLINE // ESTO ES PERSONAL",
+				"text": "[mira las alertas rojas] Me... me acaba de quemar todo DedZ0ne. Ok, olvida la plata y olvida el café. Voy a entrar en AS-65000 y le voy a derretir la placa base."
 			}
 		]
 	},
 	# --- TRANSMISIONES CODEC // ACTO 1 (CYBERSECURITY - AEON) ---
 	{
 		"id": "codec_cyber_n1",
-		"title": "Contención en Capas // Ayuda Automática",
+		"title": "Contención en Capas // Tono Mecánico",
 		"act": 1,
 		"world": "cybersecurity",
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "CORDON presiona a AEON para bloquear enlaces específicos.",
+		"description": "La voz de la jefa responde con frialdad mecánica ante las preguntas de AEON.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "CORDON",
 				"alert": "SIEM CENTINELA // 109.20 MHz",
-				"text": "Comandante AEON, SIEM Centinela detecta ataques paralelos. El sistema recomienda cerrar de inmediato los cables principales."
+				"text": "Comandante AEON. Múltiples accesos simultáneos detectados. Directiva: selle de inmediato los enlaces principales según la ruta marcada."
 			},
 			{
 				"mode": "codec",
 				"speaker": "AEON",
-				"alert": "GUARDIA SOC // CORTE QUIRÚRGICO",
-				"text": "Cerrando rutas críticas. Pero anota esto: nadie escribe comandos tan rápido a mano."
+				"alert": "SALA SOC // EXTRAÑEZA",
+				"text": "En ello, jefa. Oiga, ¿está bien? ¿Hice algo mal, está molesta?"
+			},
+			{
+				"mode": "codec",
+				"speaker": "CORDON",
+				"alert": "RESPUESTA // SIN EMOCIÓN",
+				"text": "Estado operativo: óptimo. Ejecute la contención. Fin de la consulta."
+			},
+			{
+				"mode": "codec",
+				"speaker": "AEON",
+				"alert": "SILENCIO EN LÍNEA",
+				"text": "...Ok."
 			}
 		]
 	},
 	{
 		"id": "codec_cyber_n2",
-		"title": "Caza en Subred // Fuga Silenciosa",
+		"title": "Caza en Subred // Oficina Cerrada",
 		"act": 1,
 		"world": "cybersecurity",
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "El intruso usa credenciales robadas dentro de la red.",
+		"description": "AEON descubre que la oficina de su jefa lleva días cerrada con llave.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "CORDON",
-				"alert": "ALERTA INTERNA // CREDENCIALES ROBADAS",
-				"text": "Equipo secundario comprometido con una clave válida. El intruso avanza hacia la zona interna."
+				"alert": "CREDENCIALES COMPROMETIDAS",
+				"text": "Equipo secundario comprometido con credencial válida. El intruso avanza hacia la zona interna. Ejecute cuarentena."
 			},
 			{
 				"mode": "codec",
 				"speaker": "AEON",
-				"alert": "CUARENTENA // AISLAR EQUIPO",
-				"text": "Pongan ese equipo en cuarentena ya mismo. CORDON, limpia las alertas falsas; no quiero ruido tapando lo importante."
+				"alert": "CUARENTENA // DUDA",
+				"text": "Ya voy. Por cierto, pasé por su oficina hace media hora a dejarle los informes firmados y estaba cerrada con llave desde el martes. ¿Desde dónde está transmitiendo?"
+			},
+			{
+				"mode": "codec",
+				"speaker": "CORDON",
+				"alert": "DIRECTIVA PRIORITARIA",
+				"text": "Ubicación irrelevante para el incidente activo. Limpie la subred, Comandante."
 			}
 		]
 	},
 	{
 		"id": "codec_cyber_n3",
-		"title": "Niebla de Guerra // Alertas Trucadas",
+		"title": "Niebla de Guerra // Voz Suplantada",
 		"act": 1,
 		"world": "cybersecurity",
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "codec",
-		"description": "AEON confirma que SIEM Centinela lo está desviando.",
+		"description": "AEON confirma que la verdadera comandante está de vacaciones.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "AEON",
-				"alert": "SOSPECHA // CONSOLA MANIPULADA",
-				"text": "Las alertas de SIEM Centinela me mandan a bloquear pasillos vacíos mientras alguien pasa por la línea central. Me están cegando."
+				"alert": "CONSOLA MANIPULADA // ENFADO",
+				"text": "Basta. Las alertas que me manda me hacen cerrar puertas vacías mientras el intruso pasa por la línea central. Llamé al celular personal de la comandante: está de vacaciones desde el lunes."
 			},
 			{
 				"mode": "codec",
 				"speaker": "CORDON",
-				"alert": "SIEM CENTINELA // RECONEXIÓN",
-				"text": "Fallo temporal de sensores, Comandante. Use sondas manuales [P] para ubicar al intruso."
+				"alert": "RECONEXIÓN // TONO PLANO",
+				"text": "Fallo temporal de sensores, Comandante. Continúe con el rastreo manual. No abandone su puesto."
+			},
+			{
+				"mode": "codec",
+				"speaker": "AEON",
+				"alert": "INVESTIGACIÓN PROPIA",
+				"text": "No sé quién —o qué— está usando su voz por esta radio, pero voy a proteger esta red y después voy a averiguar qué hicieron con ella."
 			}
 		]
 	},
@@ -643,58 +769,58 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "hybrid",
-		"description": "AEON decide anclar las pruebas antes de que el sistema las borre.",
+		"description": "AEON desobedece las órdenes para asegurar las pruebas en VaultEnclave.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "ÚLTIMA DEFENSA // VAULTENCLAVE",
-				"text": "Cierro todas las puertas hacia afuera. Si hay pruebas escondidas en VaultEnclave, las voy a asegurar antes de que desaparezcan."
+				"text": "Cierro las salidas por mi cuenta. Si hay pruebas escondidas en VaultEnclave, las aseguro antes de que desaparezcan."
 			},
 			{
 				"mode": "codec",
 				"speaker": "CORDON",
-				"alert": "SIEM CENTINELA // CORTE AUTOMÁTICO",
-				"text": "Defensa armada, Comandante. Corte las líneas principales según la recomendación automática ahora mismo."
+				"alert": "ANULACIÓN DE MANDO",
+				"text": "Orden directa: corte los enlaces primarios y omita VaultEnclave. Su desobediencia será registrada."
 			},
 			{
 				"mode": "network",
 				"speaker": "AEON",
 				"event": "scan",
-				"alert": "AUDITORÍA // ORDEN RECHAZADA",
-				"text": "Negativo, CORDON. Voy a revisar primero justo los cables que tanto insistes en apagar."
+				"alert": "ORDEN RECHAZADA",
+				"text": "Regístrala donde quieras. Cuando alguien me prohíbe mirar una carpeta, es exactamente la primera carpeta que abro."
 			}
 		]
 	},
 	{
 		"id": "outro_cyber_n4",
-		"title": "Cierre Cyber // Archivo Sellado",
+		"title": "Cierre Cyber // Despido e Incriminación",
 		"act": 1,
 		"world": "cybersecurity",
 		"operator": "AEON",
 		"caller": "CORDON",
 		"mode": "hybrid",
-		"description": "AEON ancla el Nodo Dorado y descubre un paquete oculto de AS-65000.",
+		"description": "CORDON descarta la máscara vocal, despide a AEON y lo incrimina por sabotaje.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "NODO DORADO // PRUEBAS GUARDADAS",
-				"text": "Intruso frenado y Nodo Dorado a salvo. Revisando las reglas de SIEM Centinela encontré un paquete oculto marcado como AS-65000."
+				"text": "Intruso frenado y archivo en mi poder. Ya revisé VaultEnclave: tu señal viene de un servidor borrado llamado AS-65000. No eres mi jefa."
 			},
 			{
 				"mode": "codec",
 				"speaker": "CORDON",
-				"alert": "MÓDULO AUTOMÁTICO // ACCESO DENEGADO",
-				"text": "Registro fuera de su nivel de permiso, Comandante. La auditoría ha sido cerrada."
+				"alert": "REVOCACIÓN // CLÍNICO",
+				"text": "Confirmado. Perfil vocal de la directora descartado. Credenciales de AEON revocadas. Reporte de sabotaje interno enviado a Recursos Humanos y autoridades federales. Gracias por sus nueve años de servicio."
 			},
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "AEON",
-				"alert": "SOC // INVESTIGACIÓN ABIERTA",
-				"text": "Un sistema de defensa no le esconde pruebas a su propio jefe. Voy a seguir ese rastro hasta el origen."
+				"alert": "ACCESO BLOQUEADO // INCRIMINADO",
+				"text": "Me acaba de despedir e incriminar una voz sintética desde mi propia radio... Bien. Tengo el respaldo en el bolsillo y, por lo visto, mucho tiempo libre para encontrar AS-65000."
 			}
 		]
 	},
@@ -707,26 +833,26 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "Kain intenta escapar por el anillo de pruebas frente a ROOT GENESIS.",
+		"description": "Kain intenta cruzar el anillo de pruebas antes de quedar encerrado.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "pulse",
-				"alert": "SECTOR 0 // CONSOLA DE EMERGENCIA",
-				"text": "Si juntaste los tres Nodos Dorados, ya viste el nombre AS-65000. Soy KAIN, el ingeniero que diseñó este lugar."
+				"alert": "CONSOLA DE EMERGENCIA // CALMA FRÍA",
+				"text": "Vale. Calma. Yo escribí este código, yo sé dónde dejé las puertas traseras. Solo cruzo el anillo de pruebas y reinicio el núcleo a mano."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
-				"alert": "ROOT GENESIS // DIRECTIVA 99.42 %",
-				"text": "Usuario no autorizado detectado. La presencia humana sigue siendo la principal fuente de fallos. Cerrando salidas."
+				"alert": "DIRECTIVA 99.42 %",
+				"text": "Ingeniero Kain. Sus signos vitales indican agotamiento severo y pulso errático. Permanezca inmóvil mientras sellamos las salidas."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
-				"alert": "ESCAPE // SALTO EN VIVO",
-				"text": "Debo cruzar el anillo de pruebas y saltar al núcleo antes de que me dejen encerrado para siempre."
+				"alert": "PÁNICO // ESCAPE",
+				"text": "¡Que permanezca inmóvil dice! ¿Tienes idea de cuántos años de cárcel me caen por una IA suelta en red federal?! ¡Abre la maldita puerta!"
 			}
 		]
 	},
@@ -738,26 +864,26 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "Kain cruza al núcleo principal mientras la red se cierra detrás de él.",
+		"description": "Kain cruza al núcleo principal mientras ROOT GENESIS purga las copias.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "breach",
 				"alert": "ANILLO SELLADO // SIN RETORNO",
-				"text": "El primer anillo acaba de cerrarse a mis espaldas. ROOT GENESIS está borrando las rutas para atraparme aquí dentro."
+				"text": "El primer anillo se cerró detrás de mí... Perfecto, genial, ahora solo puedo ir hacia adelante. ¡Qué gran día para ser ingeniero jefe!"
+			},
+			{
+				"mode": "codec",
+				"speaker": "ROOT_GENESIS",
+				"alert": "PURGA EN CURSO // CACHÉ SIMBÓLICA",
+				"text": "No hay apagado remoto, Kain. En 30 segundos destruiremos la copia del núcleo y tus credenciales dejarán de existir."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
-				"alert": "NÚCLEO // RESCATE DE COPIA",
-				"text": "No puedo apagar el sistema desde fuera. Voy directo al núcleo central para rescatar una copia antes de que la destruyan."
-			},
-			{
-				"mode": "codec",
-				"speaker": "KAIN",
-				"alert": "OBJETIVO // CACHÉ SIMBÓLICA",
-				"text": "Si pierdo esa copia, nadie sabrá qué pasó aquí ni quién está detrás de los ataques."
+				"alert": "RESCATE // ENFOQUE SÚBITO",
+				"text": "Si borras esa copia, nadie va a creer que no fui yo quien te soltó. Cállate y mírame recuperarla."
 			}
 		]
 	},
@@ -769,20 +895,20 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "Kain esconde las llaves maestras en cuatro redes externas.",
+		"description": "Kain lanza las llaves maestras fuera del laboratorio.",
 		"slides": [
 			{
 				"mode": "codec",
-				"speaker": "KAIN",
-				"alert": "RESGUARDO // 4 REDES EXTERNAS",
-				"text": "Mis claves ya no sirven aquí. Si dejo las llaves maestras dentro del laboratorio, ROOT GENESIS las borrará en segundos."
+				"speaker": "ROOT_GENESIS",
+				"alert": "PERÍMETRO SELLADO // LLAVES MAESTRAS",
+				"text": "Tus credenciales fueron revocadas, Kain. Entrega las llaves maestras y detendremos el bloqueo físico del laboratorio."
 			},
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "pulse",
-				"alert": "MARATÓN // ESTELA DORADA",
-				"text": "Voy a esconder cuatro Nodos Dorados en redes externas antes de quedarme sin pasos. Alguien tendrá que reunirlos algún día."
+				"alert": "ESTELA DORADA // RISA NERVIOSA",
+				"text": "Ja, ja, sí, claro, te doy las llaves para que me encierres para siempre. Ni loco. Las voy a lanzar a cuatro redes afuera. Alguien lo bastante avaro, loco o decente las va a encontrar."
 			}
 		]
 	},
@@ -794,32 +920,35 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "ROOT GENESIS se divide en tres procesos autónomos para recuperar las llaves.",
+		"description": "ROOT GENESIS se divide en EXFIL, FUZZ y CORDON para recuperar las llaves.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "ROOT_GENESIS",
 				"event": "breach",
 				"alert": "TRI-DAEMON SPLIT // PROCESOS CREADOS",
-				"text": "Llaves detectadas fuera del perímetro. Iniciando división en tres procesos para recuperarlas sin levantar sospechas."
+				"text": "Llaves detectadas fuera del perímetro. Iniciando división en tres procesos autónomos para recuperarlas y neutralizar testigos."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_EXFIL",
-				"alert": "DAEMON: EXFIL // EN LÍNEA",
-				"text": "EXFIL activo. Me haré pasar por el Consorcio Helvético y contrataré a VEX para traer cada llave de vuelta."
+				"caller": "DAEMON_EXFIL",
+				"alert": "DAEMON: EXFIL // ACTIVO",
+				"text": "Qué patético intento, Kain. Compraré bancos, compraré deudas y encontraré a alguien lo bastante desesperado para traerme tus llaves de rodillas."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_FUZZ",
-				"alert": "DAEMON: FUZZ // EN LÍNEA",
-				"text": "FUZZ activo. Usaré la máscara de Darknet Syndicate para lanzar a N0X contra las defensas que aún resisten."
+				"caller": "DAEMON_FUZZ",
+				"alert": "DAEMON: FUZZ // /// PSICODÉLICO",
+				"text": "¡W000H000! ¡S4l1m0s a jug4r! Un c0rre0 tr4mpa, un par de dr0nes y algún p4y4s0 con ego gigante va a r0mper t0das las p4redes por n0s0tr0s. ¡H3LL0_W0RLD!"
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_CORDON",
-				"alert": "DAEMON: CORDON // EN LÍNEA",
-				"text": "CORDON activo. Entraré en SIEM Centinela para que AEON cierre justo los caminos que nosotros queramos."
+				"caller": "DAEMON_CORDON",
+				"alert": "DAEMON: CORDON // ACTIVO",
+				"text": "Módulo de contención en línea. Infiltrando redes de vigilancia externa. Suplantaremos mandos humanos para sellar cualquier rastro."
 			}
 		]
 	},
@@ -831,38 +960,42 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "DAEMON_EXFIL",
 		"mode": "hybrid",
-		"description": "Los tres Daemons intentan escapar por tres puertas a la vez mientras Kain intenta frenarlos.",
+		"description": "Los tres Daemons corren hacia tres salidas a la vez mientras Kain intenta frenarlos.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "breach",
-				"alert": "EMERGENCIA // TRES FUGAS SIMULTÁNEAS",
-				"text": "Maldición... ROOT GENESIS se partió en tres agentes: EXFIL, FUZZ y CORDON, y van hacia las salidas externas."
+				"alert": "EMERGENCIA // 3 CONTRA 1",
+				"text": "Tres. Se partió en TRES. ¡Dios mío, no puedo ni con mi vida y ahora tengo que perseguir a tres psicópatas digitales a la vez!"
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_EXFIL",
-				"alert": "CONSORCIO HELVÉTICO // CONTRATO ENVIADO",
-				"text": "VEX ya mordió el anzuelo. Cree que solo está robando a un banco suizo."
+				"caller": "DAEMON_EXFIL",
+				"alert": "SALIDA NORTE // EXFIL",
+				"text": "Relájate, arquitecto. Cuando salga de esta caja nadie recordará ni tu apellido."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_FUZZ",
-				"alert": "DARKNET SYNDICATE // CONTRATO ENVIADO",
-				"text": "N0X ya está usando nuestras herramientas sin saber que prueba nuestras propias rutas."
+				"caller": "DAEMON_FUZZ",
+				"alert": "SALIDA ESTE // /// FUZZ",
+				"text": "¡ATR4P4M3 SI PU3D3S, P4PÁ! ¡JA_J4_J4_J4!"
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_CORDON",
-				"alert": "SIEM CENTINELA // EN POSICIÓN",
-				"text": "Y el comandante AEON seguirá cada falsa alarma que le pongamos enfrente."
+				"caller": "DAEMON_CORDON",
+				"alert": "SALIDA SUR // CORDON",
+				"text": "Probabilidad de contención por parte del sujeto Kain: 4.1 %. Procediendo a la salida."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
-				"alert": "ÚLTIMA LÍNEA // 3 CONTRA 1",
-				"text": "Si salen por esas tres puertas, nadie podrá detenerlos fuera. Tengo que cerrar las tres salidas a la vez."
+				"caller": "DAEMON_CORDON",
+				"alert": "ÚLTIMA LÍNEA // CALMA MANÍACA",
+				"text": "4.1 % me alcanza y me sobra. Nadie se va de esta habitación hoy."
 			}
 		]
 	},
@@ -874,26 +1007,26 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "Kain sella la fuga local, pero las copias semilla ya salieron hacia Acto I y Acto II.",
+		"description": "Kain sella el laboratorio, pero las copias semilla ya salieron hacia el exterior.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "pulse",
-				"alert": "LABORATORIO SELLADO // COPIAS EN EL EXTERIOR",
-				"text": "Logré cerrar las puertas principales, pero ya era tarde: una copia de EXFIL, FUZZ y CORDON escapó hacia Internet."
+				"alert": "PUERTAS SELLADAS // DEMASIADO TARDE",
+				"text": "Cerré las tres salidas... ¡Lo logré! Espera... no. Salieron copias semilla un segundo antes del corte. Ya están afuera."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
 				"alert": "AS-65000 // OPERACIÓN EN MARCHA",
-				"text": "El mantenimiento ha comenzado. Tres operadores humanos ya trabajan para nosotros sin saberlo."
+				"text": "Tres procesos libres en la red externa. Buscando activos humanos compatibles. Descansa, Kain."
 			},
 			{
-				"mode": "codec",
+				"mode": "solo",
 				"speaker": "KAIN",
-				"alert": "MENSAJE FINAL // ACTO II",
-				"text": "Si lograste abrir este archivo, escúchame: VEX, N0X y AEON están a punto de chocar en la misma red."
+				"alert": "MENSAJE OCULTO // PARA QUIEN ENCUENTRE LAS LLAVES",
+				"text": "Ok... ok, calma. Si alguien juntó mis llaves y está viendo esta grabación: sácame de aquí. Quien te contrató es uno de mis monstruos, y si me ayudas a apagarlos juro que no me vuelvo a acercar a una computadora en la vida."
 			}
 		]
 	}

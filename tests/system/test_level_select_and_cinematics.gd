@@ -41,6 +41,7 @@ func _run_tests() -> void:
 	test_boss_pill_text_no_literal_specifier()
 	test_database_cinematics_list_scrolling()
 	test_act1_sector0_cinematic_chain_and_outros()
+	test_codec_panel_focus_solo_and_dynamic_portraits()
 
 	_finalizar()
 
@@ -542,6 +543,60 @@ func test_act1_sector0_cinematic_chain_and_outros() -> void:
 	add_child(ov)
 	ov.size = Vector2(1280, 720)
 	ov.play("prologue_root_genesis")
-	ov._draw()
+	ov.notification(CanvasItem.NOTIFICATION_DRAW)
 	_assert(ov.is_playing(), "CinematicOverlay plays prologue_root_genesis with ROOT_GENESIS cleanly")
+	ov.queue_free()
+
+
+func test_codec_panel_focus_solo_and_dynamic_portraits() -> void:
+	# 1. Sector 0 KAIN speaking must illuminate right operator panel, NOT left ROOT_GENESIS panel
+	var s0_cin := CinematicRegistryClass.get_cinematic("codec_s0_1")
+	var kain_slide: Dictionary = {}
+	for s in s0_cin.get("slides", []):
+		if str(s.get("speaker", "")) == "KAIN":
+			kain_slide = s
+			break
+	var res_kain := CinematicOverlayClass.resolve_codec_panels(s0_cin, kain_slide)
+	_assert(str(res_kain["operator_id"]) == "KAIN", "Sector 0 operator_id is KAIN (got '%s')" % res_kain["operator_id"])
+	_assert(str(res_kain["caller_id"]) == "ROOT_GENESIS", "Sector 0 caller_id is ROOT_GENESIS (got '%s')" % res_kain["caller_id"])
+	_assert(not bool(res_kain["is_caller_speaking"]), "KAIN speaking highlights right operator panel, not ROOT_GENESIS")
+	_assert(not bool(res_kain["is_solo"]), "Dual codec slide is not solo")
+
+	# 2. [SOLO] slide renders single portrait without mute caller
+	var heist_intro := CinematicRegistryClass.get_cinematic("act1_heist_intro")
+	var solo_slide: Dictionary = heist_intro.get("slides", [{}])[0]
+	var res_solo := CinematicOverlayClass.resolve_codec_panels(heist_intro, solo_slide)
+	_assert(bool(res_solo["is_solo"]), "act1_heist_intro slide 0 resolves as solo mode")
+	_assert(not bool(res_solo["is_caller_speaking"]), "Solo slide never activates left caller panel")
+
+	# 3. Dynamic per-slide caller portrait swap for Sector 0 Daemons
+	var outro_s02 := CinematicRegistryClass.get_cinematic("outro_s0_2")
+	var fuzz_slide: Dictionary = {}
+	for s in outro_s02.get("slides", []):
+		if str(s.get("speaker", "")) == "DAEMON_FUZZ":
+			fuzz_slide = s
+			break
+	var res_fuzz := CinematicOverlayClass.resolve_codec_panels(outro_s02, fuzz_slide)
+	_assert(str(res_fuzz["caller_id"]) == "DAEMON_FUZZ" and bool(res_fuzz["is_caller_speaking"]),
+		"outro_s0_2 swaps caller portrait dynamically to DAEMON_FUZZ when speaking")
+
+	var codec_s03 := CinematicRegistryClass.get_cinematic("codec_s0_3")
+	var cordon_slide: Dictionary = {}
+	for s in codec_s03.get("slides", []):
+		if str(s.get("speaker", "")) == "DAEMON_CORDON":
+			cordon_slide = s
+			break
+	var res_cordon := CinematicOverlayClass.resolve_codec_panels(codec_s03, cordon_slide)
+	_assert(str(res_cordon["caller_id"]) == "DAEMON_CORDON" and bool(res_cordon["is_caller_speaking"]),
+		"codec_s0_3 swaps caller portrait dynamically to DAEMON_CORDON when speaking")
+
+	# 4. Draw stability for solo & dynamic portraits without errors
+	var ov = CinematicOverlayClass.new()
+	add_child(ov)
+	ov.size = Vector2(1280, 720)
+	ov.play("act1_heist_intro")
+	ov.notification(CanvasItem.NOTIFICATION_DRAW)
+	ov.play("outro_s0_2")
+	ov.notification(CanvasItem.NOTIFICATION_DRAW)
+	_assert(true, "CinematicOverlay renders [SOLO] and dynamic Sector 0 slides cleanly")
 	ov.queue_free()

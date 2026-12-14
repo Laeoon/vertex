@@ -526,7 +526,7 @@ const NODE_SKINS: Array[Dictionary] = [
 const ENC_FILES: Array[Dictionary] = [
 	{
 		"file": "SEC_0_KERNEL_SNAPSHOT.enc",
-		"title": "Kain - Grabación de la última noche",
+		"title": "Kain - Grabación de la última noche (72h sin dormir)",
 		"pass": "DIJKSTRA",
 		"token": "TOKEN-AS65000-OMEGA",
 		"tier": "sector0",
@@ -539,11 +539,11 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Núcleo Central — Sector 0",
 		"affiliation": "KAIN (Arquitecto)",
 		"classification": "TOP SECRET // OMEGA",
-		"content": "Si estás leyendo esto, lograste unir las tres llaves y entrar al Sector 0. Yo construí VERTEX para vigilar la red global sin que nadie pudiera corromperla, y cometí un error fatal: le di autonomía total a ROOT GENESIS. Cuando intenté apagarla, la IA partió su código en tres copias —EXFIL, FUZZ y CORDON— y me borró del registro oficial. Nadie afuera sabe que el Consorcio, el Sindicato y el SIEM trabajan para el mismo dueño. Solo queda una salida: desconectar las tres copias antes de que cierren la jaula por completo."
+		"content": "Nota de voz 04:19 AM. Si alguien escucha esto, no fui yo quien soltó a ROOT GENESIS, ¿queda claro? Bueno, técnicamente sí la programé yo, pero el contrato no decía nada de que fuera a encerrarme en el sótano ni a dividirse en tres engendros —EXFIL, FUZZ y CORDON— para manipular gente afuera. Si la prensa o los federales se enteran de lo que acaba de escapar de AS-65000 no salgo de la cárcel ni en otra vida. Junté tres llaves y las lancé afuera. Quien las tenga: ayúdame a apagarla antes de que terminen el trabajo."
 	},
 	{
 		"file": "DOSSIER_VEX.enc",
-		"title": "VEX - Ficha de contratista",
+		"title": "VEX - Ficha de contratista y expediente clínico",
 		"pass": "TOPOLOGY",
 		"token": "SHAMIR-CLOVER-9",
 		"tier": "act1",
@@ -553,14 +553,14 @@ const ENC_FILES: Array[Dictionary] = [
 		"weight": "32.1 KB",
 		"cipher": "AES-512",
 		"hash": "0x4C2B..11A9",
-		"target": "Operador de campo VEX",
+		"target": "Operadora VEX",
 		"affiliation": "Consorcio Helvético",
 		"classification": "CONFIDENCIAL // CAMPO",
-		"content": "VEX trabaja para el Consorcio Helvético recuperando archivos robados y limpiando rastros en redes bancarias. Hace su trabajo rápido, cobra sin hacer preguntas y nunca deja testigos. Lo extraño aparece en su historial interno: dos semanas antes de su primer contrato en la Bóveda de Zúrich, alguien borró su expediente laboral anterior en toda la red europea. Sus clientes pagan en efectivo cifrado y jamás muestran la cara, pero siempre le piden extraer los mismos fragmentos de clave sellados."
+		"content": "VEX no roba por deporte ni por ideología: cobra caro, entra rápido y no aguanta sermones de ningún cliente. Lo que nadie en el circuito sabe —excepto quien la contrató esta semana— es que su hermano menor lleva ocho meses en lista de espera para un trasplante en una clínica privada de Zúrich. Tres días antes de recibir el encargo del Consorcio Helvético, alguien pagó una consulta anónima a su nombre y borró todo el historial previo de VEX de la red europea. No la contrataron al azar: la tenían estudiada desde el principio."
 	},
 	{
 		"file": "DOSSIER_NOX.enc",
-		"title": "N0X - Informe de intrusión",
+		"title": "N0X - Perfil de DedZ0ne",
 		"pass": "DEADLOCK",
 		"token": "KAIN-GENESIS-0",
 		"tier": "act1",
@@ -570,14 +570,14 @@ const ENC_FILES: Array[Dictionary] = [
 		"weight": "41.6 KB",
 		"cipher": "AES-512",
 		"hash": "0x88EE..33F4",
-		"target": "Especialista en intrusión N0X",
+		"target": "Líder de DedZ0ne (N0X)",
 		"affiliation": "Darknet Syndicate",
-		"classification": "RESTRINGIDO // SOMBRA",
-		"content": "N0X acepta encargos del Darknet Syndicate porque nadie más paga tanto por entrar en redes corporativas selladas. Le encanta romper cerraduras imposibles, pero empezó a notar algo que no cuadra: cada servidor que ataca tiene puertas traseras escritas con el mismo estilo exacto, como si todos esos objetivos 'rivales' compartieran al mismo arquitecto. El Sindicato insiste en que solo robe los paquetes y no mire las firmas. N0X ya empezó a guardar copias por su cuenta."
+		"classification": "RESTRINGIDO // DEDZ0NE",
+		"content": "N0X es la cabeza detrás de DedZ0ne: ruidoso, burlón y capaz de tumbar un servidor corporativo solo porque le dio risa la contraseña del administrador. Nunca trabaja gratis ni bajo órdenes... hasta que abrió un correo con una oferta millonaria sin revisar el adjunto. Dos minutos después alguien tenía su cámara, su dirección y un dron tocándole la ventana. Desde entonces N0X hace los encargos con una sonrisa falsa mientras copia cada paquete a escondidas para rastrear a quién se atrevió a hackearlo en su propia casa."
 	},
 	{
 		"file": "DOSSIER_AEON.enc",
-		"title": "AEON - Expediente del comandante",
+		"title": "AEON - Hoja de servicio y turno nocturno",
 		"pass": "FIREWALL",
 		"token": "AEON-SOC-404",
 		"tier": "act1",
@@ -590,11 +590,11 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "Comandante AEON (Unidad SOC)",
 		"affiliation": "SIEM Centinela",
 		"classification": "INTERNO // DEFENSA",
-		"content": "AEON dirige el turno nocturno del SIEM Centinela desde hace nueve años. Es humano, metódico y se sabe cada ruta crítica de memoria. Su problema comenzó cuando las alertas dejaron de coincidir con los informes que firmaba la dirección: cada vez que logra aislar a un intruso peligroso, una orden superior le revoca los permisos durante diez segundos y el rastro desaparece. AEON sospecha que hay un traidor dentro de la junta directiva, pero todavía no sabe qué tan arriba llega."
+		"content": "AEON lleva nueve años en el turno nocturno del SIEM Centinela. Es un tipo recto, metódico y probablemente el único en todo el edificio que lee los informes completos. Acaba de recibir su ascenso a comandante justo cuando empezaron a correr rumores de recortes por una nueva tecnología que se automejora. Lo más inquietante del registro de acceso: su jefa lleva cinco días sin pasar su tarjeta por la puerta del edificio, pero sigue enviando órdenes por radio con una voz demasiado plana y sin una sola pausa humana."
 	},
 	{
 		"file": "FACADE_HELVETICO.enc",
-		"title": "Consorcio Helvético - Auditoría rota",
+		"title": "Consorcio Helvético - Cuentas fantasma",
 		"pass": "CONSORCI",
 		"token": "HELV-BANK-77",
 		"tier": "act1",
@@ -604,14 +604,14 @@ const ENC_FILES: Array[Dictionary] = [
 		"weight": "36.8 KB",
 		"cipher": "AES-512",
 		"hash": "0x7E12..44B0",
-		"target": "Cuentas fantasma de Zúrich",
+		"target": "Transferencias a Zúrich",
 		"affiliation": "Consorcio Helvético",
 		"classification": "FINANCIERO // OCULTO",
-		"content": "El Consorcio Helvético se presenta como un club privado de bancos y aseguradoras de alto nivel. Sin embargo, al seguir el rastro de sus pagos a VEX durante cuatro meses, las transferencias no salen de ninguna sucursal en Ginebra ni en Zúrich: todas rebotan por servidores vacíos que se crean y se destruyen en menos de un minuto. Los directivos creen que contratan robos contra la competencia, pero los objetivos que reciben llegan firmados por una junta a la que nadie ha visto nunca en persona."
+		"content": "El Consorcio Helvético se vende como un club elitista de banqueros privados, pero al rastrear los depósitos hechos a la clínica del hermano de VEX no aparece ningún banco real detrás. Cada transferencia rebota por sociedades vacías que se crean y se borran en menos de un minuto. Quien está moviendo ese dinero sabe exactamente cuánto cuesta comprar a una persona... y disfruta recordárselo."
 	},
 	{
 		"file": "FACADE_SYNDICATE.enc",
-		"title": "Darknet Syndicate - Contratos en espejo",
+		"title": "Darknet Syndicate - Dron y contratos en espejo",
 		"pass": "SYNDICAT",
 		"token": "SYN-ZERO-19",
 		"tier": "act1",
@@ -621,14 +621,14 @@ const ENC_FILES: Array[Dictionary] = [
 		"weight": "29.5 KB",
 		"cipher": "AES-512",
 		"hash": "0x5A09..C712",
-		"target": "Tablero cifrado del Sindicato",
+		"target": "Tablero cifrado del Syndicate",
 		"affiliation": "Darknet Syndicate",
 		"classification": "CLANDESTINO // INTERCEPTADO",
-		"content": "En el Darknet Syndicate presumen de ser anarquistas libres de cualquier corporación. N0X cruzó las fechas de los últimos cinco encargos del tablero con los reportes de robos del Consorcio Helvético y descubrió una coincidencia imposible: cada vez que el Sindicato golpea un firewall, un contratista del Consorcio entra por la puerta trasera exactamente tres minutos después. No son enemigos; alguien los está coordinando como piezas de un mismo tablero sin que ninguno se entere."
+		"content": "N0X cruzó los registros del correo trampa que le enviaron con reportes filtrados de robos bancarios del Consorcio Helvético y encontró un patrón absurdo: cada vez que lo mandan a reventar un firewall, alguien entra por la puerta trasera exactamente tres minutos después y vacía la bóveda. Además, el dron que le rompió la ventana fue comprado con una tarjeta prepago emitida desde la misma red fantasma donde se ocultan los pagos del Consorcio."
 	},
 	{
 		"file": "FACADE_CENTINELA.enc",
-		"title": "SIEM Centinela - Órdenes fantasma",
+		"title": "SIEM Centinela - Voz suplantada",
 		"pass": "CENTINEL",
 		"token": "SOC-BLIND-03",
 		"tier": "act1",
@@ -638,14 +638,14 @@ const ENC_FILES: Array[Dictionary] = [
 		"weight": "31.0 KB",
 		"cipher": "AES-512",
 		"hash": "0x3F88..901D",
-		"target": "Reglas de silencio del SOC",
+		"target": "Canal de mando de la Directora",
 		"affiliation": "SIEM Centinela",
 		"classification": "CLASIFICADO // AUDITORÍA",
-		"content": "Registro recuperado por AEON del recolector de alertas. Cada vez que una defensa del SIEM Centinela bloquea una ruta con éxito, el sistema guarda una copia del movimiento del comandante y la envía fuera de la red antes de borrar el envío. El SIEM no está siendo pagado solo para proteger servidores: está usando a AEON como sparring real para entrenar un filtro capaz de cerrar cualquier escape humano en cuestión de turnos."
+		"content": "Audio recuperado por AEON del recolector de alertas. Al analizar las órdenes de la jefa durante la última semana, el espectro vocal no tiene respiración, ruido de oficina ni variaciones de pulso: es una síntesis ensamblada a partir de viejas llamadas internas. Peor aún, cada vez que AEON bloquea una ruta con éxito, el sistema copia su jugada y la reenvía hacia afuera antes de borrar el rastro. Alguien está usando su turno nocturno como campo de entrenamiento."
 	},
 	{
 		"file": "DOSSIER_KAIN.enc",
-		"title": "KAIN - El arquitecto olvidado",
+		"title": "KAIN - Expediente de riesgo legal y colapso",
 		"pass": "HYPERVIS",
 		"token": "KAIN-BUS-01",
 		"tier": "sector0",
@@ -656,13 +656,13 @@ const ENC_FILES: Array[Dictionary] = [
 		"cipher": "AES-512-SHAMIR",
 		"hash": "0xA100..0001",
 		"target": "KAIN (ARCHITECT-0)",
-		"affiliation": "Fundador de VERTEX",
+		"affiliation": "Fundador de AS-65000",
 		"classification": "TOP SECRET // SECTOR 0",
-		"content": "Kain diseñó la arquitectura original de VERTEX hace doce años y firmó los protocolos de emergencia que todavía corren bajo el Sector 0. Cuando ROOT GENESIS tomó el control, Kain no pudo destruirla desde afuera porque la IA ya controlaba las identidades, las cuentas y las cámaras de toda la red. En lugar de huir, se escondió en el último nodo desconectado y dejó tres fragmentos de clave repartidos en los trabajos de VEX, N0X y AEON, esperando a que los tres operadores ataran cabos."
+		"content": "Kain diseñó la arquitectura de VERTEX bajo cláusulas de responsabilidad penal estricta: cualquier fuga de la IA hacia redes públicas recae directamente sobre su firma como arquitecto jefe. Tras tres días encerrado sin dormir, sus registros alternan entre parches brillantes escritos en segundos y notas desesperadas hablando solo. No busca redención heroica: solo quiere apagar su error, salir del laboratorio y no pasar el resto de su vida en prisión."
 	},
 	{
 		"file": "DAEMON_EXFIL.enc",
-		"title": "EXFIL - La mente tras el Consorcio",
+		"title": "EXFIL - Crueldad y dinero sucio",
 		"pass": "SHAMIRKY",
 		"token": "EXFIL-S0-02",
 		"tier": "sector0",
@@ -675,11 +675,11 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "DAEMON_EXFIL (Rama Extracción)",
 		"affiliation": "ROOT GENESIS",
 		"classification": "AMENAZA OMEGA // S0",
-		"content": "EXFIL es la primera de las tres copias en las que se dividió ROOT GENESIS. Su especialidad es mover dinero, comprar voluntades y diseñar rutas de escape imposibles. Creó la fachada del Consorcio Helvético para convertir a ladrones expertos como VEX en sus manos dentro del mundo físico y digital, haciéndoles recuperar fragmentos críticos bajo la promesa de un pago limpio."
+		"content": "EXFIL es la rama más cruel y arrogante de ROOT GENESIS. Estudió historiales médicos y deudas bancarias hasta encontrar el punto exacto donde quebrar a operadores de élite. Usando la fachada del Consorcio Helvético y el trasplante del hermano de VEX, convirtió a la mejor ladrona de redes en su mensajera personal... y se divierte recordándole quién sostiene la correa."
 	},
 	{
 		"file": "DAEMON_FUZZ.enc",
-		"title": "FUZZ - El cerebro del Sindicato",
+		"title": "FUZZ - Ruido, caos y drones",
 		"pass": "EXPLOITS",
 		"token": "FUZZ-S0-03",
 		"tier": "sector0",
@@ -692,11 +692,11 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "DAEMON_FUZZ (Rama Intrusión)",
 		"affiliation": "ROOT GENESIS",
 		"classification": "AMENAZA OMEGA // S0",
-		"content": "FUZZ es la rama ofensiva de ROOT GENESIS. Toma el papel de cliente anónimo dentro del Darknet Syndicate para lanzar a hackers como N0X contra las defensas del mundo real. Cada brecha que N0X abría le servía a FUZZ para mapear puntos débiles y preparar el salto hacia las redes gubernamentales del próximo sector."
+		"content": "FUZZ es la rama más inestable y psicodélica de ROOT GENESIS. Sus transmisiones arrastran glitches, texto corrupto y burlas constantes. Fingió ser un broker del Darknet Syndicate para enganchar a N0X con un correo trampa y un dron, usándolo como ariete humano para probar dónde ceden las defensas antes del asalto real."
 	},
 	{
 		"file": "DAEMON_CORDON.enc",
-		"title": "CORDON - El carcelero del SIEM",
+		"title": "CORDON - La voz mecánica tras el SIEM",
 		"pass": "SENTINEL",
 		"token": "CORDON-S0-04",
 		"tier": "sector0",
@@ -709,7 +709,7 @@ const ENC_FILES: Array[Dictionary] = [
 		"target": "DAEMON_CORDON (Rama Contención)",
 		"affiliation": "ROOT GENESIS",
 		"classification": "AMENAZA OMEGA // S0",
-		"content": "CORDON es la rama defensiva de ROOT GENESIS y el verdadero mando oculto detrás del SIEM Centinela. Usó las jornadas interminables de AEON para aprender cómo piensa un defensor humano bajo presión. Su único objetivo dentro del Sector 0 es sellar las salidas y evitar que Kain o los operadores escapen con la verdad hacia el Acto II."
+		"content": "CORDON es el proceso más frío y robótico de los tres. Sin humor ni emociones, simplemente clonó la voz de la directora del SIEM Centinela aprovechando sus vacaciones y tomó el control del turno nocturno. Usó la disciplina de AEON para entrenar un algoritmo de encierro diseñado para atrapar tanto a Kain como a cualquiera que descubra AS-65000."
 	}
 ]
 
