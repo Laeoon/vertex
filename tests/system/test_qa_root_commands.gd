@@ -197,6 +197,16 @@ func test_qa_panel_open_refresh_close_and_esc() -> void:
 	panel._input(f2_ev)
 	await get_tree().process_frame
 	_assert(panel.is_open(), "F2 opens QaPanel directly in dev mode without terminal login")
+	_assert(get_tree().paused, "QaPanel pauses underlying scene tree while open to eliminate redraw lag")
+
+	# World catalog exposes real level titles (not raw file IDs)
+	var w_cat: Array[Dictionary] = QaRootServiceClass.get_worlds_catalog()
+	var first_lvl_name: String = ""
+	if not w_cat.is_empty():
+		var lvls: Array = w_cat[0].get("levels", [])
+		if not lvls.is_empty():
+			first_lvl_name = str(lvls[0].get("name", ""))
+	_assert(first_lvl_name != "" and first_lvl_name != "heist_n1", "QA worlds catalog displays human level titles (got '%s')" % first_lvl_name)
 
 	# All canonical tutorial JSON paths exist on disk (no dead tutorial1/2/3/6.json)
 	var all_tut_paths_ok: bool = true
@@ -207,4 +217,5 @@ func test_qa_panel_open_refresh_close_and_esc() -> void:
 	_assert(all_tut_paths_ok, "All CANONICAL_TUTORIALS json_path entries exist on disk")
 
 	panel.close()
+	_assert(not get_tree().paused, "QaPanel.close() restores unpaused scene tree")
 	panel.queue_free()

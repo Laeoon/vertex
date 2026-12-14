@@ -147,10 +147,18 @@ func _on_qa_state_changed() -> void:
 	_active_slot = SlotManagerClass.get_active_slot()
 	_load_profile()
 	_load_stats()
+	if _termlink_tab != null and _termlink_tab.has_method("on_slot_changed"):
+		_termlink_tab.on_slot_changed()
+	if has_method("_sync_decrypted_dossiers_to_vfs"):
+		call("_sync_decrypted_dossiers_to_vfs")
 	if _termlink_canvas != null and is_instance_valid(_termlink_canvas):
 		_termlink_canvas.queue_redraw()
 	if _badges_canvas != null and is_instance_valid(_badges_canvas):
 		_badges_canvas.queue_redraw()
+	if _cosmetics_control != null and is_instance_valid(_cosmetics_control):
+		_cosmetics_control.queue_redraw()
+	if _academia_canvas != null and is_instance_valid(_academia_canvas):
+		_academia_canvas.queue_redraw()
 	queue_redraw()
 
 

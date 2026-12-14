@@ -222,7 +222,7 @@ func _is_level_unlocked(global_index: int) -> bool:
 		return false
 	var prev_node: Dictionary = level_nodes[global_index - 1]
 	var prev_json_path: String = prev_node.get("path", "")
-	var file_name: String = prev_json_path.get_file().trim_suffix(".json")
+	var file_name: String = prev_json_path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 	if file_name == "":
 		var prev_key: String = "%s_%d" % [world_id, global_index - 1]
 		return progress.get(prev_key, 0) > 0
@@ -506,7 +506,7 @@ func _deploy_selected() -> void:
 	_play_sfx("click")
 	var lvl_data: Dictionary = level_nodes[g_idx]
 	var path: String = lvl_data.get("path", "")
-	var level_key := path.get_file().trim_suffix(".json")
+	var level_key := path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 	var cin := CinematicRegistryClass.get_cinematic_for_level(level_key)
 	var cin_id: String = cin.get("id", "")
 
@@ -530,7 +530,7 @@ func _open_selected_cinematic() -> void:
 		return
 	var lvl_data: Dictionary = level_nodes[g_idx]
 	var path: String = lvl_data.get("path", "")
-	var level_key := path.get_file().trim_suffix(".json")
+	var level_key := path.get_file().trim_suffix(".level.json").trim_suffix(".json")
 	var cin := CinematicRegistryClass.get_cinematic_for_level(level_key)
 	if not cin.is_empty() and _cinematic_overlay:
 		_pending_launch_after_cinematic = false
@@ -767,7 +767,8 @@ func _get_world_display_title() -> String:
 		"heist": return "HEIST // COLD STORAGE"
 		"hacker": return "HACKER // DMZ & SWITCHES"
 		"cybersecurity": return "CYBERSECURITY // NOC SOC"
-		"secret": return "SECTOR 0 // KERNEL HYPERVISOR"
+		"secret", "sector0": return "SECTOR 0 // KERNEL HYPERVISOR"
+		"free_ops": return "OPERACIONES LIBRES // SANDBOX"
 		_: return world_title.to_upper()
 
 
@@ -776,7 +777,8 @@ func _get_world_operator_subtitle() -> String:
 		"heist": return "OPERADORA: VEX · CONSORCIO HELVÉTICO"
 		"hacker": return "OPERADOR: N0X · DARKNET SYNDICATE"
 		"cybersecurity": return "COMANDANTE: AEON · SIEM CENTINELA"
-		"secret": return "ARQUITECTO: KAIN · SECTOR 0"
+		"secret", "sector0": return "ARQUITECTO: KAIN · SECTOR 0"
+		"free_ops": return "SIMULACIÓN LIBRE · ENTORNOS DE PRUEBA"
 		_: return "SECTOR DE OPERACIONES // RED CONECTADA"
 
 
@@ -786,7 +788,8 @@ func _get_operator_log_prefix(op_name: String) -> String:
 		"N0X": return "[N0X // LOG]:"
 		"AEON", "AEGIS": return "[AEON // SOC]:"
 		"ROOT_GENESIS": return "[ROOT GENESIS // AS-65000]:"
-		"ZERO", "KAIN": return "[KAIN // TCP_GHOST]:"
+		"KAIN": return "[KAIN // TCP_GHOST]:"
+		"ZERO": return "[ZERO // LOG]:"
 		_: return "[%s // LOG]:" % op_name
 
 

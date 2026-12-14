@@ -139,7 +139,7 @@ func get_input_scheme() -> int:
 
 func set_tutorial_mode(is_tut: bool) -> void:
 	if level_select_button != null:
-		level_select_button.text = "Menu de Tutoriales" if is_tut else "Selector de Niveles"
+		level_select_button.text = "Menú de Tutoriales" if is_tut else "Selector de Niveles"
 
 
 func _layout_content() -> void:
@@ -228,7 +228,7 @@ func _build_main_view(parent: Node) -> void:
 	level_select_button.pressed.connect(func(): level_select_requested.emit())
 	_main_box.add_child(level_select_button)
 
-	menu_button = _make_button("Menu Principal")
+	menu_button = _make_button("Menú Principal")
 	menu_button.pressed.connect(func(): main_menu_requested.emit())
 	_main_box.add_child(menu_button)
 
@@ -305,7 +305,7 @@ func _build_options_view(parent: Node) -> void:
 	)
 
 	# Music
-	var lbl_music := _make_field_label("Musica:")
+	var lbl_music := _make_field_label("Música:")
 	grid.add_child(lbl_music)
 	music_slider = _make_slider()
 	grid.add_child(music_slider)
@@ -338,7 +338,7 @@ func _build_options_view(parent: Node) -> void:
 	scheme_option.custom_minimum_size = Vector2(280, 32)
 	scheme_option.add_theme_font_override("font", BrandClass.font_regular())
 	scheme_option.add_theme_font_size_override("font_size", 13)
-	scheme_option.add_item("Hibrido (Teclado + Mouse)", 0)
+	scheme_option.add_item("Híbrido (Teclado + Mouse)", 0)
 	scheme_option.add_item("Solo Teclado", 1)
 	scheme_option.add_item("Solo Mouse", 2)
 	scheme_option.item_selected.connect(_on_scheme_selected)

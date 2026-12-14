@@ -49,6 +49,8 @@ var _last_slot: int = -1
 
 
 var _prev_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+var _prev_paused: bool = false
+var _paused_by_panel: bool = false
 
 
 func _ready() -> void:
@@ -65,6 +67,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _paused_by_panel:
+		var t := get_tree()
+		if t != null:
+			t.paused = _prev_paused
+		_paused_by_panel = false
 	var tree := get_tree()
 	if tree != null and tree.node_added.is_connected(_on_tree_node_added):
 		tree.node_added.disconnect(_on_tree_node_added)
@@ -135,8 +142,15 @@ func open() -> void:
 	_promote_to_front()
 	if not _ui_built:
 		_build_ui()
-	_prev_mouse_mode = Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var was_open: bool = is_open()
+	if not was_open:
+		_prev_mouse_mode = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		var tree := get_tree()
+		if tree != null:
+			_prev_paused = tree.paused
+			tree.paused = true
+			_paused_by_panel = true
 	_root_backdrop.visible = true
 	_sync_backdrop_size()
 	var cur_slot: int = SlotManagerClass.get_active_slot()
@@ -158,6 +172,11 @@ func _update_header_only() -> void:
 func close() -> void:
 	if _root_backdrop != null:
 		_root_backdrop.visible = false
+	if _paused_by_panel:
+		var tree := get_tree()
+		if tree != null:
+			tree.paused = _prev_paused
+		_paused_by_panel = false
 	if _prev_mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = _prev_mouse_mode
 		_prev_mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -595,13 +614,14 @@ func _rebuild_enc_tab(prog: Dictionary) -> void:
 		_notify_mutated("Todos los .ENC bloqueados.")
 	))
 
+	var decrypted_set: Dictionary = QaRootServiceClass.get_decrypted_enc_set()
 	for enc: Dictionary in QaRootServiceClass.get_enc_catalog():
 		var idx: int = int(enc["idx"])
 		var fname: String = str(enc["file"])
 		var title: String = str(enc["title"])
 		var act_num: int = int(enc["act"])
 		var discovered: bool = ProgressUtilClass.has_enc_discovered(fname, prog)
-		var decrypted: bool = QaRootServiceClass.is_enc_decrypted(idx)
+		var decrypted: bool = decrypted_set.has(idx)
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)

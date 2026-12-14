@@ -69,7 +69,7 @@ static func get_worlds_catalog() -> Array[Dictionary]:
 			var lid: String = p.get_file().trim_suffix(".level.json").trim_suffix(".json")
 			levels_list.append({
 				"id": lid,
-				"name": str(lv.get("name", lid)),
+				"name": str(lv.get("title", lv.get("name", lid))),
 				"path": p,
 				"idx": i,
 				"world_id": world_id,
@@ -235,6 +235,16 @@ static func is_enc_decrypted(idx: int) -> bool:
 	var v: Dictionary = VaultStoreClass.load_vault()
 	var enc_map: Dictionary = v.get("enc_unlocked", {})
 	return bool(enc_map.get(idx, false))
+
+
+static func get_decrypted_enc_set() -> Dictionary:
+	var v: Dictionary = VaultStoreClass.load_vault()
+	var enc_map: Dictionary = v.get("enc_unlocked", {})
+	var out: Dictionary = {}
+	for k in enc_map.keys():
+		if bool(enc_map[k]):
+			out[int(k)] = true
+	return out
 
 
 static func set_enc_decrypted(idx: int, decrypted: bool) -> void:

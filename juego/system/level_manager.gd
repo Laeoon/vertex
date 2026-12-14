@@ -5,6 +5,7 @@ class_name LevelManager
 
 const _Registry = preload("res://juego/system/level_registry.gd")
 const _ProgressUtil = preload("res://juego/utils/progress_util.gd")
+const _CinRegistry = preload("res://juego/system/cinematic_registry.gd")
 const LevelLoaderV2Class = preload("res://juego/system/level_loader_v2.gd")
 
 
@@ -46,6 +47,16 @@ static func launch_tutorial(tutorial_json_path: String) -> bool:
 	return true
 
 
+static func resolve_unseen_intro_cinematic(level_key: String) -> String:
+	if level_key.is_empty():
+		return ""
+	var cin: Dictionary = _CinRegistry.get_cinematic_for_level(level_key)
+	var cid: String = str(cin.get("id", ""))
+	if cid != "" and not _ProgressUtil.has_seen_cinematic(cid):
+		return cid
+	return ""
+
+
 ## Navegación post-partida (slice 6): lanza el nivel SIGUIENTE al dado en su
 ## mismo mundo. Devuelve false si es el último del mundo o el id no está
 ## registrado (el llamador puede abrir el selector como fallback).
@@ -53,7 +64,10 @@ static func launch_next(level_id: String) -> bool:
 	var ubic: Dictionary = _Registry.find_level(level_id)
 	if ubic.is_empty():
 		return false
-	return launch_level(ubic["world"], ubic["idx"] + 1)
+	var ok: bool = launch_level(ubic["world"], ubic["idx"] + 1)
+	if ok:
+		SceneParams.pending_intro_cinematic_id = resolve_unseen_intro_cinematic(SceneParams.level_key)
+	return ok
 
 
 ## Vuelve al selector de niveles del mundo dado (mismo transporte que el menú

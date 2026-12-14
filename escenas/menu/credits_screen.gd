@@ -57,7 +57,7 @@ const CREDITS_DATA_ES: Array[Dictionary] = [
 		"items": [
 			{"role": "Motor de Videojuegos", "name": "Godot Engine 4.7.2 (MIT License)"},
 			{"role": "Tipografía de Interfaz", "name": "JetBrains Mono (OFL License)"},
-			{"role": "Física y Simulación", "name": "Jolt Physics & Forward+ Renderer"}
+			{"role": "Renderizado 2D", "name": "GL Compatibility 2D Renderer"}
 		]
 	}
 ]
@@ -101,7 +101,7 @@ const CREDITS_DATA_EN: Array[Dictionary] = [
 		"items": [
 			{"role": "Game Engine", "name": "Godot Engine 4.7.2 (MIT License)"},
 			{"role": "Interface Typography", "name": "JetBrains Mono (OFL License)"},
-			{"role": "Physics & Simulation", "name": "Jolt Physics & Forward+ Renderer"}
+			{"role": "2D Rendering", "name": "GL Compatibility 2D Renderer"}
 		]
 	}
 ]
@@ -145,7 +145,7 @@ const CREDITS_DATA_PT: Array[Dictionary] = [
 		"items": [
 			{"role": "Motor de Jogos", "name": "Godot Engine 4.7.2 (MIT License)"},
 			{"role": "Tipografia de Interface", "name": "JetBrains Mono (OFL License)"},
-			{"role": "Física e Simulação", "name": "Jolt Physics & Forward+ Renderer"}
+			{"role": "Renderização 2D", "name": "GL Compatibility 2D Renderer"}
 		]
 	}
 ]
@@ -173,6 +173,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	if event is InputEventKey and event.pressed:
 		var k := event as InputEventKey
 		if k.keycode in [KEY_ESCAPE, KEY_ENTER]:
@@ -209,35 +212,12 @@ func _draw() -> void:
 	var vp := get_viewport_rect().size
 	_cyber_bg.draw(self, vp, 0.0, BrandClass.ACCENT, BrandClass.BG)
 
-	# Encabezado fijo
-	var header_rect := Rect2(0, 0, vp.x, 88.0)
-	draw_rect(header_rect, Color(0.02, 0.03, 0.07, 0.92))
-	draw_line(Vector2(0, 88.0), Vector2(vp.x, 88.0), BrandClass.with_alpha(BrandClass.ACCENT, 0.4), 1.5)
-
-	# Botón Volver
-	var back_rect := Rect2(40.0, 36.0, 170.0, 36.0)
-	draw_rect(back_rect, BrandClass.PANEL_SOLID)
-	draw_rect(back_rect, BrandClass.with_alpha(BrandClass.ACCENT, 0.7), false, 1.2)
-	draw_string(font, Vector2(56.0, 60.0), "[ESC] <- VOLVER", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.ACCENT)
-
-	# Título principal y controles de velocidad / pausa
 	var lang := "es"
 	var lm = get_node_or_null("/root/LocaleManager")
 	if lm != null and lm.has_method("get_current_locale"):
 		lang = lm.get_current_locale()
 
-	var title_text := "EXPEDIENTE DE CRÉDITOS UPTA"
-	if lang == "en":
-		title_text = "UPTA OFFICIAL CREDITS DOSSIER"
-	elif lang == "pt":
-		title_text = "EXPEDIENTE DE CRÉDITOS UPTA"
-
-	draw_string(font, Vector2(vp.x * 0.5 - 200.0, 58.0), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, big_font_size, BrandClass.ACCENT)
-	
-	var controls_hint := "[SPACE] Pausa | [W/S] Velocidad: %d%%" % int(_scroll_speed / 24.0 * 100.0)
-	draw_string(font, Vector2(vp.x - 320.0, 58.0), controls_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
-
-	# Contenido con scroll
+	# Contenido con scroll (dibujado ANTES del header fijo para 0 solapes)
 	var content_y := 130.0 - _scroll_y
 	var center_x := vp.x * 0.5
 
@@ -249,15 +229,16 @@ func _draw() -> void:
 
 	for section in active_data:
 		var cat_title: String = section["category"]
-		draw_string(font, Vector2(center_x - 300.0, content_y), "--- " + cat_title + " ---", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BrandClass.SUCCESS)
+		if content_y > 86.0 and content_y < vp.y + 40.0:
+			draw_string(font, Vector2(center_x - 360.0, content_y), "--- " + cat_title + " ---", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BrandClass.SUCCESS)
 		content_y += 32.0
 
 		for item in section["items"]:
 			var role: String = item["role"]
 			var name_str: String = item["name"]
-
-			draw_string(font, Vector2(center_x - 300.0, content_y), role, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
-			draw_string(font, Vector2(center_x + 20.0, content_y), name_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+			if content_y > 86.0 and content_y < vp.y + 40.0:
+				draw_string(font, Vector2(center_x - 360.0, content_y), role, HORIZONTAL_ALIGNMENT_LEFT, 350.0, small_font_size, BrandClass.TEXT_DIM)
+				draw_string(font, Vector2(center_x + 16.0, content_y), name_str, HORIZONTAL_ALIGNMENT_LEFT, vp.x - (center_x + 36.0), font_size, Color.WHITE)
 			content_y += 26.0
 
 		content_y += 32.0
@@ -265,3 +246,25 @@ func _draw() -> void:
 	# Bucle automático de scroll al terminar
 	if content_y < -200.0:
 		_scroll_y = 0.0
+
+	# Encabezado fijo (dibujado AL FINAL para tapar cualquier texto que suba)
+	var header_rect := Rect2(0, 0, vp.x, 88.0)
+	draw_rect(header_rect, Color(0.02, 0.03, 0.07, 0.96))
+	draw_line(Vector2(0, 88.0), Vector2(vp.x, 88.0), BrandClass.with_alpha(BrandClass.ACCENT, 0.4), 1.5)
+
+	# Botón Volver
+	var back_rect := Rect2(40.0, 36.0, 170.0, 36.0)
+	draw_rect(back_rect, BrandClass.PANEL_SOLID)
+	draw_rect(back_rect, BrandClass.with_alpha(BrandClass.ACCENT, 0.7), false, 1.2)
+	draw_string(font, Vector2(56.0, 60.0), "[ESC] <- VOLVER", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.ACCENT)
+
+	var title_text := "EXPEDIENTE DE CRÉDITOS UPTA"
+	if lang == "en":
+		title_text = "UPTA OFFICIAL CREDITS DOSSIER"
+	elif lang == "pt":
+		title_text = "EXPEDIENTE DE CRÉDITOS UPTA"
+
+	draw_string(font, Vector2(vp.x * 0.5 - 200.0, 58.0), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, big_font_size, BrandClass.ACCENT)
+
+	var controls_hint := "[SPACE] Pausa | [W/S] Velocidad: %d%%" % int(_scroll_speed / 24.0 * 100.0)
+	draw_string(font, Vector2(vp.x - 320.0, 58.0), controls_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)

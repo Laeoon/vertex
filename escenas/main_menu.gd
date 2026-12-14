@@ -93,7 +93,7 @@ func _ready() -> void:
 			"operator": "VEX [EXFILTRACIÓN]",
 			"status_line": "OPERADOR: VEX · ALGORITMO DIJKSTRA & PRESUPUESTO",
 			"algorithm": "Dijkstra O((V+E) log V) & Presupuesto",
-			"unlock_req": "Completar el Tutorial de Heist (Abierto en prueba)",
+			"unlock_req": "Completar el Tutorial de Heist",
 			"dossier_desc": "Optimización matemática de rutas de coste mínimo. Gestiona un presupuesto estricto de salto entre nodos para alcanzar el objetivo sin agotar recursos."
 		},
 		{
@@ -108,7 +108,7 @@ func _ready() -> void:
 			"operator": "N0X [RED TEAM]",
 			"status_line": "OPERADOR: N0X · LATERAL MOVEMENT & EXPLOITS",
 			"algorithm": "Lateral Movement, Pivoteo & Ruido IDS",
-			"unlock_req": "Completar el Tutorial de Hacker (Abierto en prueba)",
+			"unlock_req": "Completar el Tutorial de Hacker",
 			"dossier_desc": "Movimiento lateral táctico a través de subredes hostiles. Controla el nivel de Ruido IDS e inyecta exploits (SCAN, BYPASS, ESCALATE, PERSIST, HONEYPOT)."
 		},
 		{
@@ -123,7 +123,7 @@ func _ready() -> void:
 			"operator": "AEON [BLUE TEAM SOC]",
 			"status_line": "OPERADOR: AEON · EDMONDS-KARP (FLUJO / CORTE)",
 			"algorithm": "Edmonds-Karp O(V·E²) Max-Flow / Min-Cut",
-			"unlock_req": "Completar el Tutorial de Cyber (Abierto en prueba)",
+			"unlock_req": "Completar el Tutorial de Cyber",
 			"dossier_desc": "Defensa perimetral activa basada en el teorema de Flujo Máximo y Corte Mínimo (S-T Min-Cut). Segmenta aristas, despliega Firewalls/Cuarentena y completa el rastreo EDR."
 		},
 	]
@@ -141,7 +141,7 @@ func _ready() -> void:
 			"operator": "ING. KAIN [ARCHITECT-0]",
 			"status_line": "OPERADOR: KAIN · CONVERGENCIA TRÍADA GÉNESIS",
 			"algorithm": "Tríada: Dijkstra + Lateral Mov. + Edmonds-Karp",
-			"unlock_req": "Desencriptar Archivos .ENC en La Bóveda (En prueba)",
+			"unlock_req": "Reunir los 3 Nodos Dorados de Acto I",
 			"dossier_desc": "El colapso original del Kernel Primordial. Exige dominar simultáneamente el presupuesto de Dijkstra, el pivoteo de exploits y la contención de corte mínimo."
 		},
 		{
@@ -156,7 +156,7 @@ func _ready() -> void:
 			"operator": "MULTIOPE // SANDBOX",
 			"status_line": "CONTRATOS DE EXPANSIÓN · ALGORITMOS COMBINADOS",
 			"algorithm": "Topologías Variables & Retos Post-Campaña",
-			"unlock_req": "Completar la Historia Principal (Abierto en prueba)",
+			"unlock_req": "Completar los contratos del Acto I",
 			"dossier_desc": "Operaciones de expansión desbloqueables tras finalizar la campaña principal. Permite poner a prueba los tres algoritmos en topologías abiertas."
 		},
 	]
@@ -382,11 +382,6 @@ func _input(event: InputEvent) -> void:
 						else:
 							_play_click_sfx()
 							_activate_selected()
-						return
-				# Legacy test suite fallback x < 360
-				if mpos.x < 360.0:
-					if Rect2(50, 332, 340, 36).has_point(mpos):
-						_go_to_state(State.MAIN_MENU)
 						return
 				return
 
@@ -986,6 +981,6 @@ func _draw_bottom_dock(vp: Vector2, alpha: float, ox: float) -> void:
 	draw_string(font, Vector2(dock_rect.position.x + 16, dock_y + 27), hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.with_alpha(BrandClass.TEXT_DIM, alpha * 0.9))
 
 	# Right version badge
-	var ver_text := "VERTEX v0.7.1  |  ONLINE"
+	var ver_text := "VERTEX v0.8.0  |  ONLINE"
 	var ver_size := font.get_string_size(ver_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2)
 	draw_string(font, Vector2(dock_rect.position.x + dock_w - ver_size.x - 16, dock_y + 27), ver_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.with_alpha(BrandClass.ACCENT, alpha * 0.7))

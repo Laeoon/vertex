@@ -177,6 +177,7 @@ func _draw_win_background() -> void:
 
 	# Lluvia de glifos: columnas fijas, cada una con su velocidad y offset.
 	var col_w: float = vp.x / float(RAIN_COLUMNS)
+	var rain_font: Font = BrandClass.font_regular()
 	for i in RAIN_COLUMNS:
 		var x: float = i * col_w
 		var y: float = _rain_y[i]
@@ -193,7 +194,7 @@ func _draw_win_background() -> void:
 			var head_alpha: float = 1.0 if ch_idx == 0 else maxf(0.0, 1.0 - float(ch_idx) * 0.18)
 			var c: Color = BrandClass.with_alpha(BrandClass.SUCCESS, head_alpha * 0.85)
 			draw_string(
-				BrandClass.font_regular(),
+				rain_font,
 				Vector2(x + 2.0, gy),
 				col_str[ch_idx],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c

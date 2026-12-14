@@ -46,6 +46,7 @@ var menu_target_state: String = ""  # Breadcrumb de navegación ("world_select",
 var tutorial_track: String = ""     # Recordar track activo al volver a tutorials_menu ("general", "heist", "hacker", "defender")
 var stages: Array = []
 var multi_daemons: Array = []
+var pending_intro_cinematic_id: String = ""
 
 # ──────────────────────────────────────────────────────────────────────────────
 # IA y bloqueos
@@ -256,6 +257,7 @@ func reset() -> void:
 	launch_context = null
 	stages = []
 	multi_daemons = []
+	pending_intro_cinematic_id = ""
 
 
 func apply_launch_context(ctx: Resource) -> void:

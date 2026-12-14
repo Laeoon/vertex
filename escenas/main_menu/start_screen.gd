@@ -83,6 +83,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	var vp := get_viewport_rect().size
 
 	# Detección global de Konami Code en cualquier estado de StartScreen

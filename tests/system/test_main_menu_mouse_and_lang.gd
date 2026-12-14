@@ -88,11 +88,12 @@ func _test_mouse_click_back_in_world_select() -> void:
 	menu.current_state = MainMenuClass.State.WORLD_SELECT
 	menu._transitioning = false
 
-	# Click on back area: start_y(140) + 4 items * 48 + 10 = 342
+	# Click on real Back button in WORLD_SELECT
+	var back_rect: Rect2 = menu._get_back_button_rect(menu.get_viewport_rect().size)
 	var ev_back = InputEventMouseButton.new()
 	ev_back.button_index = MOUSE_BUTTON_LEFT
 	ev_back.pressed = true
-	ev_back.position = Vector2(100, 345)
+	ev_back.position = back_rect.get_center()
 	menu._input(ev_back)
 
 	_assert(menu._transitioning == true and menu._transition_target == MainMenuClass.State.MAIN_MENU, "Left click on back area transitions back to MAIN_MENU")

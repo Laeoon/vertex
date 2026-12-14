@@ -272,6 +272,9 @@ func get_play_button_rect(vp: Vector2) -> Rect2:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	if _cinematic_overlay and _cinematic_overlay.is_playing():
 		return
 
@@ -523,25 +526,32 @@ func _draw_cinematics_screen(vp: Vector2) -> void:
 		draw_line(Vector2(rp.position.x, rp.position.y + 34.0), Vector2(rp.position.x + rp.size.x, rp.position.y + 34.0), BrandClass.with_alpha(op_col, 0.40), 1.0)
 		draw_string(font, Vector2(rp.position.x + 16.0, rp.position.y + 23.0), "[DOSSIER DE TRANSMISIÓN // %s]" % op_id, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
 
-		# Título y metadatos
-		var dy := rp.position.y + 65.0
-		draw_string(font, Vector2(rp.position.x + 24.0, dy), sel_cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, rp.size.x - 48.0, big_font_size - 4, BrandClass.TEXT)
+		# Título, metadatos y transcripción con scroll y recorte sobre el botón de reproducción
+		var play_btn := get_play_button_rect(vp)
+		var clip_top: float = rp.position.y + 44.0
+		var clip_bottom: float = play_btn.position.y - 12.0
+		var dy := rp.position.y + 65.0 - _scroll_y
+		if dy >= clip_top and dy <= clip_bottom:
+			draw_string(font, Vector2(rp.position.x + 24.0, dy), sel_cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, rp.size.x - 48.0, big_font_size - 4, BrandClass.TEXT)
 		dy += 26.0
 
 		var meta := "OPERADOR: %s  |  ACTO %d  |  MODO: %s" % [op_info.get("name", op_id), sel_cin.get("act", 1), sel_cin.get("mode", "CODEC").to_upper()]
-		draw_string(font, Vector2(rp.position.x + 24.0, dy), meta, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
+		if dy >= clip_top and dy <= clip_bottom:
+			draw_string(font, Vector2(rp.position.x + 24.0, dy), meta, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
 		dy += 34.0
 
 		# Descripción sinóptica
 		var desc: String = sel_cin.get("description", "")
 		var desc_lines := DatabaseRendererClass.wrap_text(desc, font, font_size, rp.size.x - 48.0)
 		for line in desc_lines:
-			draw_string(font, Vector2(rp.position.x + 24.0, dy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BrandClass.TEXT)
+			if dy >= clip_top and dy <= clip_bottom:
+				draw_string(font, Vector2(rp.position.x + 24.0, dy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BrandClass.TEXT)
 			dy += 22.0
 		dy += 16.0
 
 		# Transcripción del Log Interceptado
-		draw_string(font, Vector2(rp.position.x + 24.0, dy), "[REGISTRO DE DIAPOSITIVAS]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
+		if dy >= clip_top and dy <= clip_bottom:
+			draw_string(font, Vector2(rp.position.x + 24.0, dy), "[REGISTRO DE DIAPOSITIVAS]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
 		dy += 24.0
 
 		var slides: Array = sel_cin.get("slides", [])
@@ -552,12 +562,12 @@ func _draw_cinematics_screen(vp: Vector2) -> void:
 			var line_str := "  [%d] %s: \"%s\"" % [s_idx + 1, speaker, s_text]
 			var s_lines := DatabaseRendererClass.wrap_text(line_str, font, small_font_size, rp.size.x - 60.0)
 			for sl in s_lines:
-				draw_string(font, Vector2(rp.position.x + 24.0, dy), sl, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
+				if dy >= clip_top and dy <= clip_bottom:
+					draw_string(font, Vector2(rp.position.x + 24.0, dy), sl, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
 				dy += 18.0
 			dy += 6.0
 
 		# Botón Reproducir Transmisión
-		var play_btn := get_play_button_rect(vp)
 		var btn_bg := BrandClass.with_alpha(op_col, 0.25 if _hovered_play_btn else 0.12)
 		var btn_border := op_col if _hovered_play_btn else BrandClass.with_alpha(op_col, 0.60)
 		draw_rect(play_btn, btn_bg)

@@ -94,6 +94,9 @@ func _recalculate_tab_rects() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	var vp := get_viewport_rect().size
 	if event is InputEventKey and event.pressed:
 		var k := event as InputEventKey
@@ -227,6 +230,8 @@ func _input(event: InputEvent) -> void:
 				_dragging_item = {}
 
 
+var _redraw_accum: float = 0.0
+
 func _process(delta: float) -> void:
 	_pulse += delta * 2.0
 	_cyber_bg.update(delta, get_viewport_rect().size)
@@ -237,7 +242,10 @@ func _process(delta: float) -> void:
 		_tab_indicator_x = lerpf(_tab_indicator_x, target_rect.position.x, delta * 16.0)
 		_tab_indicator_w = lerpf(_tab_indicator_w, target_rect.size.x, delta * 16.0)
 
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.033:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _next_section() -> void:

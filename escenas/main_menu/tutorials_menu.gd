@@ -143,16 +143,16 @@ func _input(event: InputEvent) -> void:
 				return
 			tab_x += tab_w + tab_gap
 
-		# Click en lecciones
+		# Click en lecciones (alineado con _draw: by = 192.0, paso = 64.0)
 		var lessons: Array = _get_current_lessons()
-		var by: float = 190.0
+		var by: float = 192.0
 		for i in lessons.size():
-			var row_rect := Rect2(50, by - 16, get_viewport_rect().size.x - 110, 52)
+			var row_rect := Rect2(50.0, by - 16.0, get_viewport_rect().size.x - 100.0, 52.0)
 			if row_rect.has_point(pos):
 				selected_idx = i
 				_launch(lessons[i].key)
 				return
-			by += 58
+			by += 64.0
 
 
 func _go_back() -> void:
@@ -166,11 +166,16 @@ func _go_back() -> void:
 		SceneTransition.dive_out_to_scene("res://escenas/main_menu.tscn", back_pos)
 
 
+var _redraw_accum: float = 0.0
+
 func _process(delta: float) -> void:
 	_pulse += delta * 2.0
 	_cyber_bg.update(delta, get_viewport_rect().size)
 	_spectrum_viz.update(delta)
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.033:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _launch(key: StringName) -> void:
