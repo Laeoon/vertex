@@ -1850,6 +1850,9 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 				draw_polygon(PackedVector2Array([tip, base + perp, base - perp]), Color(0.3, 1.0, 0.6, alpha))
 
 	var highlight_edges: Array = step.get("highlight_edges", [])
+	var action_str: String = str(ar) if ar != null else ""
+	var is_edge_action: bool = is_action_step and (action_str == "block_edge" or (not highlight_edges.is_empty() and highlight_nodes.is_empty()))
+
 	for edge_key in highlight_edges:
 		var parts: PackedStringArray = str(edge_key).split("→")
 		if parts.size() != 2:
@@ -1863,18 +1866,20 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 		var pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.006) * 0.3
 		var color: Color = Color(0.0, 0.9, 1.0, pulse)
 		draw_line(from_pos, to_pos, color, 5.0, true)
-		var mid: Vector2 = (from_pos + to_pos) / 2.0
-		_draw_target_reticle_and_arrow(mid, "▼ ARISTA", "CLIC AQUÍ", color)
+		if is_edge_action:
+			var mid: Vector2 = (from_pos + to_pos) / 2.0
+			_draw_target_reticle_and_arrow(mid, "▼ ARISTA", "CLIC AQUÍ", color)
 
-	# Retículo sobre nodos objetivo (omitir el nodo donde ya está parado el jugador)
-	for nid in highlight_nodes:
-		if player_pos != &"" and str(nid) == str(player_pos) and highlight_nodes.size() > 1:
-			continue
-		var pos_v: Variant = _resolve_node_pos(node_positions, nid)
-		if pos_v != null:
-			var pos: Vector2 = pos_v as Vector2
-			var col: Color = Color(0.3, 1.0, 0.6) if is_action_step else Color(0.0, 0.9, 1.0)
-			_draw_target_reticle_and_arrow(pos, "▼ OBJETIVO", "CLIC AQUÍ" if is_action_step else str(nid), col)
+	# Retículo interactivo solo en pasos de acción sobre nodo (en pasos informativos
+	# bastan los anillos pulsantes para no tapar etiquetas ni solapar badges).
+	if is_action_step and not is_edge_action:
+		for nid in highlight_nodes:
+			if player_pos != &"" and str(nid) == str(player_pos) and highlight_nodes.size() > 1:
+				continue
+			var pos_v: Variant = _resolve_node_pos(node_positions, nid)
+			if pos_v != null:
+				var pos: Vector2 = pos_v as Vector2
+				_draw_target_reticle_and_arrow(pos, "▼ OBJETIVO", "CLIC AQUÍ", Color(0.3, 1.0, 0.6))
 
 
 func draw_tutorial_text(mensaje_tutorial: String) -> void:
@@ -1946,30 +1951,32 @@ func draw_tactical_action_dock(d: Dictionary) -> void:
 	# 1. Left Cluster: Single status / operator log line
 	var tag := "[EXFIL // VEX]: "
 	var tag_col: Color = BrandClass.WORLD_HEIST
-	var def_msg := "Tu turno: selecciona un nodo adyacente para infiltrar la red."
+	var def_msg := "Tu turno: elige un nodo adyacente."
 
 	if is_secret_sector:
 		tag = "[TCP_SEQ_GHOST // KAIN]: "
 		tag_col = BrandClass.WORLD_SECRET
-		def_msg = "«La IA bloqueó una ruta al inicio. Inyecta [1] BYPASS o pivota por Celda Gamma.»"
+		def_msg = "Ruta bloqueada: usa [1] BYPASS o pivota por Celda Gamma."
 	elif d.defender_mode:
 		tag = "[CORDON // AEON]: "
 		tag_col = BrandClass.WORLD_CYBER
-		def_msg = "Contén al intruso. Cada bloqueo avanza el turno y el rastreo forense EDR."
+		def_msg = "Contén al intruso bloqueando enlaces o nodos."
 	elif d.get("hacker_mode", false):
 		tag = "[FUZZ // N0X]: "
 		tag_col = BrandClass.WORLD_HACKER
-		def_msg = "La IA bloqueó una ruta al inicio. Usa tus herramientas arriba o pivota por otro nodo."
+		def_msg = "Ruta bloqueada: usa herramientas arriba o pivota."
 
 	var msg_text: String = d.get("mensaje_estado", "")
 	if msg_text == "" or msg_text.begins_with("Ve hacia"):
 		msg_text = def_msg
 
-	var tag_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3).x if font else 90.0
-	var right_boundary := (confirm_btn_x - 28.0) if has_confirm_btn else (vp_size.x - 305.0)
+	var msg_fs: int = font_size - 3
+	var tag_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, msg_fs).x if font else 90.0
+	var right_boundary := (confirm_btn_x - 20.0) if has_confirm_btn else (vp_size.x - 305.0)
 	var max_msg_w := maxf(60.0, right_boundary - (16.0 + tag_w))
-	draw_string(Vector2(16.0, bar_y + 26.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, tag_col)
-	draw_string(Vector2(16.0 + tag_w, bar_y + 26.0), msg_text, HORIZONTAL_ALIGNMENT_LEFT, max_msg_w, font_size - 3, BrandClass.TEXT)
+	var fitted_msg: String = _truncate_text_to_width(msg_text, max_msg_w, msg_fs)
+	draw_string(Vector2(16.0, bar_y + 26.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, msg_fs, tag_col)
+	draw_string(Vector2(16.0 + tag_w, bar_y + 26.0), fitted_msg, HORIZONTAL_ALIGNMENT_LEFT, max_msg_w, msg_fs, BrandClass.TEXT)
 
 	# 2. Center: Prominent green confirm move button when selected_neighbor != &"" in Attacker/Hacker
 	if has_confirm_btn:
@@ -2089,17 +2096,31 @@ func _draw_target_reticle_and_arrow(pos: Vector2, label: String, sub_label: Stri
 	var base_r: Vector2 = pos + Vector2(12.0, -48.0 + bob)
 	draw_polygon(PackedVector2Array([tip, base_l, base_r]), Color(color.r, color.g, color.b, pulse * 0.95))
 
-	# Badge con texto
-	var badge_w: float = 135.0
-	var badge_h: float = 32.0
-	var badge_pos: Vector2 = pos + Vector2(-badge_w / 2.0, -82.0 + bob)
+	# Badge con texto ajustado dinámicamente al ancho real
+	var l_sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+	var s_sz := font.get_string_size(sub_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+	var badge_w: float = maxf(96.0, maxf(l_sz.x, s_sz.x) + 20.0)
+	var badge_h: float = 30.0
+	var badge_pos: Vector2 = pos + Vector2(-badge_w / 2.0, -80.0 + bob)
 	draw_rect(Rect2(badge_pos, Vector2(badge_w, badge_h)), Color(0.03, 0.05, 0.1, 0.92))
 	draw_rect(Rect2(badge_pos, Vector2(badge_w, badge_h)), Color(color.r, color.g, color.b, pulse * 0.8), false, 1.5)
 
-	var l_sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-	draw_string(Vector2(pos.x - l_sz.x / 2.0, badge_pos.y + 14.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-	var s_sz := font.get_string_size(sub_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
-	draw_string(Vector2(pos.x - s_sz.x / 2.0, badge_pos.y + 27.0), sub_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
+	draw_string(Vector2(pos.x - l_sz.x / 2.0, badge_pos.y + 13.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	draw_string(Vector2(pos.x - s_sz.x / 2.0, badge_pos.y + 25.0), sub_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
+
+
+func _truncate_text_to_width(text: String, max_w: float, fsize: int) -> String:
+	if font == null or text.is_empty():
+		return text
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
+		return text
+	var ellipsis: String = "..."
+	var ell_w: float = font.get_string_size(ellipsis, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+	var budget: float = maxf(0.0, max_w - ell_w)
+	var trimmed: String = text
+	while trimmed.length() > 1 and font.get_string_size(trimmed, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > budget:
+		trimmed = trimmed.left(trimmed.length() - 1)
+	return trimmed.strip_edges(false, true) + ellipsis
 
 ## El game over (victoria/derrota) ya no se dibuja acá: lo lleva GameOverOverlay
 ## (capa 2b) a pantalla completa. draw_defender_game_over se eliminó al pasar

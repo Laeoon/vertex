@@ -262,6 +262,24 @@ func _run_tests() -> void:
 		print("FAIL: ProgressUtil.guardar_progreso fallo")
 		failed += 1
 
+	# TEST 22: Unified bottom-docked tutorial layout (zero upper graph overlap)
+	var TutorialRenderClass = preload("res://juego/tutorials/tutorial_render.gd")
+	var tr = TutorialRenderClass.new()
+	tr.setup(ThemeDB.fallback_font)
+	var vp := Vector2(1280.0, 720.0)
+	var ctrl_y: float = TutorialRenderClass.get_controls_bar_y(vp)
+	var fp: Dictionary = tr._floating_panel_layout(vp, "Escalate [2] te da acceso a servidores protegidos.", "top")
+	var fp_rect: Rect2 = fp["rect"]
+	var next_rect: Rect2 = tr._get_next_button_rect(fp_rect, vp)
+	var rem: Dictionary = tr._action_reminder_layout({"action_required": "escalate", "title": "Escalate", "hint": "Pulsa [2]"}, vp, 12, false)
+	var rem_rect: Rect2 = rem["rect"]
+	if fp_rect.position.y > 300.0 and fp_rect.end.y <= ctrl_y and fp_rect.encloses(next_rect) and rem_rect.position.y > 300.0 and rem_rect.end.y <= ctrl_y:
+		print("PASS: TutorialRender acopla tarjetas abajo con boton Siguiente interno sin tapar topologia superior")
+		passed += 1
+	else:
+		print("FAIL: TutorialRender layout fp=%s next=%s rem=%s ctrl_y=%.1f" % [str(fp_rect), str(next_rect), str(rem_rect), ctrl_y])
+		failed += 1
+
 	menu.queue_free()
 	_quit()
 

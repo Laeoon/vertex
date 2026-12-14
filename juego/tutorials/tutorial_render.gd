@@ -123,24 +123,20 @@ func _get_action_key_hint(action_type: String) -> String:
 			return ""
 
 
-## Puerto del viejo tutorial_player._get_next_button_rect().
-func _get_next_button_rect(panel_rect: Rect2, vp_size: Vector2 = Vector2.ZERO) -> Rect2:
-	var btn_w: float = 130.0
-	var btn_h: float = 34.0
-	var margin: float = 20.0
-	var btn_y: float = panel_rect.position.y + panel_rect.size.y + 10.0
-	if vp_size.y > 0.0:
-		btn_y = min(btn_y, vp_size.y - btn_h - 98.0)
+## Botón [Siguiente] integrado en la esquina inferior derecha del panel.
+func _get_next_button_rect(panel_rect: Rect2, _vp_size: Vector2 = Vector2.ZERO) -> Rect2:
+	var btn_w: float = 118.0
+	var btn_h: float = 28.0
 	var btn_pos: Vector2 = Vector2(
-		panel_rect.position.x + panel_rect.size.x - btn_w - margin,
-		btn_y
+		panel_rect.position.x + panel_rect.size.x - btn_w - 14.0,
+		panel_rect.position.y + panel_rect.size.y - btn_h - 10.0
 	)
 	return Rect2(btn_pos, Vector2(btn_w, btn_h))
 
 
 static func get_controls_bar_y(vp_size: Vector2) -> float:
-	# Ubicada por encima del dock táctico inferior (vp_size.y - 48) para 0 solapes.
-	return vp_size.y - 88.0
+	# Acoplada al ras del dock táctico inferior (44px) sin rendijas visuales.
+	return vp_size.y - 80.0
 
 
 static func get_controls_pill_rects(vp_size: Vector2) -> Array[Dictionary]:
@@ -220,50 +216,49 @@ func _build_tooltip_buttons(vp_size: Vector2, waiting_for_action: bool, panel_re
 	return buttons
 
 
-## Layout del panel flotante informativo (puerto de _draw_floating_panel):
-## Rect2 según la posición pedida + líneas y alto de línea para el dibujado.
+## Layout unificado del panel informativo: cabecera + texto + botón [Siguiente]
+## dentro de una sola tarjeta compacta acoplada encima de la barra de controles,
+## manteniendo libre la topología superior del grafo.
 func _floating_panel_layout(vp_size: Vector2, text: String, position: String) -> Dictionary:
-	var panel_w: float = min(620.0, vp_size.x - 60.0)
-	var lines: Array[String] = _wrap_text(text, panel_w - 40.0, 14) if font else []
+	var panel_w: float = min(620.0, vp_size.x - 40.0)
+	var lines: Array[String] = _wrap_text(text, panel_w - 36.0, 14) if font else []
 	if lines.is_empty():
 		for l in text.split("\n"):
 			lines.append(l)
-	var line_h: float = 22.0
-	var panel_h: float = max(100.0, lines.size() * line_h + 50.0)
+	var line_h: float = 20.0
+	var header_h: float = 28.0
+	var footer_h: float = 38.0
+	var panel_h: float = max(108.0, header_h + 14.0 + lines.size() * line_h + footer_h)
+	var bottom_y: float = get_controls_bar_y(vp_size) - panel_h - 8.0
 
 	var panel_pos: Vector2
 	match position:
-		"top":
-			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, 78.0)
-		"bottom":
-			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, vp_size.y - panel_h - 142.0)
 		"left":
-			panel_pos = Vector2(30.0, (vp_size.y - panel_h) / 2.0)
+			panel_pos = Vector2(24.0, bottom_y)
 		"right":
-			panel_pos = Vector2(vp_size.x - panel_w - 30.0, (vp_size.y - panel_h) / 2.0)
+			panel_pos = Vector2(vp_size.x - panel_w - 24.0, bottom_y)
 		_:
-			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, 82.0)
+			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, bottom_y)
 
-	panel_pos.x = clampf(panel_pos.x, 10.0, max(10.0, vp_size.x - panel_w - 10.0))
-	panel_pos.y = clampf(panel_pos.y, 74.0, max(74.0, vp_size.y - panel_h - 142.0))
+	panel_pos.x = clampf(panel_pos.x, 12.0, max(12.0, vp_size.x - panel_w - 12.0))
+	panel_pos.y = clampf(panel_pos.y, 64.0, max(64.0, get_controls_bar_y(vp_size) - panel_h - 6.0))
 
 	return {
 		"rect": Rect2(panel_pos, Vector2(panel_w, panel_h)),
 		"lines": lines,
 		"line_h": line_h,
+		"header_h": header_h,
 	}
 
 
-## Layout del recordatorio de acción (puerto de _draw_action_reminder):
-## Rect2 + textos ya resueltos: header (⚠ ACCIÓN: título), detalle con
-## fallback hint → pista de tecla → primera línea del texto (wrapeado) y
-## etiqueta de confirmación según si la acción ya se cumplió.
+## Layout compacto del recordatorio de acción, acoplado encima de la barra de
+## controles para no obstruir nodos superiores ni la barra de herramientas.
 func _action_reminder_layout(step: Dictionary, vp_size: Vector2, small_font_size: int, action_fulfilled: bool) -> Dictionary:
 	var action_type: String = str(step.get("action_required", ""))
 	var short_name: String = _get_action_short_name(action_type)
 	var title: String = step.get("title", "")
 
-	var rem_w: float = min(580.0, vp_size.x - 24.0)
+	var rem_w: float = min(600.0, vp_size.x - 32.0)
 	var line_h: float = 18.0
 	var margin: float = 14.0
 
@@ -278,16 +273,18 @@ func _action_reminder_layout(step: Dictionary, vp_size: Vector2, small_font_size
 				break
 
 	var header: String = "⚠ %s: %s" % [short_name, title]
-	var confirm_label: String = "Presiona [Enter] cuando completes la acción"
+	var confirm_label: String = "Ejecuta la acción en la red y presiona [Enter]"
 	if action_fulfilled:
-		confirm_label = "✅ ¡Acción completada! Presiona [Enter] para continuar"
+		confirm_label = "✅ ¡Acción completada! Presiona [Enter] o clic para continuar"
 
+	var max_text_w: float = rem_w - margin * 2.0 - (146.0 if action_fulfilled else 0.0)
 	var detail_lines: Array[String] = []
 	if detail != "":
-		detail_lines = _wrap_text(detail, rem_w - margin * 2.0, small_font_size)
+		detail_lines = _wrap_text(detail, maxf(160.0, max_text_w), small_font_size)
 
-	var rem_h: float = line_h * (2 + detail_lines.size()) + 18.0
-	var rem_pos: Vector2 = Vector2((vp_size.x - rem_w) / 2.0, 78.0)
+	var rem_h: float = line_h * (2 + detail_lines.size()) + 20.0
+	var rem_y: float = clampf(get_controls_bar_y(vp_size) - rem_h - 8.0, 64.0, max(64.0, get_controls_bar_y(vp_size) - rem_h - 6.0))
+	var rem_pos: Vector2 = Vector2((vp_size.x - rem_w) / 2.0, rem_y)
 
 	return {
 		"rect": Rect2(rem_pos, Vector2(rem_w, rem_h)),
@@ -334,7 +331,7 @@ func _t(s: Dictionary, key: String) -> String:
 	return tr.call(key)
 
 
-## Puerto del viejo tutorial_player._draw_floating_panel().
+## Panel informativo unificado: cabecera integrada (PASO X/N + puntos), cuerpo y botón interno.
 func _draw_floating_panel(canvas: Control, s: Dictionary, text: String, position: String) -> void:
 	var fnt: Font = s.font
 	var panel_alpha: float = s.panel_alpha
@@ -343,27 +340,69 @@ func _draw_floating_panel(canvas: Control, s: Dictionary, text: String, position
 	s["panel_rect"] = panel_rect
 	var lines: Array = layout["lines"]
 	var line_h: float = layout["line_h"]
+	var header_h: float = float(layout.get("header_h", 28.0))
 	var panel_pos: Vector2 = panel_rect.position
 	var panel_w: float = panel_rect.size.x
 	var panel_h: float = panel_rect.size.y
 
-	var bg: Color = Color(s.panel_color.r, s.panel_color.g, s.panel_color.b, panel_alpha * s.panel_color.a)
+	var bg: Color = Color(s.panel_color.r, s.panel_color.g, s.panel_color.b, panel_alpha * 0.95)
 	var border: Color = Color(s.panel_border.r, s.panel_border.g, s.panel_border.b, panel_alpha * s.panel_border.a)
 
 	canvas.draw_rect(panel_rect, bg)
-	canvas.draw_rect(panel_rect, border, false, 2.0)
+	# Franja de cabecera integrada
+	var header_bg: Color = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, panel_alpha * 0.10)
+	canvas.draw_rect(Rect2(panel_pos, Vector2(panel_w, header_h)), header_bg)
+	canvas.draw_line(
+		Vector2(panel_pos.x, panel_pos.y + header_h),
+		Vector2(panel_pos.x + panel_w, panel_pos.y + header_h),
+		Color(border.r, border.g, border.b, panel_alpha * 0.35),
+		1.0
+	)
+	canvas.draw_rect(panel_rect, border, false, 1.8)
 
-	var glow_corners: Array[Vector2] = [
-		panel_pos,
-		panel_pos + Vector2(panel_w, 0),
-		panel_pos + Vector2(0, panel_h),
-		panel_pos + Vector2(panel_w, panel_h)
-	]
-	for corner in glow_corners:
-		canvas.draw_circle(corner, 3.0, Color(border.r, border.g, border.b, panel_alpha * 0.6))
+	# Cabecera: "PASO X/N · Título" a la izquierda + puntos de progreso a la derecha
+	var steps: Array = s.get("steps", [])
+	var cur_idx: int = int(s.get("current_step_index", 0))
+	var total: int = steps.size()
+	var dots_reserve: float = 0.0
+	if total > 0:
+		var dot_r: float = 3.5
+		var gap: float = 9.0
+		var dots_w: float = total * dot_r * 2.0 + max(0, total - 1) * gap
+		dots_reserve = dots_w + 24.0
+		var dot_start_x: float = panel_pos.x + panel_w - 14.0 - dots_w
+		var dot_y: float = panel_pos.y + header_h * 0.5
+		for i in range(total):
+			var cx: float = dot_start_x + i * (dot_r * 2.0 + gap) + dot_r
+			var dcol: Color
+			if i == cur_idx:
+				dcol = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, panel_alpha)
+			elif i < cur_idx:
+				dcol = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, panel_alpha * 0.45)
+			else:
+				dcol = Color(0.45, 0.5, 0.58, panel_alpha * 0.35)
+			canvas.draw_circle(Vector2(cx, dot_y), dot_r, dcol)
 
-	var text_x: float = panel_pos.x + 20.0
-	var text_y: float = panel_pos.y + 32.0
+		var step_title: String = ""
+		if cur_idx >= 0 and cur_idx < total:
+			var cur_step: Dictionary = steps[cur_idx]
+			step_title = str(cur_step.get("title", cur_step.get("id", "")))
+		var hdr_txt: String = "%s %d/%d" % [_t(s, "tutorial.step").to_upper(), cur_idx + 1, total]
+		if step_title != "":
+			hdr_txt += " · " + step_title
+		var max_hdr_w: float = maxf(80.0, panel_w - 28.0 - dots_reserve)
+		canvas.draw_string(
+			fnt,
+			Vector2(panel_pos.x + 14.0, panel_pos.y + 19.0),
+			hdr_txt,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			max_hdr_w,
+			s.small_font_size,
+			Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, panel_alpha)
+		)
+
+	var text_x: float = panel_pos.x + 18.0
+	var text_y: float = panel_pos.y + header_h + 24.0
 	var text_alpha: float = panel_alpha
 
 	for line in lines:
@@ -375,14 +414,20 @@ func _draw_floating_panel(canvas: Control, s: Dictionary, text: String, position
 		canvas.draw_string(fnt, Vector2(text_x, text_y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size, lcolor)
 		text_y += line_h
 
+	# Indicación discreta en la esquina inferior izquierda de la tarjeta
+	var hint_left: String = "[Enter / Espacio] para continuar"
+	canvas.draw_string(
+		fnt,
+		Vector2(panel_pos.x + 18.0, panel_pos.y + panel_h - 16.0),
+		hint_left,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		maxf(120.0, panel_w - 160.0),
+		s.small_font_size - 1,
+		Color(0.55, 0.68, 0.74, panel_alpha * 0.85)
+	)
 
-## Puerto del viejo tutorial_player._draw_action_reminder().
-## Recordatorio compacto (Slice 3.8 v2) para pasos que piden una acción.
-## Se dibuja en la parte SUPERIOR de la pantalla para NO tapar el tablero:
-## muestra el nombre de la acción, cómo hacerla y la confirmación con
-## [Enter]. No sustituye al juego: el jugador ejecuta la acción en el
-## tablero y luego presiona [Enter] para avanzar. El layout (rect, textos,
-## wrap del detalle) viene de _action_reminder_layout.
+
+## Recordatorio compacto para pasos que requieren una acción en el grafo.
 func _draw_action_reminder(canvas: Control, s: Dictionary, step: Dictionary) -> void:
 	var fnt: Font = s.font
 	var layout: Dictionary = _action_reminder_layout(step, s.vp_size, s.small_font_size, s.action_fulfilled)
@@ -391,40 +436,44 @@ func _draw_action_reminder(canvas: Control, s: Dictionary, step: Dictionary) -> 
 	var line_h: float = layout["line_h"]
 
 	var alpha: float = s.panel_alpha
-	var bg: Color = Color(s.panel_color.r, s.panel_color.g, s.panel_color.b, alpha * 0.95)
+	var bg: Color = Color(s.panel_color.r, s.panel_color.g, s.panel_color.b, alpha * 0.96)
 	var border: Color
 	if s.action_fulfilled:
-		border = Color(0.3, 1.0, 0.5, alpha)  # verde: acción cumplida (Rail 4)
+		border = Color(0.3, 1.0, 0.5, alpha)
 	else:
 		var pulse: float = 0.7 + sin(Time.get_ticks_msec() * 0.006) * 0.3
-		border = Color(1.0, 0.84, 0.0, alpha * pulse)  # ámbar pulsante
+		border = Color(1.0, 0.84, 0.0, alpha * pulse)
 
 	canvas.draw_rect(panel_rect, bg)
-	canvas.draw_rect(panel_rect, border, false, 2.0)
+	canvas.draw_rect(panel_rect, border, false, 1.8)
 
 	var text_x: float = panel_rect.position.x + layout["margin"]
-	var y: float = panel_rect.position.y + 14.0
-	canvas.draw_string(fnt, Vector2(text_x, y), layout["header"], HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size, Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, alpha))
+	var y: float = panel_rect.position.y + 18.0
+	var steps: Array = s.get("steps", [])
+	var cur_idx: int = int(s.get("current_step_index", 0))
+	var step_prefix: String = ("[%d/%d] " % [cur_idx + 1, steps.size()]) if steps.size() > 0 else ""
+	var max_hdr_w: float = panel_rect.size.x - layout["margin"] * 2.0 - (146.0 if s.action_fulfilled else 0.0)
+	canvas.draw_string(fnt, Vector2(text_x, y), step_prefix + str(layout["header"]), HORIZONTAL_ALIGNMENT_LEFT, maxf(120.0, max_hdr_w), s.small_font_size + 1, Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, alpha))
 	y += line_h
 	for dl in layout["detail_lines"]:
-		canvas.draw_string(fnt, Vector2(text_x, y), dl, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.92, 0.92, 0.92, alpha))
+		canvas.draw_string(fnt, Vector2(text_x, y), dl, HORIZONTAL_ALIGNMENT_LEFT, maxf(120.0, max_hdr_w), s.small_font_size, Color(0.92, 0.92, 0.92, alpha))
 		y += line_h
-	var confirm_color: Color = Color(0.4, 1.0, 0.6, alpha) if s.action_fulfilled else Color(0.7, 0.7, 0.7, alpha * 0.9)
-	canvas.draw_string(fnt, Vector2(text_x, y), layout["confirm_label"], HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, confirm_color)
+	var confirm_color: Color = Color(0.4, 1.0, 0.6, alpha) if s.action_fulfilled else Color(0.68, 0.74, 0.78, alpha * 0.9)
+	canvas.draw_string(fnt, Vector2(text_x, y), layout["confirm_label"], HORIZONTAL_ALIGNMENT_LEFT, maxf(120.0, max_hdr_w), s.small_font_size - 1, confirm_color)
 
 	# Botón interactivo táctil cuando la acción ya fue cumplida
 	if s.action_fulfilled:
-		var btn_w := 140.0
-		var btn_h := 32.0
+		var btn_w := 132.0
+		var btn_h := 30.0
 		var btn_rect := Rect2(panel_rect.position.x + panel_rect.size.x - btn_w - 12.0, panel_rect.position.y + (panel_rect.size.y - btn_h) / 2.0, btn_w, btn_h)
 		canvas.draw_rect(btn_rect, Color(0.05, 0.35, 0.2, alpha * 0.95))
 		canvas.draw_rect(btn_rect, Color(0.3, 1.0, 0.6, alpha), false, 1.5)
 		var lbl := "[ CONTINUAR ]"
 		var lsz := fnt.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size)
-		canvas.draw_string(fnt, Vector2(btn_rect.position.x + (btn_w - lsz.x) / 2.0, btn_rect.position.y + 21.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color.WHITE)
+		canvas.draw_string(fnt, Vector2(btn_rect.position.x + (btn_w - lsz.x) / 2.0, btn_rect.position.y + 20.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color.WHITE)
 
 
-## Puerto del viejo tutorial_player._draw_next_button().
+## Botón [Siguiente] dibujado dentro de la tarjeta informativa.
 func _draw_next_button(canvas: Control, s: Dictionary) -> void:
 	var fnt: Font = s.font
 	var btn_rect: Rect2 = _get_next_button_rect(s.panel_rect, s.vp_size)
@@ -434,89 +483,32 @@ func _draw_next_button(canvas: Control, s: Dictionary) -> void:
 	if not can_advance:
 		bg = Color(0.3, 0.3, 0.3, s.panel_alpha * 0.5)
 	else:
-		bg = Color(s.btn_color.r, s.btn_color.g, s.btn_color.b, s.panel_alpha * 0.8)
+		bg = Color(s.btn_color.r, s.btn_color.g, s.btn_color.b, s.panel_alpha * 0.85)
 
 	var border_color: Color = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, s.panel_alpha * (1.0 if can_advance else 0.3))
 
 	canvas.draw_rect(btn_rect, bg)
-	canvas.draw_rect(btn_rect, border_color, false, 2.0)
+	canvas.draw_rect(btn_rect, border_color, false, 1.6)
 
 	var label: String
 	if not can_advance:
 		label = _t(s, "tutorial.hint_action")
 	else:
 		label = _t(s, "tutorial.next")
-	var text_size: Vector2 = fnt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size)
+	var btn_fsize: int = s.small_font_size + 1
+	var text_size: Vector2 = fnt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, btn_fsize)
 	var text_pos: Vector2 = Vector2(
 		btn_rect.position.x + (btn_rect.size.x - text_size.x) / 2.0,
 		btn_rect.position.y + (btn_rect.size.y + text_size.y * 0.35) / 2.0
 	)
 	var text_color: Color = Color.WHITE if can_advance else Color(0.7, 0.7, 0.7, 0.8)
-	canvas.draw_string(fnt, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size, text_color)
+	canvas.draw_string(fnt, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, btn_fsize, text_color)
 
 
-## Puerto del viejo tutorial_player._draw_step_indicator().
-func _draw_step_indicator(canvas: Control, s: Dictionary) -> void:
-	var steps: Array = s.steps
-	if steps.is_empty():
-		return
-	var fnt: Font = s.font
-	var current_step_index: int = s.current_step_index
-	var vp_size: Vector2 = s.vp_size
-	var accent: Color = s.accent_color
-	var panel_alpha: float = s.panel_alpha
-	var total: int = steps.size()
-	var dot_r: float = 5.0
-	var gap: float = 16.0
-	var total_w: float = total * dot_r * 2.0 + (total - 1) * gap
-	var start_x: float = (vp_size.x - total_w) / 2.0
-	var y: float = s.panel_rect.position.y + s.panel_rect.size.y + 55.0
-
-	# Draw step title above the dots
-	var current_step: Dictionary = steps[current_step_index]
-	var step_title: String = current_step.get("title", current_step.get("id", ""))
-	if step_title != "":
-		var title_pos: Vector2 = Vector2((vp_size.x - fnt.get_string_size(step_title, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size).x) / 2.0, y - 22.0)
-		canvas.draw_string(fnt, title_pos, step_title, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(accent.r, accent.g, accent.b, panel_alpha))
-
-	for i in range(total):
-		var cx: float = start_x + i * (dot_r * 2.0 + gap) + dot_r
-		var color: Color
-		if i == current_step_index:
-			color = Color(accent.r, accent.g, accent.b, panel_alpha)
-		elif i < current_step_index:
-			color = Color(0.4, 0.4, 0.4, panel_alpha * 0.6)
-		else:
-			color = Color(0.3, 0.3, 0.3, panel_alpha * 0.4)
-		canvas.draw_circle(Vector2(cx, y), dot_r, color)
-
-	# Progress bar beneath dots
-	var bar_w: float = total_w
-	var bar_h: float = 4.0
-	var bar_y: float = y + 12.0
-	var pct: float = float(current_step_index + 1) / float(total)
-	# Background bar
-	canvas.draw_rect(Rect2(Vector2(start_x, bar_y), Vector2(bar_w, bar_h)), Color(0.15, 0.15, 0.15, panel_alpha * 0.6))
-	# Filled bar
-	if pct > 0:
-		canvas.draw_rect(Rect2(Vector2(start_x, bar_y), Vector2(bar_w * pct, bar_h)), Color(accent.r, accent.g, accent.b, panel_alpha * 0.8))
-	# Rounded ends
-	canvas.draw_circle(Vector2(start_x + bar_w * pct, bar_y + bar_h / 2.0), bar_h / 2.0 + 1.0, Color(accent.r, accent.g, accent.b, panel_alpha * 0.8))
-
-	# Percentage text
-	var pct_text: String = "%d%%" % int(pct * 100)
-	var pct_pos: Vector2 = Vector2(start_x + bar_w + 8.0, bar_y - 2.0)
-	canvas.draw_string(fnt, pct_pos, pct_text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size - 2, Color(accent.r, accent.g, accent.b, panel_alpha * 0.7))
-
-	var step_label: String = "%s %d %s %d: %s" % [_t(s, "tutorial.step"), current_step_index + 1, _t(s, "tutorial.of"), steps.size(), step_title]
-	var label_pos: Vector2 = Vector2((vp_size.x - fnt.get_string_size(step_label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size).x) / 2.0, bar_y + 18.0)
-	canvas.draw_string(fnt, label_pos, step_label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.6, 0.6, 0.6, panel_alpha * 0.7))
-
-	# Draw tutorial objective if present
-	var objective: String = s.tutorial_data.get("objective", "")
-	if objective != "":
-		var obj_pos: Vector2 = Vector2((vp_size.x - fnt.get_string_size(objective, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size).x) / 2.0, bar_y + 34.0)
-		canvas.draw_string(fnt, obj_pos, objective, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.5, 0.5, 0.7, panel_alpha * 0.6))
+## El progreso y título ahora viven integrados dentro de la cabecera del panel
+## informativo/acción para evitar texto flotante sobre los nodos del grafo.
+func _draw_step_indicator(_canvas: Control, _s: Dictionary) -> void:
+	return
 
 
 ## Puerto del viejo tutorial_player._draw_controls_bar().
@@ -612,33 +604,33 @@ func draw_target_halo_and_arrow(canvas: CanvasItem, pos: Vector2, label: String 
 	canvas.draw_string(fnt, Vector2(pos.x - s_sz.x / 2.0, badge_pos.y + 29.0), sub_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
 
 
-## Puerto del viejo tutorial_player._draw_hint_panel().
+## Panel de pista desplegado encima de la tarjeta del tutorial.
 func _draw_hint_panel(canvas: Control, s: Dictionary, hint_text: String) -> void:
 	if hint_text == "":
 		return
 	var fnt: Font = s.font
 	var vp_size: Vector2 = s.vp_size
-	var panel_w: float = min(440.0, vp_size.x - 80.0)
+	var panel_w: float = min(480.0, vp_size.x - 60.0)
 	var line_h: float = 16.0
 	var margin: float = 12.0
-	var hint_lines: PackedStringArray = hint_text.split("\n")
-	var panel_h: float = hint_lines.size() * line_h + 32.0
+	var hint_lines: Array[String] = _wrap_text(hint_text, panel_w - margin * 2.0, s.small_font_size)
+	var panel_h: float = hint_lines.size() * line_h + 30.0
 
-	var panel_pos: Vector2 = Vector2(
-		(vp_size.x - panel_w) / 2.0,
-		s.panel_rect.position.y + s.panel_rect.size.y + (12.0 if s.waiting_for_action else 110.0)
-	)
+	var anchor_y: float = s.panel_rect.position.y - panel_h - 8.0
+	if anchor_y < 64.0:
+		anchor_y = 64.0
+	var panel_pos: Vector2 = Vector2((vp_size.x - panel_w) / 2.0, anchor_y)
 
-	var bg: Color = Color(0.08, 0.08, 0.18, s.panel_alpha * 0.9)
-	var border: Color = Color(1.0, 0.84, 0.0, s.panel_alpha * 0.8)
+	var bg: Color = Color(0.08, 0.08, 0.18, s.panel_alpha * 0.94)
+	var border: Color = Color(1.0, 0.84, 0.0, s.panel_alpha * 0.85)
 	canvas.draw_rect(Rect2(panel_pos, Vector2(panel_w, panel_h)), bg)
 	canvas.draw_rect(Rect2(panel_pos, Vector2(panel_w, panel_h)), border, false, 1.5)
 
 	var label: String = "💡 %s" % _t(s, "tutorial.hint_button")
-	canvas.draw_string(fnt, Vector2(panel_pos.x + margin, panel_pos.y + line_h), label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(1.0, 0.84, 0.0, s.panel_alpha))
+	canvas.draw_string(fnt, Vector2(panel_pos.x + margin, panel_pos.y + line_h + 2.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(1.0, 0.84, 0.0, s.panel_alpha))
 
 	for i in range(hint_lines.size()):
-		canvas.draw_string(fnt, Vector2(panel_pos.x + margin, panel_pos.y + line_h * 2.0 + line_h * i), hint_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.9, 0.9, 0.9, s.panel_alpha))
+		canvas.draw_string(fnt, Vector2(panel_pos.x + margin, panel_pos.y + line_h * 2.0 + 2.0 + line_h * i), hint_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.92, 0.92, 0.92, s.panel_alpha))
 
 
 ## Puerto del viejo tutorial_player._draw_step_index_overlay().
