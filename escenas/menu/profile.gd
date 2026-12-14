@@ -44,7 +44,9 @@ var _academia_canvas: Control = null
 var _academy_app: RefCounted = null
 var _academy_overlay: Control = null
 var _eq_control: Control = null
+var _arcade_control: Control = null
 var _cosmetics_control: Control = null
+var _badges_tab: RefCounted = null
 var _termlink_tab: RefCounted = null
 var _musicbox_tab: RefCounted = null
 var _arcade_tab: RefCounted = null
@@ -139,7 +141,7 @@ func _process(delta: float) -> void:
 	_drum_angle += _drum_vel * delta
 	_drum_lock_flash = maxf(0.0, _drum_lock_flash - delta * 2.4)
 
-	if absf(diff) > 0.002 or absf(_drum_vel) > 0.002 or _drum_lock_flash > 0.01 or _active_tab_idx == 3:
+	if absf(diff) > 0.002 or absf(_drum_vel) > 0.002 or _drum_lock_flash > 0.01:
 		queue_redraw()
 
 	_idle_blink_accum += delta
@@ -151,15 +153,15 @@ func _process(delta: float) -> void:
 				_idle_blink_accum = 0.0
 				_academy_overlay.queue_redraw()
 	elif _active_tab_idx == 0 and _badges_canvas != null and is_instance_valid(_badges_canvas):
-		if _idle_blink_accum >= 0.05:
+		if _idle_blink_accum >= 0.08:
 			_idle_blink_accum = 0.0
 			_badges_canvas.queue_redraw()
 	elif _active_tab_idx == 1 and _termlink_canvas != null and is_instance_valid(_termlink_canvas):
-		if _idle_blink_accum >= 0.35:
+		if _idle_blink_accum >= 0.45:
 			_idle_blink_accum = 0.0
 			_termlink_canvas.queue_redraw()
 	elif _active_tab_idx == 2 and _academia_canvas != null and is_instance_valid(_academia_canvas):
-		if _idle_blink_accum >= 0.15:
+		if _idle_blink_accum >= 0.25:
 			_idle_blink_accum = 0.0
 			_academia_canvas.queue_redraw()
 	elif _active_tab_idx == 3 and _musicbox_tab != null:
@@ -218,6 +220,16 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 
 
+func _is_text_input_active() -> bool:
+	if _active_tab_idx == 0 and _badges_tab != null and bool(_badges_tab._editing_alias):
+		return true
+	if _active_tab_idx == 2:
+		return true
+	var vp := get_viewport()
+	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
+	return focus_owner is LineEdit
+
+
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
@@ -228,10 +240,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if _active_tab_idx == 4 and _arcade_tab != null and _arcade_tab.is_playing_game():
 		return
+
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
+
 	var vp := get_viewport()
 	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
+	var typing: bool = _is_text_input_active()
 
-	if ke.keycode == KEY_TAB:
+	# Ctrl+Tab siempre cambia de pestaña (incluso en Terminal)
+	if ke.keycode == KEY_TAB and (ke.ctrl_pressed or not typing):
 		if focus_owner != null:
 			focus_owner.release_focus()
 		_rotate_drum(-1 if ke.shift_pressed else 1)
@@ -239,7 +258,23 @@ func _input(event: InputEvent) -> void:
 			vp.set_input_as_handled()
 		return
 
-	if focus_owner is LineEdit:
+	if typing:
+		return
+
+	# Q / E o PageUp / PageDown giran el tambor sin conflicto con controles internos
+	if ke.keycode == KEY_Q or ke.keycode == KEY_PAGEUP:
+		_rotate_drum(-1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if ke.keycode == KEY_E or ke.keycode == KEY_PAGEDOWN:
+		_rotate_drum(1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+
+	# En Tab 4 (Arcade shelf) las teclas 1..4 lanzan cartuchos; no robarlas aquí
+	if _active_tab_idx == 4:
 		return
 
 	var num_idx: int = -1
@@ -260,6 +295,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo:
+			var qa_panel: Node = get_node_or_null("/root/QaPanel")
+			if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+				return
 			if _academy_app != null and _academy_app.is_open():
 				if ke.keycode == KEY_ESCAPE:
 					if _academy_app.handle_escape():
@@ -271,6 +309,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					_arcade_tab.exit_game()
 					accept_event()
 				return
+			if ke.keycode == KEY_ESCAPE:
+				if _active_tab_idx == 0 and _badges_tab != null and bool(_badges_tab._editing_alias):
+					_badges_tab._editing_alias = false
+					_save_profile()
+					if _badges_canvas != null and is_instance_valid(_badges_canvas):
+						_badges_canvas.queue_redraw()
+					accept_event()
+					return
+				_back_to_menu()
+				accept_event()
+				return
+			if not _is_text_input_active():
+				if ke.keycode == KEY_UP:
+					_rotate_drum(-1)
+					accept_event()
+				elif ke.keycode == KEY_DOWN:
+					_rotate_drum(1)
+					accept_event()
 
 
 func _ensure_academy_app() -> void:
@@ -367,10 +423,16 @@ func _set_active_tab(idx: int) -> void:
 	_play_click_sfx()
 	for i in range(_tab_containers.size()):
 		_tab_containers[i].visible = (i == _active_tab_idx)
-	if _active_tab_idx == 2 and _academia_canvas != null and is_instance_valid(_academia_canvas):
+	if _active_tab_idx == 0 and _badges_canvas != null and is_instance_valid(_badges_canvas):
+		_badges_canvas.grab_focus()
+	elif _active_tab_idx == 1 and _termlink_canvas != null and is_instance_valid(_termlink_canvas):
+		_termlink_canvas.grab_focus()
+	elif _active_tab_idx == 2 and _academia_canvas != null and is_instance_valid(_academia_canvas):
 		_academia_canvas.grab_focus()
 	elif _active_tab_idx == 3 and _eq_control != null and is_instance_valid(_eq_control):
 		_eq_control.grab_focus()
+	elif _active_tab_idx == 4 and _arcade_control != null and is_instance_valid(_arcade_control):
+		_arcade_control.grab_focus()
 	elif _active_tab_idx == 5 and _cosmetics_control != null and is_instance_valid(_cosmetics_control):
 		_cosmetics_control.grab_focus()
 	queue_redraw()
@@ -602,7 +664,9 @@ func _build_tab_content(tab_idx: int, container: Control) -> void:
 		return
 	var tab_inst: RefCounted = tab_script.new(self)
 	_tab_modules.append(tab_inst)
-	if tab_idx == 1:
+	if tab_idx == 0:
+		_badges_tab = tab_inst
+	elif tab_idx == 1:
 		_termlink_tab = tab_inst
 	elif tab_idx == 3:
 		_musicbox_tab = tab_inst

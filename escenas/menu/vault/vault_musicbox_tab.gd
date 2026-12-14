@@ -28,6 +28,8 @@ var _dragging_seek: bool = false
 var _dragging_vol: bool = false
 var _volume_pct: int = 80
 var _hitboxes: Array[Dictionary] = []
+var _fft_accum: float = 0.0
+var _fft_settled: bool = true
 
 
 func _init(profile: Control) -> void:
@@ -64,6 +66,15 @@ func tick(delta: float) -> void:
 		is_unlocked = _is_track_unlocked(tracks[p._selected_music_idx])
 
 	var active_play: bool = p._music_is_playing and is_unlocked
+	if not active_play and _fft_settled:
+		return
+
+	_fft_accum += delta
+	if _fft_accum < 0.05:
+		return
+	var step_dt: float = _fft_accum
+	_fft_accum = 0.0
+
 	var raw_mags := PackedFloat32Array()
 	var has_signal: bool = false
 	var am: Node = p.get_node_or_null("/root/AudioManager")
@@ -74,6 +85,7 @@ func tick(delta: float) -> void:
 				has_signal = true
 				break
 
+	var any_nonzero: bool = active_play
 	for i: int in range(BAND_COUNT):
 		var target: float = 0.0
 		if active_play and has_signal and raw_mags.size() == BAND_COUNT:
@@ -83,12 +95,15 @@ func tick(delta: float) -> void:
 			target = clampf(0.18 + 0.16 * sin(p._pulse * 4.0 + t * 8.0) + 0.08 * cos(p._pulse * 6.5 - t * 13.0), 0.04, 0.45)
 
 		var spd: float = 22.0 if target > _fft_smooth[i] else 8.0
-		_fft_smooth[i] = lerpf(_fft_smooth[i], target, clampf(spd * delta, 0.0, 1.0))
+		_fft_smooth[i] = lerpf(_fft_smooth[i], target, clampf(spd * step_dt, 0.0, 1.0))
 		if _fft_smooth[i] >= _fft_peaks[i]:
 			_fft_peaks[i] = _fft_smooth[i]
 		else:
-			_fft_peaks[i] = maxf(0.0, _fft_peaks[i] - 0.55 * delta)
+			_fft_peaks[i] = maxf(0.0, _fft_peaks[i] - 0.55 * step_dt)
+		if _fft_smooth[i] > 0.004 or _fft_peaks[i] > 0.004:
+			any_nonzero = true
 
+	_fft_settled = not any_nonzero
 	_canvas.queue_redraw()
 
 

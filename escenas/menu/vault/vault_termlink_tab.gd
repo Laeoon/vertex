@@ -42,6 +42,8 @@ var _cached_mem_key: String = ""
 var _cached_mem_cols: Array = []
 var _cached_dossier_key: String = ""
 var _cached_dossier_lines: Array[String] = []
+var _mono_checked: bool = false
+var _is_mono_font: bool = false
 
 
 func _init(profile: Control) -> void:
@@ -280,6 +282,31 @@ func _on_gui_input(event: InputEvent) -> void:
 			_last_hover_sig = sig
 			if _canvas != null:
 				_canvas.queue_redraw()
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			var vis: Array[int] = get_visible_file_indices()
+			if vis.is_empty():
+				return
+			var cur_pos: int = vis.find(p._selected_enc_idx)
+			if ke.keycode == KEY_S:
+				var next_pos: int = mini(vis.size() - 1, maxi(0, cur_pos) + 1)
+				_select_file(vis[next_pos])
+				if next_pos >= _list_scroll + MAX_VISIBLE_CARDS:
+					_list_scroll = next_pos - MAX_VISIBLE_CARDS + 1
+				_canvas.accept_event()
+				return
+			elif ke.keycode == KEY_W:
+				var prev_pos: int = maxi(0, (cur_pos if cur_pos >= 0 else 0) - 1)
+				_select_file(vis[prev_pos])
+				if prev_pos < _list_scroll:
+					_list_scroll = prev_pos
+				_canvas.accept_event()
+				return
+			elif ke.keycode == KEY_R and is_file_acquired(p._selected_enc_idx):
+				_reset_memory(true)
+				_canvas.accept_event()
+				return
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP):
@@ -669,6 +696,12 @@ func _on_draw() -> void:
 						_hover_char = str(chars[ci])
 
 			if font != null:
+				if not _mono_checked:
+					_mono_checked = true
+					var wm: float = font.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+					var wi: float = font.get_string_size(".", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+					_is_mono_font = absf(wm - wi) <= 0.4 and absf(wm - char_w) <= 1.2
+
 				var trap_start: int = -1
 				var trap_end: int = -1
 				for tk: Variant in tokens:
@@ -677,18 +710,31 @@ func _on_draw() -> void:
 						trap_end = int((tk as Dictionary).get("end", -1))
 						break
 
-				for i: int in range(chars.size()):
-					var cx: float = data_x + float(i) * char_w
-					var in_tok: bool = (not hov_tok.is_empty()) and i >= int(hov_tok.get("start", -1)) and i <= int(hov_tok.get("end", -1))
-					var in_single: bool = hov_tok.is_empty() and hov_single == i
-					var is_trap_char: bool = (trap_start >= 0 and i >= trap_start and i <= trap_end)
-					if in_tok or in_single:
-						var hl_col: Color = Color("#00E5FF") if (in_tok and _hover_type == "trap") else Color("#39FF88")
-						_canvas.draw_rect(Rect2(cx - 0.5, y - 13.0, char_w + 0.5, 17.0), hl_col)
-						_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#05070C"))
+				var has_hover_here: bool = (not hov_tok.is_empty()) or (hov_single >= 0)
+				if _is_mono_font and not has_hover_here:
+					# Fast-path batched draw: 1-3 draw_string() calls per row instead of 16
+					var row_str: String = "".join(chars)
+					if trap_start >= 0 and trap_end >= trap_start:
+						if trap_start > 0:
+							_canvas.draw_string(font, Vector2(data_x, y), row_str.substr(0, trap_start), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#39A874"))
+						_canvas.draw_string(font, Vector2(data_x + float(trap_start) * char_w, y), row_str.substr(trap_start, trap_end - trap_start + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#00E5FF"))
+						if trap_end + 1 < chars.size():
+							_canvas.draw_string(font, Vector2(data_x + float(trap_end + 1) * char_w, y), row_str.substr(trap_end + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#39A874"))
 					else:
-						var ch_col: Color = Color("#00E5FF") if is_trap_char else Color("#39A874")
-						_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ch_col)
+						_canvas.draw_string(font, Vector2(data_x, y), row_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#39A874"))
+				else:
+					for i: int in range(chars.size()):
+						var cx: float = data_x + float(i) * char_w
+						var in_tok: bool = (not hov_tok.is_empty()) and i >= int(hov_tok.get("start", -1)) and i <= int(hov_tok.get("end", -1))
+						var in_single: bool = hov_tok.is_empty() and hov_single == i
+						var is_trap_char: bool = (trap_start >= 0 and i >= trap_start and i <= trap_end)
+						if in_tok or in_single:
+							var hl_col: Color = Color("#00E5FF") if (in_tok and _hover_type == "trap") else Color("#39FF88")
+							_canvas.draw_rect(Rect2(cx - 0.5, y - 13.0, char_w + 0.5, 17.0), hl_col)
+							_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#05070C"))
+						else:
+							var ch_col: Color = Color("#00E5FF") if is_trap_char else Color("#39A874")
+							_canvas.draw_string(font, Vector2(cx, y), str(chars[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ch_col)
 
 	# Right-side Console & Positional Likeness Matrix
 	var cons_x: float = hx + 18.0 + col_step * 2.0 + 10.0

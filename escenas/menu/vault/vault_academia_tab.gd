@@ -20,6 +20,9 @@ var _canvas: Control = null
 var _cli_context: String = "USUARIO" # "USUARIO" | "VEX"
 var _mouse_pos: Vector2 = Vector2(-1.0, -1.0)
 var _hitboxes: Array[Dictionary] = []
+var _last_hover_id: String = ""
+var _cached_cli_count: int = -1
+var _cached_flat_lines: Array[String] = []
 
 
 func _init(profile: Control) -> void:
@@ -48,8 +51,17 @@ func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		_mouse_pos = mm.position
-		if _canvas != null:
-			_canvas.queue_redraw()
+		var hov: String = ""
+		for i: int in range(_hitboxes.size() - 1, -1, -1):
+			var hb: Dictionary = _hitboxes[i]
+			var r: Rect2 = hb.get("rect", Rect2())
+			if r.has_point(mm.position):
+				hov = str(hb.get("id", ""))
+				break
+		if hov != _last_hover_id:
+			_last_hover_id = hov
+			if _canvas != null:
+				_canvas.queue_redraw()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -93,7 +105,19 @@ func _on_gui_input(event: InputEvent) -> void:
 				_canvas.accept_event()
 			elif ke.keycode == KEY_TAB:
 				if p._shell_engine != null and p._shell_engine.has_method("autocomplete"):
-					p._cli_input_text = str(p._shell_engine.autocomplete(p._cli_input_text))
+					var ac_res: Variant = p._shell_engine.autocomplete(p._cli_input_text)
+					if ac_res is Dictionary:
+						var ac_dict: Dictionary = ac_res as Dictionary
+						var completed: String = str(ac_dict.get("completed", p._cli_input_text))
+						var candidates: Array = ac_dict.get("candidates", [])
+						p._cli_input_text = completed
+						if candidates.size() > 1:
+							var cand_strs: Array[String] = []
+							for c_item in candidates:
+								cand_strs.append(str(c_item))
+							p._cli_output_lines.append("  " + "   ".join(cand_strs))
+					elif ac_res is String:
+						p._cli_input_text = str(ac_res)
 				_update_ui()
 				_canvas.accept_event()
 			elif ke.keycode == KEY_UP:
@@ -216,15 +240,17 @@ func _on_draw() -> void:
 	ProfileRendererClass._draw_shell_panel(_canvas, Rect2(right_x, term_y, right_w, term_h), font, "terminal::vtx-sh", Color("#00E5FF"), Color("#06090F"))
 
 	if font != null:
-		var flat_lines: Array[String] = []
-		for entry: Variant in p._cli_output_lines:
-			for sub: String in str(entry).split("\n"):
-				flat_lines.append(sub)
+		if _cached_cli_count != p._cli_output_lines.size():
+			_cached_cli_count = p._cli_output_lines.size()
+			_cached_flat_lines.clear()
+			for entry: Variant in p._cli_output_lines:
+				for sub: String in str(entry).split("\n"):
+					_cached_flat_lines.append(sub)
 		var max_lines: int = maxi(4, int((term_h - 86.0) / 21.0))
-		var start_idx: int = maxi(0, flat_lines.size() - max_lines)
+		var start_idx: int = maxi(0, _cached_flat_lines.size() - max_lines)
 		var ly: float = term_y + 28.0
-		for idx: int in range(start_idx, flat_lines.size()):
-			var line_txt: String = flat_lines[idx]
+		for idx: int in range(start_idx, _cached_flat_lines.size()):
+			var line_txt: String = _cached_flat_lines[idx]
 			var lcol: Color = Color("#39FF88") if line_txt.contains("@") else (Color("#00E5FF") if line_txt.begins_with("OS:") or line_txt.begins_with("┌") or line_txt.begins_with("│") or line_txt.begins_with("└") else Color("#EAECF5"))
 			_canvas.draw_string(font, Vector2(right_x + 16.0, ly), line_txt, HORIZONTAL_ALIGNMENT_LEFT, int(right_w - 32.0), 12, lcol)
 			ly += 21.0

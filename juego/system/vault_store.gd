@@ -113,6 +113,7 @@ static func load_vault(slot_id: int = -1) -> Dictionary:
 	var enc_unlocked: Dictionary = {}
 	var pinned_menu: String = DEFAULT_PINNED_MENU_TRACK
 	var pinned_game: String = DEFAULT_PINNED_GAME_TRACK
+	var cosmetics: Dictionary = DEFAULT_COSMETICS.duplicate()
 
 	var cfg := ConfigFile.new()
 	var path: String = SlotManagerClass.get_vault_path(slot_id)
@@ -125,13 +126,16 @@ static func load_vault(slot_id: int = -1) -> Dictionary:
 					enc_unlocked[idx] = true
 		pinned_menu = str(cfg.get_value("musicbox", "pinned_menu_track", DEFAULT_PINNED_MENU_TRACK))
 		pinned_game = str(cfg.get_value("musicbox", "pinned_game_track", DEFAULT_PINNED_GAME_TRACK))
+		cosmetics["node_skin"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "node_skin", DEFAULT_COSMETICS["node_skin"])))
+		cosmetics["trail_style"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "trail_style", DEFAULT_COSMETICS["trail_style"])))
+		cosmetics["color_theme"] = _normalize_legacy_vault_id(str(cfg.get_value("cosmetics", "color_theme", DEFAULT_COSMETICS["color_theme"])))
 
 	return {
 		"enc_unlocked": enc_unlocked,
 		"decrypted_enc_files": resolve_decrypted_enc_files(enc_unlocked),
 		"pinned_menu_track": pinned_menu,
 		"pinned_game_track": pinned_game,
-		"cosmetics": load_cosmetics(slot_id),
+		"cosmetics": cosmetics,
 	}
 
 

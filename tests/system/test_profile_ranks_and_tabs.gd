@@ -365,6 +365,35 @@ func test_profile_tab_switching_5tabs() -> void:
 	_assert(int(res_ib2.get("exact", -1)) == 4 and bool(res_ib2.get("won", false)),
 		"ICEBREAKER wins when all 4 hex symbols match")
 
+	# Block B (v0.8.0): Focus isolation, autocomplete string fix, and non-overlapping Arcade/Cosmetics controls
+	profile._set_active_tab(5)
+	_assert(profile._arcade_control != null and profile._cosmetics_control != null and profile._arcade_control != profile._cosmetics_control,
+		"Arcade and Cosmetics tabs keep distinct control references")
+	profile._set_active_tab(2)
+	_assert(profile._is_text_input_active(), "Tab 2 (Terminal) marks text input active so 1..6 and TAB are not stolen")
+	var ev_num1 := InputEventKey.new()
+	ev_num1.pressed = true
+	ev_num1.keycode = KEY_1
+	profile._input(ev_num1)
+	_assert(profile._active_tab_idx == 2, "Pressing '1' in Terminal tab does NOT switch away from Tab 2")
+	var ac_tab_ev := InputEventKey.new()
+	ac_tab_ev.pressed = true
+	ac_tab_ev.keycode = KEY_TAB
+	profile._cli_input_text = "whoa"
+	profile._academia_canvas.gui_input.emit(ac_tab_ev)
+	_assert(profile._cli_input_text == "whoami" and not profile._cli_input_text.contains("{"),
+		"Terminal TAB autocomplete resolves clean command string 'whoami' (got '%s')" % profile._cli_input_text)
+	profile._set_active_tab(0)
+	profile._badges_tab._editing_alias = true
+	_assert(profile._is_text_input_active(), "Editing alias on Tab 0 marks text input active")
+	profile._input(ev_num1)
+	_assert(profile._active_tab_idx == 0, "Pressing '1' while editing alias stays on Tab 0")
+	var ev_esc := InputEventKey.new()
+	ev_esc.pressed = true
+	ev_esc.keycode = KEY_ESCAPE
+	profile._unhandled_key_input(ev_esc)
+	_assert(not profile._badges_tab._editing_alias, "ESC while editing alias closes alias edit mode")
+
 	profile.queue_free()
 
 

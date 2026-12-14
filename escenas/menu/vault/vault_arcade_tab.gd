@@ -69,7 +69,7 @@ func build(container: Control) -> void:
 	ctrl.gui_input.connect(_on_gui_input)
 	container.add_child(ctrl)
 	_canvas = ctrl
-	p._cosmetics_control = ctrl
+	p._arcade_control = ctrl
 
 
 func is_playing_game() -> bool:

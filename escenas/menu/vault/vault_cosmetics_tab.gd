@@ -21,6 +21,7 @@ var _cat_rects: Array[Rect2] = []
 var _item_rects: Array[Rect2] = []
 var _equip_btn_rect: Rect2 = Rect2()
 var _status_msg: String = ""
+var _tick_accum: float = 0.0
 
 
 func _init(host: Node) -> void:
@@ -49,7 +50,11 @@ func build(container: Control) -> void:
 
 func tick(delta: float) -> void:
 	_pulse += delta * 2.4
-	if _canvas != null and is_instance_valid(_canvas):
+	_tick_accum += delta
+	if _tick_accum < 0.066:
+		return
+	_tick_accum = 0.0
+	if _canvas != null and is_instance_valid(_canvas) and _canvas.visible:
 		_canvas.queue_redraw()
 
 

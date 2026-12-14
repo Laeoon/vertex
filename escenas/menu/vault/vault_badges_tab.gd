@@ -25,6 +25,9 @@ var _editing_alias: bool = false
 var _mouse_pos: Vector2 = Vector2(-1.0, -1.0)
 var _hitboxes: Array[Dictionary] = []
 var _last_draw_time: float = 0.0
+var _last_hover_id: String = ""
+var _cached_wrap_key: String = ""
+var _cached_wrap_lines: Array[String] = []
 
 
 func _init(profile: Control) -> void:
@@ -132,8 +135,17 @@ func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		_mouse_pos = mm.position
-		if _canvas != null:
-			_canvas.queue_redraw()
+		var hov: String = ""
+		for i: int in range(_hitboxes.size() - 1, -1, -1):
+			var hb: Dictionary = _hitboxes[i]
+			var r: Rect2 = hb.get("rect", Rect2())
+			if r.has_point(mm.position):
+				hov = str(hb.get("id", ""))
+				break
+		if hov != _last_hover_id:
+			_last_hover_id = hov
+			if _canvas != null:
+				_canvas.queue_redraw()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -165,24 +177,50 @@ func _on_gui_input(event: InputEvent) -> void:
 						if equip_selected():
 							p._play_click_sfx()
 						return
-	elif event is InputEventKey and _editing_alias:
+	elif event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo:
-			if ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_ESCAPE:
-				_editing_alias = false
-				p._save_profile()
-			elif ke.keycode == KEY_BACKSPACE:
-				if p.player_name.length() > 0:
-					p.player_name = p.player_name.substr(0, p.player_name.length() - 1)
+			if _editing_alias:
+				if ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_ESCAPE:
+					_editing_alias = false
+					p._save_profile()
+				elif ke.keycode == KEY_BACKSPACE:
+					if p.player_name.length() > 0:
+						p.player_name = p.player_name.substr(0, p.player_name.length() - 1)
+						p._sync_shell_identity()
+						p.queue_redraw()
+				elif ke.unicode >= 32 and ke.unicode < 127 and p.player_name.length() < 14:
+					p.player_name += char(ke.unicode).to_upper()
 					p._sync_shell_identity()
 					p.queue_redraw()
-			elif ke.unicode >= 32 and ke.unicode < 127 and p.player_name.length() < 14:
-				p.player_name += char(ke.unicode).to_upper()
-				p._sync_shell_identity()
-				p.queue_redraw()
-			if _canvas != null:
-				_canvas.queue_redraw()
-			_canvas.accept_event()
+				if _canvas != null:
+					_canvas.queue_redraw()
+				_canvas.accept_event()
+			else:
+				var tree: Dictionary = VaultModules.SKILL_TREES.get(_active_tree, {})
+				var nodes: Array = tree.get("nodes", [])
+				if ke.keycode == KEY_RIGHT and not nodes.is_empty():
+					select_node((_selected_node_idx + 1) % nodes.size())
+					p._play_click_sfx()
+					_canvas.accept_event()
+				elif ke.keycode == KEY_LEFT and not nodes.is_empty():
+					select_node(posmod(_selected_node_idx - 1, nodes.size()))
+					p._play_click_sfx()
+					_canvas.accept_event()
+				elif ke.keycode == KEY_BRACKETRIGHT:
+					var ti: int = VaultModules.TREE_KEYS.find(_active_tree)
+					select_tree(VaultModules.TREE_KEYS[(ti + 1) % VaultModules.TREE_KEYS.size()])
+					p._play_click_sfx()
+					_canvas.accept_event()
+				elif ke.keycode == KEY_BRACKETLEFT:
+					var ti2: int = VaultModules.TREE_KEYS.find(_active_tree)
+					select_tree(VaultModules.TREE_KEYS[posmod(ti2 - 1, VaultModules.TREE_KEYS.size())])
+					p._play_click_sfx()
+					_canvas.accept_event()
+				elif ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER:
+					if equip_selected():
+						p._play_click_sfx()
+					_canvas.accept_event()
 
 
 func _on_draw() -> void:
@@ -557,16 +595,20 @@ func _draw_bar(r: Rect2, pct: float, col: Color) -> void:
 
 
 func _draw_wrapped_text(text: String, pos: Vector2, max_w: float, line_h: float, fsize: int, col: Color, font: Font) -> void:
-	var words: PackedStringArray = text.split(" ")
-	var line: String = ""
-	var cy: float = pos.y
-	for w: String in words:
-		var test: String = w if line == "" else ("%s %s" % [line, w])
-		if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > max_w:
-			_canvas.draw_string(font, Vector2(pos.x, cy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
-			line = w
-			cy += line_h
-		else:
-			line = test
-	if line != "":
-		_canvas.draw_string(font, Vector2(pos.x, cy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+	var wkey: String = "%s:%d:%d" % [text, int(max_w), fsize]
+	if wkey != _cached_wrap_key:
+		_cached_wrap_key = wkey
+		_cached_wrap_lines.clear()
+		var words: PackedStringArray = text.split(" ")
+		var line: String = ""
+		for w: String in words:
+			var test: String = w if line == "" else ("%s %s" % [line, w])
+			if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > max_w and line != "":
+				_cached_wrap_lines.append(line)
+				line = w
+			else:
+				line = test
+		if line != "":
+			_cached_wrap_lines.append(line)
+	for i: int in range(_cached_wrap_lines.size()):
+		_canvas.draw_string(font, Vector2(pos.x, pos.y + float(i) * line_h), _cached_wrap_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
