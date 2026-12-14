@@ -317,6 +317,9 @@ func frame_data(vp_size: Vector2) -> Dictionary:
 		"brain_path_revealed": (b.is_enemy_path_revealed() if def else true),
 		"brain_telemetry_intercepted": (b.telemetry_intercepted if def else false),
 		"enemy_visual_pos": _game.enemy_visual_pos,
+		"multi_daemon_paths": (_game._multi_daemon.get_active_paths(_game.graph, _game.runtime) if (_game.get("_multi_daemon") != null and _game._multi_daemon.is_active()) else []),
+		"multi_daemon_threat_hops": (_game._multi_daemon.min_hops_to_exit(_game.graph, _game.runtime) if (_game.get("_multi_daemon") != null and _game._multi_daemon.is_active()) else -1),
+		"stage_label": (_game._multi_stage.get_stage_label() if _game.get("_multi_stage") != null else ""),
 	}
 
 

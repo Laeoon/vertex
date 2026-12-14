@@ -566,12 +566,10 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 	# 2. Perks / Herramientas en la Barra Superior (y <= 52.0)
 	if pos.y <= 52.0:
 		var current_mode := "heist"
-		if game != null and "level_key" in game and (str(game.level_key).begins_with("secret") or ("world" in game and str(game.world).find("secret") != -1)):
-			current_mode = "secret"
+		if defender_mode:
+			current_mode = "defender"
 		elif hacker_mode:
 			current_mode = "hacker"
-		elif defender_mode:
-			current_mode = "defender"
 
 		var is_fog: bool = false
 		var is_telem: bool = false
@@ -589,13 +587,13 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 			if r.grow(4.0).has_point(pos):
 				match p["id"]:
 					"scan":
-						if _tutorial_blocks("input"):
+						if _tutorial_blocks("scan"):
 							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 							return true
 						scan_requested.emit()
 						return true
 					"bypass", "escalate", "persist", "decoy":
-						if _tutorial_blocks("input"):
+						if _tutorial_blocks(str(p["id"])):
 							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 							return true
 						exploit_used.emit(p["id"])

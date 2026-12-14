@@ -97,14 +97,16 @@ func test_multi_daemon_controller() -> void:
 
 	var step1: Dictionary = ctrl.step_daemons(g, rt)
 	_assert(not bool(step1.get("breached", true)) and not bool(step1.get("all_contained", true)), "Step 1 advances 3 Daemons without instant breach")
+	var paths: Array[Dictionary] = ctrl.get_active_paths(g, rt)
+	_assert(paths.size() == 3, "MultiDaemonController exposes active paths for all 3 Daemons")
 
-	# Block all 3 exit gateways
-	rt.set_transit_cost(&"Exfil_RelayA", &"Exit_Exfil", INF)
-	rt.set_transit_cost(&"Exfil_RelayB", &"Exit_Exfil", INF)
-	rt.set_transit_cost(&"Fuzz_RelayA", &"Exit_Fuzz", INF)
-	rt.set_transit_cost(&"Fuzz_RelayB", &"Exit_Fuzz", INF)
-	rt.set_transit_cost(&"Cordon_RelayA", &"Exit_Cordon", INF)
-	rt.set_transit_cost(&"Cordon_RelayB", &"Exit_Cordon", INF)
+	# Block all 3 exit gateways (2 edges per wing = min-cut 6)
+	rt.set_transit_cost(&"Exfil_PortA", &"Exit_Exfil", INF)
+	rt.set_transit_cost(&"Exfil_PortB", &"Exit_Exfil", INF)
+	rt.set_transit_cost(&"Fuzz_ProxyA", &"Exit_Fuzz", INF)
+	rt.set_transit_cost(&"Fuzz_ProxyB", &"Exit_Fuzz", INF)
+	rt.set_transit_cost(&"Cordon_BusA", &"Exit_Cordon", INF)
+	rt.set_transit_cost(&"Cordon_BusB", &"Exit_Cordon", INF)
 	_assert(ctrl.check_all_contained(g, rt), "Blocking all 3 branches contains EXFIL, FUZZ, and CORDON")
 
 

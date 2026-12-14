@@ -171,11 +171,14 @@ func block_edge(edge_key: String) -> void:
 	selected_edge = edge_key
 	GameLogger.debug("DefenderBrain", "DEFENSOR bloquea: %s (%d totales)" % [edge_key, defender_blocks_total_used])
 
-	if ping_pong_mode:
-		# En modo Ping-Pong, cada bloqueo resuelve inmediatamente el turno y activa al atacante
+	if ping_pong_mode and not _is_multi_daemon_active():
+		# En modo Ping-Pong (1v1), cada bloqueo resuelve inmediatamente el turno y activa al atacante
 		resolve_turn()
 	else:
 		var remaining: int = defender_blocks_per_turn - defender_blocks_placed
+		if _is_multi_daemon_active() and remaining <= 0:
+			resolve_turn()
+			return
 		var feedback: String = "✅ Arista bloqueada"
 		if is_in_path:
 			feedback += " (ruta principal cortada!)"
@@ -189,6 +192,10 @@ func block_edge(edge_key: String) -> void:
 			feedback += " — [Enter] para resolver"
 		message.emit(feedback)
 		state_changed.emit()
+
+
+func _is_multi_daemon_active() -> bool:
+	return _game != null and _game.get("_multi_daemon") != null and _game._multi_daemon.is_active()
 
 
 func resolve_turn() -> void:
@@ -226,14 +233,19 @@ func resolve_turn() -> void:
 	if _game.game_over:
 		return
 
-	# Si el atacante no puede alcanzar el objetivo Y no tiene aristas que atravesar, el asedio colapsa
-	var post_check: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, target_check, _runtime)
-	if not post_check.get("reachable", false) and enemy_bypasses <= 0:
-		# Aceleración por contención absoluta sin salida
-		forensics_trace = minf(100.0, forensics_trace + 25.0)
-		if forensics_trace >= 100.0:
-			_win("¡Atacante totalmente aislado! Rastreando y neutralizando enlace hostil.")
+	if _is_multi_daemon_active():
+		if _game._multi_daemon.check_all_contained(_graph, _runtime):
+			_win("¡Tríada contenida! EXFIL, FUZZ y CORDON fueron aislados del perímetro.")
 			return
+	else:
+		# Si el atacante no puede alcanzar el objetivo Y no tiene aristas que atravesar, el asedio colapsa
+		var post_check: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, target_check, _runtime)
+		if not post_check.get("reachable", false) and enemy_bypasses <= 0:
+			# Aceleración por contención absoluta sin salida
+			forensics_trace = minf(100.0, forensics_trace + 25.0)
+			if forensics_trace >= 100.0:
+				_win("¡Atacante totalmente aislado! Rastreando y neutralizando enlace hostil.")
+				return
 
 	# Resetear estado del turno
 	defender_blocks_placed = 0
@@ -419,7 +431,9 @@ func quarantine_node(node_id: StringName) -> void:
 	message.emit(feedback)
 	state_changed.emit()
 
-	if ping_pong_mode:
+	if ping_pong_mode and not _is_multi_daemon_active():
+		resolve_turn()
+	elif _is_multi_daemon_active() and defender_blocks_placed >= defender_blocks_per_turn:
 		resolve_turn()
 
 
@@ -525,7 +539,9 @@ func anchor_golden_node(node_id: StringName) -> void:
 	if forensics_trace >= 100.0:
 		_win("¡Rastreo EDR completado! Origen del ataque neutralizado.")
 		return
-	if ping_pong_mode:
+	if ping_pong_mode and not _is_multi_daemon_active():
+		resolve_turn()
+	elif _is_multi_daemon_active() and defender_blocks_placed >= defender_blocks_per_turn:
 		resolve_turn()
 
 
@@ -585,7 +601,9 @@ func place_firewall(node_id: StringName) -> void:
 	message.emit(feedback)
 	state_changed.emit()
 
-	if ping_pong_mode:
+	if ping_pong_mode and not _is_multi_daemon_active():
+		resolve_turn()
+	elif _is_multi_daemon_active() and defender_blocks_placed >= defender_blocks_per_turn:
 		resolve_turn()
 
 

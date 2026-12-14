@@ -299,6 +299,10 @@ func _ready() -> void:
 
 	reset_pan_zoom()
 	_start_level_music()
+	if SceneParams.pending_intro_cinematic_id != "":
+		var pending_cid: String = SceneParams.pending_intro_cinematic_id
+		SceneParams.pending_intro_cinematic_id = ""
+		call_deferred("play_codec_cinematic", pending_cid, true)
 
 
 func _start_level_music() -> void:
@@ -307,12 +311,10 @@ func _start_level_music() -> void:
 	var am = get_node_or_null("/root/AudioManager")
 	if am == null:
 		return
-	var world_id: String = ""
-	if hacker_mode:
-		world_id = "hacker"
-	else:
-		var loc_info: Dictionary = LevelRegistryClass.find_level(level_key)
-		world_id = loc_info.get("world", "heist")
+	var loc_info: Dictionary = LevelRegistryClass.find_level(level_key)
+	var world_id: String = str(loc_info.get("world", ""))
+	if world_id.is_empty():
+		world_id = "hacker" if hacker_mode else ("cybersecurity" if defender_mode else "heist")
 
 	var is_boss_level: bool = level_key.ends_with("n5") or level_key.ends_with("_5")
 	if not is_boss_level:
@@ -331,7 +333,12 @@ func _start_level_music() -> void:
 func reset_state() -> void:
 	topology_pan = Vector2.ZERO
 	topology_zoom = 1.0
-	_game_state.reset_state()
+	if _multi_stage != null and _multi_stage.stage_index > 0:
+		_multi_stage.reset_to_first_stage(self)
+		_game_state.load_graph()
+	else:
+		_game_state.reset_state()
+	reset_pan_zoom()
 	_overlay_shown_for_game_over = false
 	if _game_over_overlay != null:
 		_game_over_overlay.hide_overlay()
@@ -618,6 +625,7 @@ func _advance_multi_stage() -> void:
 	if _multi_stage == null:
 		return
 	var stage: Dictionary = _multi_stage.advance_stage(self)
+	reset_pan_zoom()
 	var cid: String = str(stage.get("cinematic_id", ""))
 	if cid != "":
 		play_codec_cinematic(cid, false)

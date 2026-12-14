@@ -69,3 +69,31 @@ func step_daemons(graph: Resource, runtime: RefCounted) -> Dictionary:
 		"all_contained": all_contained,
 		"moved": moved
 	}
+
+
+func get_active_paths(graph: Resource, runtime: RefCounted) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if graph == null or runtime == null:
+		return out
+	for d: Dictionary in daemons:
+		var cur: StringName = d.get("pos", &"")
+		var tgt: StringName = d.get("target", &"")
+		var res: Dictionary = DefensivePathfinderClass.find_path_with_cost(graph, cur, tgt, runtime)
+		var reachable: bool = bool(res.get("reachable", false))
+		var path: Array = res.get("path", []) if reachable else []
+		out.append({
+			"id": str(d.get("id", "DAEMON")),
+			"color": d.get("color", Color("#FF2E88")),
+			"path": path,
+			"contained": (not reachable) or path.size() < 2
+		})
+	return out
+
+
+func min_hops_to_exit(graph: Resource, runtime: RefCounted) -> int:
+	var best: int = 99
+	for p: Dictionary in get_active_paths(graph, runtime):
+		var path: Array = p.get("path", [])
+		if path.size() >= 2:
+			best = mini(best, path.size() - 1)
+	return 0 if best == 99 else best

@@ -14,7 +14,7 @@ Cargar al crear, auditar o rebalancear niveles de VERTEX en `heist`, `hacker`, `
 ## Hard Rules
 
 - **Schemas y Registro:** Mantener compatibilidad total con `LevelLoaderV2` (v1 `*.json` + `.tres` y v2 `*.level.json`) y registrar cada nivel en `juego/system/level_registry.gd`. Declarar siempre `par_turnos` junto con `par_coste` (`par_coste: 0.0` en niveles Defender; `test_levels_data.gd` falla si falta uno).
-- **Escala Realista `1..10` (3 Actos):** Acto I (`heist`, `hacker`, `cybersecurity`) en `1..5/10`; Sector 0 en `5..6/10`; Acto II en `5..8/10`; Acto III en `7..10/10` (`10/10` exclusivo del jefe final). Marcar jefes con `"is_boss": true` (nunca atar música de jefe a `difficulty`).
+- **Escala Realista `1..10` (3 Actos):** Acto I (`heist`, `hacker`, `cybersecurity`) en `1..5/10` (`5/10` jefes de Acto I); Sector 0 en `5..6/10`; Acto II en `4..7/10`; Acto III en `6..10/10` (`10/10` exclusivo del jefe final). Marcar jefes con `"is_boss": true` (nunca atar música de jefe a `difficulty`).
 - **Doctrina Determinista:** Exposición determinista `0..100` en `PursuitSystem` (`-10` en nodos seguros); desempate determinista en `DefenderBrain` bajo `fog_of_war`; `max_firewalls = 1` sin victoria instantánea en turno 0; `min_cut >= 2` (o exploit viable) cuando la IA bloquea; sigilo `noise < 60%` para `3★` en Hacker.
 - **Separación Espacial y Copy:** Mantener separación mínima de `24.0 px` entre nodos (celdas únicas en v2) y redactar textos canónicos en español neutro formal sin modismos ni regionalismos.
 - **Preservar Contratos Congelados:** Antes de editar niveles existentes, verificar `references/balance-contracts.md`.

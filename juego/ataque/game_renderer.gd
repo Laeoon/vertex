@@ -133,7 +133,7 @@ static func get_top_perk_rects(
 	extra_context: Dictionary = {}
 ) -> Array[Dictionary]:
 	var pills_info: Array[Dictionary] = []
-	if mode == "hacker" or mode == "secret":
+	if mode == "hacker":
 		var exps: Dictionary = hacker_state.get("exploits", {}) if hacker_state.has("exploits") else hacker_state
 		var byp_cnt: int = exps.get("bypass", 0)
 		var esc_cnt: int = exps.get("escalate", 0)
@@ -293,28 +293,60 @@ func draw_frame(d: Dictionary) -> void:
 	var free_wps: bool = bool(d.get("free_order_waypoints", false))
 	var vis_wps: Array = d.get("visited_waypoints", []) as Array
 	draw_edges(d.graph, d.node_positions, d.blocked_edges, d.blocked_keys, visible_trail, d.node_radius, d.game_over, d.brain_hovered_edge if d.defender_mode else "", d.brain_enemy_path if should_draw_enemy_path else [], d.turn, d.unblock_flash_time, d.unblock_flash_edge, hidden_nodes, d.player_pos, d.selected_neighbor, is_secret_sector, mode, telegraphed_edge, active_loadout)
+	var m_daemons: Array = d.get("multi_daemons", [])
+	var has_multi_daemons: bool = not m_daemons.is_empty()
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
 		var enemy_start_node: StringName = d.graph.nodes[0].id if d.graph != null and d.graph.nodes.size() > 0 else &""
 		if d.get("enemy_start_node", &"") != &"":
 			enemy_start_node = d.get("enemy_start_node")
 		var enemy_vis: Vector2 = d.get("enemy_visual_pos", Vector2.ZERO)
-		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], [], d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, d.brain_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, d.brain_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector, active_loadout)
-		if should_draw_enemy_path and d.brain_enemy_path.size() >= 2:
+		var legacy_enemy_pos: StringName = &"" if has_multi_daemons else d.brain_enemy_pos
+		draw_nodes(d.graph, d.node_positions, &"", d.brain_enemy_target, [], [], d.node_radius, d.game_over, d.alerted_nodes, &"", d.scan_results, d.waypoints, -1, d.brain_firewalls, legacy_enemy_pos, d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, enemy_vis, false, true, legacy_enemy_pos, d.get("brain_quarantined_nodes", {}), q_mode_active, enemy_start_node, d.brain_enemy_target, is_secret_sector, active_loadout)
+		if has_multi_daemons and should_draw_enemy_path:
+			for mdp_raw in d.get("multi_daemon_paths", []):
+				if not (mdp_raw is Dictionary):
+					continue
+				var mdp: Dictionary = mdp_raw
+				var mpath: Array = mdp.get("path", [])
+				if mpath.size() >= 2:
+					var mcol: Color = mdp.get("color", BrandClass.ENEMY)
+					for pi in range(mpath.size() - 1):
+						var p1_v: Variant = d.node_positions.get(StringName(str(mpath[pi])), null)
+						var p2_v: Variant = d.node_positions.get(StringName(str(mpath[pi + 1])), null)
+						if p1_v != null and p2_v != null:
+							_canvas.draw_line(p1_v as Vector2, p2_v as Vector2, BrandClass.with_alpha(mcol, 0.55), 3.0, true)
+		elif should_draw_enemy_path and d.brain_enemy_path.size() >= 2:
 			draw_optimal_overlay(d.brain_enemy_path, d.node_positions, d.node_radius, d.graph, hidden_nodes)
 	else:
 		var active_persists: Dictionary = d.get("hacker_state", {}).get("active_persists", {}) as Dictionary
 		draw_nodes(d.graph, d.node_positions, d.player_pos, d.target, d.neighbors, visible_trail, d.node_radius, d.game_over, d.alerted_nodes, d.selected_neighbor, d.scan_results, d.waypoints, d.waypoint_idx, {}, &"", d.enemy_move_flash_time, d.bonus_nodes, d.bonus_visitados, hidden_nodes, d.get("player_visual_pos", Vector2.ZERO), d.get("is_moving", false), false, &"", {}, false, &"", &"", is_secret_sector, active_loadout, active_persists, vis_wps, free_wps)
 
 	draw_pursuers(d.pursuers, d.node_positions, d.node_radius)
-	var m_daemons: Array = d.get("multi_daemons", [])
+	# Agrupar posiciones compartidas de Daemons para separarlos radialmente sin apilarlos
+	var pos_groups: Dictionary = {}
+	for md_raw in m_daemons:
+		if md_raw is Dictionary:
+			var pk: StringName = (md_raw as Dictionary).get("pos", &"")
+			if not pos_groups.has(pk):
+				pos_groups[pk] = 0
+			pos_groups[pk] = int(pos_groups[pk]) + 1
+	var pos_seen: Dictionary = {}
 	for md_raw in m_daemons:
 		if not (md_raw is Dictionary):
 			continue
 		var md: Dictionary = md_raw
 		var md_pos_key: StringName = md.get("pos", &"")
 		if d.node_positions.has(md_pos_key):
-			var md_pos: Vector2 = d.node_positions[md_pos_key]
+			var base_pos: Vector2 = d.node_positions[md_pos_key]
+			var group_sz: int = int(pos_groups.get(md_pos_key, 1))
+			var slot_i: int = int(pos_seen.get(md_pos_key, 0))
+			pos_seen[md_pos_key] = slot_i + 1
+			var offset: Vector2 = Vector2.ZERO
+			if group_sz > 1:
+				var ang: float = -PI * 0.5 + TAU * (float(slot_i) / float(group_sz))
+				offset = Vector2(cos(ang), sin(ang)) * 22.0
+			var md_pos: Vector2 = base_pos + offset
 			var md_col: Color = md.get("color", BrandClass.ENEMY)
 			var is_cont: bool = bool(md.get("contained", false))
 			var draw_col: Color = BrandClass.TEXT_DIM if is_cont else md_col
@@ -326,12 +358,13 @@ func draw_frame(d: Dictionary) -> void:
 				md_key = "daemon_cordon"
 			var md_tex: Texture2D = CosmeticCatalogClass.get_tactical_texture(md_key)
 			if md_tex != null:
-				var m_sz: float = d.node_radius * 2.2
-				_canvas.draw_circle(md_pos, d.node_radius + 6.0, BrandClass.with_alpha(draw_col, 0.25))
+				var m_sz: float = d.node_radius * 2.1
+				_canvas.draw_circle(md_pos, d.node_radius + 5.0, BrandClass.with_alpha(draw_col, 0.22))
 				_canvas.draw_texture_rect(md_tex, Rect2(md_pos - Vector2(m_sz * 0.5, m_sz * 0.6), Vector2(m_sz, m_sz)), false, BrandClass.with_alpha(Color.WHITE, 0.45 if is_cont else 1.0))
-			_canvas.draw_arc(md_pos, d.node_radius + 7.0, 0.0, TAU, 24, draw_col, 2.2)
+			_canvas.draw_arc(md_pos, d.node_radius + 6.0, 0.0, TAU, 24, draw_col, 2.2)
 			if font != null:
-				_canvas.draw_string(font, md_pos + Vector2(-24.0, -d.node_radius - 16.0), str(md.get("id", "DAEMON")), HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, draw_col)
+				var d_tag: String = str(md.get("id", "DAEMON")) + (" [OK]" if is_cont else "")
+				_canvas.draw_string(font, md_pos + Vector2(-34.0, -d.node_radius - 14.0), d_tag, HORIZONTAL_ALIGNMENT_CENTER, 68.0, 10, draw_col)
 	if d.show_optimal_overlay:
 		var pulse_timer: float = float(d.get("optimal_overlay_timer", 3.5))
 		var pulse_alpha: float = clampf(pulse_timer / 0.8, 0.15, 1.0) if pulse_timer > 0.0 else 1.0
@@ -389,9 +422,13 @@ func draw_frame(d: Dictionary) -> void:
 	if d.defender_mode:
 		var q_mode_active: bool = d.get("quarantine_mode", false)
 		var threat_hops := 3
-		var e_path: Array = d.get("brain_enemy_path", [])
-		if e_path.size() > 1:
-			threat_hops = e_path.size() - 1
+		var md_hops: int = int(d.get("multi_daemon_threat_hops", -1))
+		if md_hops >= 0:
+			threat_hops = md_hops
+		else:
+			var e_path: Array = d.get("brain_enemy_path", [])
+			if e_path.size() > 1:
+				threat_hops = e_path.size() - 1
 		draw_defender_hud(d.vp_size, d.turn, d.brain_blocks_placed, d.brain_blocks_per_turn, d.brain_enemy_pos, d.brain_enemy_target, d.max_turns, d.brain_min_cut, d.blocked_edges, d.brain_firewalls, d.brain_firewall_mode, d.get("brain_forensics_trace", 0.0), d.get("brain_quarantined_nodes", {}), d.get("brain_fog_of_war", false), d.get("brain_telemetry_intercepted", false), q_mode_active, d.get("node_cache", {}), {
 			"threat_hops": threat_hops,
 			"par_turnos": int(d.get("par_turnos", 0)),
@@ -688,12 +725,13 @@ func draw_hud(
 		_draw_numeric_chip(Vector2(chip_x + w1 + 8.0, 10.0), "COSTE", coste_str, coste_col)
 
 	# 2. Center Cluster: ALL Perks / Tools in Top Bar (y = 8.0, height = 36.0)
-	var top_perks := get_top_perk_rects(vp_size, mode, false, false, font, font_size, hacker_state, extra_hud_data)
+	var perk_mode: String = "hacker" if hacker_mode else "heist"
+	var top_perks := get_top_perk_rects(vp_size, perk_mode, false, false, font, font_size, hacker_state, extra_hud_data)
 	for p in top_perks:
 		var is_act := false
 		if p.get("is_action", true) == false:
 			is_act = true
-		elif hacker_mode or is_secret:
+		elif hacker_mode:
 			if p["id"] == "scan":
 				is_act = true
 			else:
