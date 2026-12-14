@@ -96,17 +96,6 @@ func _ready() -> void:
 	var qa_panel: Node = get_node_or_null("/root/QaPanel")
 	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
 		qa_panel.qa_state_changed.connect(_on_qa_state_changed)
-
-
-func _exit_tree() -> void:
-	var qa_panel: Node = get_node_or_null("/root/QaPanel")
-	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
-		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
-
-
-func _on_qa_state_changed() -> void:
-	progress = ProgressUtil.cargar_progreso()
-	queue_redraw()
 	small_font_size = maxi(10, font_size - 2)
 
 	_cinematic_overlay = CinematicOverlayClass.new()
@@ -139,6 +128,17 @@ func _on_qa_state_changed() -> void:
 	_entrance_anim = 0.0
 	_calculate_act_rects(_get_viewport_size())
 	call_deferred("_prewarm_current_act_caches")
+
+
+func _exit_tree() -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
+		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
+
+
+func _on_qa_state_changed() -> void:
+	progress = ProgressUtil.cargar_progreso()
+	queue_redraw()
 
 
 func setup(p_world_id: String) -> void:

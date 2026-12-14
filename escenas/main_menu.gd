@@ -56,17 +56,6 @@ func _ready() -> void:
 	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
 		qa_panel.qa_state_changed.connect(_on_qa_state_changed)
 
-
-func _exit_tree() -> void:
-	var qa_panel: Node = get_node_or_null("/root/QaPanel")
-	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
-		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
-
-
-func _on_qa_state_changed() -> void:
-	progress = ProgressUtil.cargar_progreso()
-	queue_redraw()
-
 	_main_items = [
 		{"label": loc("menu.play"), "desc": loc("menu.play_desc"), "action": "play", "icon_path": "res://assets/icons/menu_play.png", "icon_tex": null, "vector_icon": "play"},
 		{"label": loc("menu.options"), "desc": loc("menu.options_desc"), "action": "options", "icon_path": "res://assets/icons/menu_options.png", "icon_tex": null, "vector_icon": "options"},
@@ -193,6 +182,17 @@ func _on_qa_state_changed() -> void:
 	var am = get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("play_menu_music"):
 		am.play_menu_music()
+	queue_redraw()
+
+
+func _exit_tree() -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
+		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
+
+
+func _on_qa_state_changed() -> void:
+	progress = ProgressUtil.cargar_progreso()
 	queue_redraw()
 
 
@@ -989,4 +989,3 @@ func _draw_bottom_dock(vp: Vector2, alpha: float, ox: float) -> void:
 	var ver_text := "VERTEX v0.7.1  |  ONLINE"
 	var ver_size := font.get_string_size(ver_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2)
 	draw_string(font, Vector2(dock_rect.position.x + dock_w - ver_size.x - 16, dock_y + 27), ver_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.with_alpha(BrandClass.ACCENT, alpha * 0.7))
-
