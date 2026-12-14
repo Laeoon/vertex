@@ -137,6 +137,12 @@ func _ready() -> void:
 		qa_panel.qa_state_changed.connect(_on_qa_state_changed)
 
 
+func _exit_tree() -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
+		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
+
+
 func _on_qa_state_changed() -> void:
 	_active_slot = SlotManagerClass.get_active_slot()
 	_load_profile()

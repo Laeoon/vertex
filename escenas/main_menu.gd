@@ -54,10 +54,18 @@ func _ready() -> void:
 	big_font_size = font_size + 14
 	var qa_panel: Node = get_node_or_null("/root/QaPanel")
 	if qa_panel != null and qa_panel.has_signal("qa_state_changed"):
-		qa_panel.qa_state_changed.connect(func() -> void:
-			progress = ProgressUtil.cargar_progreso()
-			queue_redraw()
-		)
+		qa_panel.qa_state_changed.connect(_on_qa_state_changed)
+
+
+func _exit_tree() -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_signal("qa_state_changed") and qa_panel.qa_state_changed.is_connected(_on_qa_state_changed):
+		qa_panel.qa_state_changed.disconnect(_on_qa_state_changed)
+
+
+func _on_qa_state_changed() -> void:
+	progress = ProgressUtil.cargar_progreso()
+	queue_redraw()
 
 	_main_items = [
 		{"label": loc("menu.play"), "desc": loc("menu.play_desc"), "action": "play", "icon_path": "res://assets/icons/menu_play.png", "icon_tex": null, "vector_icon": "play"},
@@ -216,6 +224,9 @@ func _get_back_button_rect(_vp: Vector2) -> Rect2:
 
 func _input(event: InputEvent) -> void:
 	if _transitioning or SceneTransition.is_transitioning():
+		return
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
 		return
 
 	if event is InputEventKey and event.pressed:

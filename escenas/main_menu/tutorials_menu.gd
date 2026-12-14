@@ -85,6 +85,9 @@ func _get_current_lessons() -> Array:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	var vp_size: Vector2 = get_viewport_rect().size
 	var back_rect := Rect2(40.0, vp_size.y - 48.0, 180.0, 32.0)
 

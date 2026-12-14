@@ -144,6 +144,9 @@ func sync_state() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var qa_panel: Node = get_node_or_null("/root/QaPanel")
+	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
 	sync_state()
 
 	# Interceptar input si la terminal está abierta o si se presiona [~] / [T] / [F1]

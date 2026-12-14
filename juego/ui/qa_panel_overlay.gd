@@ -35,6 +35,8 @@ var _cin_preview_layer: CanvasLayer = null
 var _cin_preview_overlay: Control = null
 var _ui_built: bool = false
 var _btn_style_cache: Dictionary = {}
+var _tab_dirty: Array[bool] = [true, true, true, true, true]
+var _refresh_pending: bool = false
 
 
 func _ready() -> void:
@@ -53,7 +55,24 @@ func open() -> void:
 	if not _ui_built:
 		_build_ui()
 	_root_backdrop.visible = true
-	refresh()
+	var cur_tab: int = _tabs.current_tab if _tabs != null else 0
+	if cur_tab >= 0 and cur_tab < _tab_dirty.size() and _tab_dirty[cur_tab]:
+		refresh()
+	else:
+		_update_header_only()
+
+
+func _mark_all_tabs_dirty() -> void:
+	for i in range(_tab_dirty.size()):
+		_tab_dirty[i] = true
+
+
+func _update_header_only() -> void:
+	if not _ui_built or _header_slot_label == null:
+		return
+	var prog: Dictionary = ProgressUtilClass.cargar_progreso()
+	var active_slot: int = SlotManagerClass.get_active_slot()
+	_header_slot_label.text = "SLOT %d  |  %d*" % [active_slot, int(prog.get("total_stars", 0))]
 
 
 func close() -> void:
@@ -72,21 +91,24 @@ func _input(event: InputEvent) -> void:
 	if _cin_preview_overlay != null and is_instance_valid(_cin_preview_overlay):
 		return
 
+	var vp := get_viewport()
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
 			if k.keycode == KEY_F9 and QaRootServiceClass.is_authenticated():
 				toggle()
-				get_viewport().set_input_as_handled()
+				if vp != null:
+					vp.set_input_as_handled()
 				return
 			if is_open() and k.keycode == KEY_ESCAPE:
 				close()
-				get_viewport().set_input_as_handled()
+				if vp != null:
+					vp.set_input_as_handled()
 				return
 
-	# Mientras el panel está abierto, consumir teclas/clicks para que no filtren a la escena inferior
-	if is_open() and event is InputEventKey:
-		get_viewport().set_input_as_handled()
+	# Mientras el panel está abierto, consumir teclas para que no filtren a la escena inferior
+	if is_open() and event is InputEventKey and vp != null:
+		vp.set_input_as_handled()
 
 
 func apply_shell_side_effects(side_effects: Dictionary) -> void:
@@ -95,6 +117,7 @@ func apply_shell_side_effects(side_effects: Dictionary) -> void:
 	if bool(side_effects.get("close_qa_panel", false)):
 		close()
 	if bool(side_effects.get("reload_state", false)):
+		_mark_all_tabs_dirty()
 		if is_open():
 			refresh()
 		qa_state_changed.emit()
@@ -210,7 +233,10 @@ func _build_ui() -> void:
 	_header_slot_label.add_theme_font_size_override("font_size", 14)
 	header.add_child(_header_slot_label)
 
-	var btn_refresh := _make_btn("REFRESCAR", ACCENT_CYAN, func() -> void: refresh())
+	var btn_refresh := _make_btn("REFRESCAR", ACCENT_CYAN, func() -> void:
+		_mark_all_tabs_dirty()
+		refresh()
+	)
 	header.add_child(btn_refresh)
 
 	var btn_close := _make_btn("CERRAR [ESC]", ACCENT_RED, func() -> void: close())
@@ -229,23 +255,24 @@ func _build_ui() -> void:
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_child(_tabs)
 
-	_tab_worlds_box = _add_scroll_tab("MUNDOS / NIVELES")
-	_tab_tuts_box = _add_scroll_tab("TUTORIALES")
-	_tab_enc_box = _add_scroll_tab("BÓVEDA .ENC")
-	_tab_cin_box = _add_scroll_tab("CINEMÁTICAS")
-	_tab_slots_box = _add_scroll_tab("SLOTS / PARTIDA")
-	_tabs.tab_changed.connect(func(_idx: int) -> void:
-		if is_open():
+	_tab_worlds_box = _add_scroll_tab("TabWorlds", "MUNDOS / NIVELES")
+	_tab_tuts_box = _add_scroll_tab("TabTutorials", "TUTORIALES")
+	_tab_enc_box = _add_scroll_tab("TabEnc", "BOVEDA .ENC")
+	_tab_cin_box = _add_scroll_tab("TabCinematics", "CINEMATICAS")
+	_tab_slots_box = _add_scroll_tab("TabSlots", "SLOTS / PARTIDA")
+	_tabs.tab_changed.connect(func(tab_idx: int) -> void:
+		if is_open() and tab_idx >= 0 and tab_idx < _tab_dirty.size() and _tab_dirty[tab_idx]:
 			refresh()
 	)
 
 
-func _add_scroll_tab(tab_title: String) -> VBoxContainer:
+func _add_scroll_tab(node_name: String, tab_title: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
-	scroll.name = tab_title
+	scroll.name = node_name
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.add_child(scroll)
+	_tabs.set_tab_title(_tabs.get_tab_count() - 1, tab_title)
 
 	var inner := VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -297,6 +324,7 @@ func _clear_box(box: VBoxContainer) -> void:
 func _notify_mutated(msg: String) -> void:
 	if _status_label != null:
 		_status_label.text = "[QA] " + msg
+	_mark_all_tabs_dirty()
 	refresh()
 	qa_state_changed.emit()
 
@@ -311,6 +339,8 @@ func refresh() -> void:
 	_header_slot_label.text = "SLOT %d  |  %d*" % [active_slot, int(prog.get("total_stars", 0))]
 
 	var cur_tab: int = _tabs.current_tab if _tabs != null else 0
+	if cur_tab >= 0 and cur_tab < _tab_dirty.size():
+		_tab_dirty[cur_tab] = false
 	match cur_tab:
 		0:
 			_rebuild_worlds_tab(prog)
@@ -327,12 +357,14 @@ func refresh() -> void:
 func _rebuild_worlds_tab(prog: Dictionary) -> void:
 	_clear_box(_tab_worlds_box)
 	var worlds: Array[Dictionary] = QaRootServiceClass.get_worlds_catalog()
+	var qa_ovs: Dictionary = prog.get("qa_overrides", {}) as Dictionary
 
 	for w: Dictionary in worlds:
 		var wid: String = str(w["world_id"])
 		var title: String = str(w["title"])
 		var unlocked: bool = ProgressUtilClass.is_world_unlocked(wid, prog)
-		var ov: String = QaRootServiceClass.get_world_override(wid)
+		var ov_key: String = "sector0_override" if (wid == "secret" or wid == "sector0") else ("world_" + wid)
+		var ov: String = str(qa_ovs.get(ov_key, ""))
 
 		var w_row := HBoxContainer.new()
 		w_row.add_theme_constant_override("separation", 8)
@@ -340,7 +372,7 @@ func _rebuild_worlds_tab(prog: Dictionary) -> void:
 
 		var lbl := Label.new()
 		var ov_tag: String = (" [QA:%s]" % ov.to_upper()) if not ov.is_empty() else " [AUTO]"
-		lbl.text = "> %s (%s) — %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag]
+		lbl.text = "> %s (%s) - %s%s" % [title, wid, "ABIERTO" if unlocked else "BLOQUEADO", ov_tag]
 		lbl.add_theme_color_override("font_color", ACCENT_GREEN if unlocked else ACCENT_RED)
 		lbl.add_theme_font_size_override("font_size", 14)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -411,7 +443,7 @@ func _rebuild_tutorials_tab(prog: Dictionary) -> void:
 
 	bulk.add_child(_make_btn("COMPLETAR TODOS LOS TUTORIALES", ACCENT_GREEN, func() -> void:
 		QaRootServiceClass.set_all_tutorials(true)
-		_notify_mutated("Todos los tutoriales completados (3★).")
+		_notify_mutated("Todos los tutoriales completados (3*).")
 	))
 	bulk.add_child(_make_btn("RESETEAR TODOS LOS TUTORIALES", ACCENT_RED, func() -> void:
 		QaRootServiceClass.set_all_tutorials(false)
@@ -477,7 +509,7 @@ func _rebuild_enc_tab(prog: Dictionary) -> void:
 		_tab_enc_box.add_child(row)
 
 		var lbl := Label.new()
-		lbl.text = "#%02d [A%d] %s — %s" % [idx, act_num, fname, title]
+		lbl.text = "#%02d [A%d] %s - %s" % [idx, act_num, fname, title]
 		lbl.add_theme_color_override("font_color", ACCENT_GREEN if decrypted else (ACCENT_CYAN if discovered else TEXT_MUTED))
 		lbl.add_theme_font_size_override("font_size", 12)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -607,8 +639,8 @@ func _rebuild_slots_tab() -> void:
 		var hs: Variant = game_node.get("hacker_state")
 		if hs is Dictionary:
 			(hs as Dictionary)["noise"] = 0
-		if game_node.get("exposure") != null:
-			game_node.set("exposure", 0.0)
+		if game_node.get("exposure_level") != null:
+			game_node.set("exposure_level", 0)
 		if game_node.has_method("queue_redraw"):
 			game_node.queue_redraw()
 		_notify_mutated("Ruido y exposición reiniciados a 0%.")
