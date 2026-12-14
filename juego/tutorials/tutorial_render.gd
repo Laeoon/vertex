@@ -64,11 +64,29 @@ func _wrap_text(text: String, max_width: float, fsize: int) -> Array[String]:
 ## Puerto del viejo tutorial_player._get_action_short_name().
 func _get_action_short_name(action_type: String) -> String:
 	## Nombre corto y legible de una acción requerida (Rail 2 del Slice 3.8 v2).
+	if action_type.begins_with("move_to:"):
+		return "IR A " + action_type.trim_prefix("move_to:")
 	match action_type:
 		"move":
 			return "MOVERSE"
 		"scan":
-			return "ESCANEAR"
+			return "SCAN [X]"
+		"bypass":
+			return "BYPASS [1]"
+		"escalate":
+			return "ESCALATE [2]"
+		"persist":
+			return "PERSIST [3]"
+		"decoy", "honeypot":
+			return "DECOY [4]"
+		"block_edge":
+			return "BLOQUEAR ARISTA"
+		"quarantine":
+			return "CUARENTENA [3]"
+		"show_route":
+			return "RUTA ÓPTIMA [P]"
+		"radar":
+			return "RADAR [4]"
 		"input":
 			return "ACCIÓN"
 		_:
@@ -78,25 +96,41 @@ func _get_action_short_name(action_type: String) -> String:
 ## Puerto del viejo tutorial_player._get_action_key_hint().
 func _get_action_key_hint(action_type: String) -> String:
 	## Pista de tecla/gesto para una acción requerida (Rail 2 del Slice 3.8 v2).
+	if action_type.begins_with("move_to:"):
+		return "Haz clic en %s o usa [Tab] + [Enter]" % action_type.trim_prefix("move_to:")
 	match action_type:
 		"move":
-			return "Haz clic en un nodo o usa [Tab] + [Enter]"
+			return "Haz clic en un nodo verde o usa [Tab] + [Enter]"
 		"scan":
-			return "Presiona [X] para escanear"
+			return "Selecciona el nodo y pulsa [X] o [X] SCAN arriba"
+		"bypass":
+			return "Selecciona el nodo y pulsa [1] o [1] BYPASS arriba"
+		"escalate":
+			return "Selecciona el nodo y pulsa [2] o [2] ESCALATE arriba"
+		"persist":
+			return "Selecciona el nodo y pulsa [3] o [3] PERSIST arriba"
+		"decoy", "honeypot":
+			return "Selecciona el nodo y pulsa [4] o [4] DECOY arriba"
+		"block_edge":
+			return "Haz clic sobre la arista brillante para cortarla"
+		"quarantine":
+			return "Pulsa [3] y haz clic en el nodo a aislar"
+		"show_route":
+			return "Pulsa [P] para proyectar la ruta óptima"
+		"radar":
+			return "Pulsa [4] para revelar la ruta del intruso"
 		_:
 			return ""
 
 
-## Puerto del viejo tutorial_player._get_next_button_rect(), parametrizado
-## en panel_rect en vez de leer el estado del player (el vp_size del original
-## era una local muerta: nunca se usaba).
+## Puerto del viejo tutorial_player._get_next_button_rect().
 func _get_next_button_rect(panel_rect: Rect2, vp_size: Vector2 = Vector2.ZERO) -> Rect2:
 	var btn_w: float = 130.0
-	var btn_h: float = 36.0
+	var btn_h: float = 34.0
 	var margin: float = 20.0
-	var btn_y: float = panel_rect.position.y + panel_rect.size.y + 12.0
+	var btn_y: float = panel_rect.position.y + panel_rect.size.y + 10.0
 	if vp_size.y > 0.0:
-		btn_y = min(btn_y, vp_size.y - btn_h - 64.0)
+		btn_y = min(btn_y, vp_size.y - btn_h - 98.0)
 	var btn_pos: Vector2 = Vector2(
 		panel_rect.position.x + panel_rect.size.x - btn_w - margin,
 		btn_y
@@ -104,17 +138,32 @@ func _get_next_button_rect(panel_rect: Rect2, vp_size: Vector2 = Vector2.ZERO) -
 	return Rect2(btn_pos, Vector2(btn_w, btn_h))
 
 
+static func get_controls_bar_y(vp_size: Vector2) -> float:
+	# Ubicada por encima del dock táctico inferior (vp_size.y - 48) para 0 solapes.
+	return vp_size.y - 88.0
+
+
 static func get_controls_pill_rects(vp_size: Vector2) -> Array[Dictionary]:
-	var bar_h := 40.0
-	var b_y := vp_size.y - bar_h + 4.0
-	var b_h := 32.0
+	var b_y: float = get_controls_bar_y(vp_size) + 4.0
+	var b_h: float = 28.0
 	return [
-		{"id": "previous", "rect": Rect2(10.0, b_y, 105.0, b_h)},
-		{"id": "skip", "rect": Rect2(125.0, b_y, 95.0, b_h)},
-		{"id": "index", "rect": Rect2(230.0, b_y, 95.0, b_h)},
-		{"id": "glossary", "rect": Rect2(335.0, b_y, 105.0, b_h)},
-		{"id": "hint", "rect": Rect2(450.0, b_y, 115.0, b_h)},
+		{"id": "previous", "rect": Rect2(10.0, b_y, 102.0, b_h)},
+		{"id": "skip", "rect": Rect2(118.0, b_y, 96.0, b_h)},
+		{"id": "index", "rect": Rect2(220.0, b_y, 92.0, b_h)},
+		{"id": "glossary", "rect": Rect2(318.0, b_y, 102.0, b_h)},
+		{"id": "hint", "rect": Rect2(426.0, b_y, 110.0, b_h)},
 	]
+
+
+static func get_step_index_item_rects(vp_size: Vector2, count: int) -> Array[Rect2]:
+	var overlay_w: float = min(360.0, vp_size.x - 60.0)
+	var line_h: float = 24.0
+	var overlay_h: float = count * line_h + 52.0
+	var overlay_pos := Vector2((vp_size.x - overlay_w) / 2.0, (vp_size.y - overlay_h) / 2.0)
+	var rects: Array[Rect2] = []
+	for i in range(count):
+		rects.append(Rect2(overlay_pos.x + 10.0, overlay_pos.y + 24.0 + float(i) * line_h, overlay_w - 20.0, line_h - 2.0))
+	return rects
 
 
 ## Puerto del viejo tutorial_player._update_tooltip_buttons(): construye y
@@ -187,16 +236,16 @@ func _floating_panel_layout(vp_size: Vector2, text: String, position: String) ->
 		"top":
 			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, 78.0)
 		"bottom":
-			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, vp_size.y - panel_h - 64.0)
+			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, vp_size.y - panel_h - 142.0)
 		"left":
 			panel_pos = Vector2(30.0, (vp_size.y - panel_h) / 2.0)
 		"right":
 			panel_pos = Vector2(vp_size.x - panel_w - 30.0, (vp_size.y - panel_h) / 2.0)
 		_:
-			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, (vp_size.y - panel_h) / 2.0)
+			panel_pos = Vector2((vp_size.x - panel_w) / 2.0, 82.0)
 
 	panel_pos.x = clampf(panel_pos.x, 10.0, max(10.0, vp_size.x - panel_w - 10.0))
-	panel_pos.y = clampf(panel_pos.y, 78.0, max(78.0, vp_size.y - panel_h - 64.0))
+	panel_pos.y = clampf(panel_pos.y, 74.0, max(74.0, vp_size.y - panel_h - 142.0))
 
 	return {
 		"rect": Rect2(panel_pos, Vector2(panel_w, panel_h)),
@@ -475,8 +524,8 @@ func _draw_step_indicator(canvas: Control, s: Dictionary) -> void:
 func _draw_controls_bar(canvas: Control, s: Dictionary) -> void:
 	var fnt: Font = s.font
 	var vp_size: Vector2 = s.vp_size
-	var bar_h: float = 40.0
-	var bar_pos: Vector2 = Vector2(0.0, vp_size.y - bar_h)
+	var bar_h: float = 36.0
+	var bar_pos: Vector2 = Vector2(0.0, get_controls_bar_y(vp_size))
 	var alpha: float = s.panel_alpha
 
 	# Draw semi-transparent background bar for controls
@@ -597,9 +646,9 @@ func _draw_step_index_overlay(canvas: Control, s: Dictionary, summary: Array) ->
 	var fnt: Font = s.font
 	var vp_size: Vector2 = s.vp_size
 	var overlay_w: float = min(360.0, vp_size.x - 60.0)
-	var line_h: float = 22.0
+	var line_h: float = 24.0
 	var margin: float = 16.0
-	var overlay_h: float = summary.size() * line_h + 48.0
+	var overlay_h: float = summary.size() * line_h + 52.0
 
 	var overlay_pos: Vector2 = Vector2(
 		(vp_size.x - overlay_w) / 2.0,
@@ -611,22 +660,29 @@ func _draw_step_index_overlay(canvas: Control, s: Dictionary, summary: Array) ->
 	canvas.draw_rect(Rect2(overlay_pos, Vector2(overlay_w, overlay_h)), bg)
 	canvas.draw_rect(Rect2(overlay_pos, Vector2(overlay_w, overlay_h)), border, false, 2.0)
 
-	var title: String = "📋 %s" % _t(s, "tutorial.index")
-	canvas.draw_string(fnt, Vector2(overlay_pos.x + margin, overlay_pos.y + 16.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, s.big_font_size, Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, s.panel_alpha))
+	var title: String = "📋 %s (clic para ir)" % _t(s, "tutorial.index")
+	canvas.draw_string(fnt, Vector2(overlay_pos.x + margin, overlay_pos.y + 18.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size + 1, Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, s.panel_alpha))
 
+	var item_rects: Array[Rect2] = get_step_index_item_rects(vp_size, summary.size())
+	var mpos: Vector2 = s.get("mouse_pos", Vector2(-1.0, -1.0))
 	for i in range(summary.size()):
 		var item: Dictionary = summary[i]
 		var is_current: bool = (i == s.current_step_index)
+		var is_hov: bool = i < item_rects.size() and item_rects[i].has_point(mpos)
+		if is_hov:
+			canvas.draw_rect(item_rects[i], Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, 0.18))
 		var color: Color
 		if is_current:
 			color = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, s.panel_alpha)
+		elif is_hov:
+			color = Color(1.0, 1.0, 1.0, s.panel_alpha)
 		else:
-			color = Color(0.6, 0.6, 0.6, s.panel_alpha * 0.8)
+			color = Color(0.65, 0.65, 0.72, s.panel_alpha * 0.85)
 		var prefix: String = "→ " if is_current else "  "
 		var step_text: String = "%s%d. %s" % [prefix, i + 1, item.get("title", "")]
-		canvas.draw_string(fnt, Vector2(overlay_pos.x + margin, overlay_pos.y + 38.0 + i * line_h), step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, color)
+		canvas.draw_string(fnt, Vector2(overlay_pos.x + margin, overlay_pos.y + 40.0 + i * line_h), step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, color)
 
-	var close_hint: String = "[I] %s" % _t(s, "tutorial.index")
+	var close_hint: String = "[I / ESC] Cerrar índice"
 	canvas.draw_string(fnt, Vector2(overlay_pos.x + (overlay_w - fnt.get_string_size(close_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size).x) / 2.0, overlay_pos.y + overlay_h - 10.0), close_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.5, 0.5, 0.5, s.panel_alpha * 0.7))
 
 
@@ -680,7 +736,7 @@ func _draw_help_overlay(canvas: Control, s: Dictionary) -> void:
 		canvas.draw_string(fnt, Vector2(overlay_pos.x + margin, overlay_pos.y + 18.0 + i * line_h), line_text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, color)
 
 	# Show minimize hint for help overlay
-	var close_hint: String = "[H / F1] Cerrar ayuda"
+	var close_hint: String = "[H] Cerrar ayuda"
 	var close_pos: Vector2 = Vector2((vp_size.x - fnt.get_string_size(close_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size).x) / 2.0, vp_size.y - 8.0)
 	canvas.draw_string(fnt, close_pos, close_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, s.small_font_size, Color(0.5, 0.5, 0.5, s.panel_alpha * 0.8))
 

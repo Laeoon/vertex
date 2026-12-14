@@ -127,14 +127,34 @@ func _run_tests() -> void:
 		print("FAIL: highlights: %s (step=%d)" % [str(highlights), tp.current_step_index])
 		failed += 1
 
-	# TEST 13: Skip
+	# TEST 13: Skip emits tutorial_skipped and NEVER emits tutorial_completed (no free 3★)
+	var skip_completed_fired := [false]
+	var skip_signal_fired := [false]
+	tp.tutorial_completed.connect(func(_id: String) -> void: skip_completed_fired[0] = true)
+	tp.tutorial_skipped.connect(func(_id: String) -> void: skip_signal_fired[0] = true)
 	tp.skip()
-	if not tp.is_active and tp.current_step_index == -1:
-		print("PASS: skip() desactiva")
+	if not tp.is_active and tp.current_step_index == -1 and skip_signal_fired[0] and not skip_completed_fired[0]:
+		print("PASS: skip() desactiva y NO emite tutorial_completed")
 		passed += 1
 	else:
-		print("FAIL: skip() (active=%s step=%d)" % [tp.is_active, tp.current_step_index])
+		print("FAIL: skip() (active=%s step=%d skipped=%s completed=%s)" % [tp.is_active, tp.current_step_index, skip_signal_fired[0], skip_completed_fired[0]])
 		failed += 1
+
+	# TEST 13b: Specific action validation (scan rejects bypass, accepts scan)
+	tp.load_tutorial("res://juego/tutorials/data/tut_hacker_1.json")
+	tp.start()
+	tp.go_to_step(2)
+	tp.notify_action("bypass")
+	var rejected_wrong: bool = not tp._action_fulfilled
+	tp.notify_action("scan")
+	var accepted_right: bool = tp._action_fulfilled
+	if rejected_wrong and accepted_right:
+		print("PASS: validación estricta de acción (scan rechaza bypass y acepta scan)")
+		passed += 1
+	else:
+		print("FAIL: validación estricta (rejected_wrong=%s accepted_right=%s)" % [rejected_wrong, accepted_right])
+		failed += 1
+	tp.skip()
 
 	# TEST 14: Load tut2
 	var loaded2: bool = tp.load_tutorial("res://juego/tutorials/data/tut2_perimetro.json")

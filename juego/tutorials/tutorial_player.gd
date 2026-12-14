@@ -48,6 +48,7 @@ var _hint_shown: bool = false
 var _hint_stuck_timer: float = 0.0
 var _hint_auto_after: float = 10.0
 var _show_help_overlay: bool = false  # QoL: overlay de ayuda
+var _redraw_accum: float = 0.0
 
 # Módulos (const por preload: evita resolución de class_name en CLI headless).
 const TutorialLogicClass = preload("res://juego/tutorials/tutorial_logic.gd")
@@ -112,7 +113,7 @@ func get_hint() -> String: return _logic.get_hint()
 func show_hint() -> void: _logic.show_hint()
 func toggle_glossary() -> void: _glossary.toggle_glossary()
 func notify_action(action_type: String) -> void: _logic.notify_action(action_type)
-func notify_moved() -> void: _logic.notify_moved()
+func notify_moved(dest_node: String = "") -> void: _logic.notify_moved(dest_node)
 func notify_input() -> void: _logic.notify_input()
 func can_perform_action(action_type: String) -> bool: return _logic.can_perform_action(action_type)
 func step_requires_action() -> bool: return _logic.step_requires_action()
@@ -133,15 +134,19 @@ func _process(delta: float) -> void:
 	position = Vector2.ZERO
 
 	if is_active:
+		var prev_alpha: float = _panel_alpha
 		_panel_alpha = move_toward(_panel_alpha, _target_alpha, delta * 5.0)
 		_logic.process_timers(delta)
-		# Tooltip (hotspots + hover viven en el input handler)
 		_input_handler.update_hover(delta)
-
-	if _glossary.is_open():
-		_glossary.process_scroll(vp.y)
-
-	queue_redraw()
+		_redraw_accum += delta
+		if not is_equal_approx(prev_alpha, _panel_alpha) or _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			queue_redraw()
+	elif _glossary.is_open():
+		_redraw_accum += delta
+		if _redraw_accum >= 0.08:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 
 ## Estado dibujable que consumen los _draw_* del renderer: colores, fuentes,

@@ -490,8 +490,9 @@ func _is_tutorial_touch(pos: Vector2) -> bool:
 	if tutorial_player == null or not is_instance_valid(tutorial_player) or not tutorial_player.is_active:
 		return false
 	var vp_size: Vector2 = game.get_viewport_rect().size if game != null else Vector2(1280, 720)
-	# Barra de controles inferior del tutorial
-	if pos.y >= vp_size.y - 48.0 and not (hacker_mode or defender_mode):
+	# Barra de controles del tutorial ubicada por encima del dock inferior (vp.y - 88..vp.y - 52)
+	var bar_top: float = vp_size.y - 88.0
+	if pos.y >= bar_top and pos.y <= vp_size.y - 52.0:
 		return true
 	# Panel flotante o recordatorio del tutorial
 	if "_panel_rect" in tutorial_player and (tutorial_player._panel_rect as Rect2).grow(12.0).has_point(pos):
@@ -647,7 +648,7 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 			move_requested.emit(selected_neighbor)
 			return true
 
-		# Fallback legacy para clicks inferiores en modo Hacker
+		# Dock inferior en modo Hacker (la barra de tutorial vive arriba en vp.y - 88..vp.y - 52, 0 solapes)
 		if hacker_mode and not game_over:
 			var scan_rect := Rect2(16.0, vp_size.y - 48.0, 95.0, 42.0)
 			var bypass_rect := Rect2(116.0, vp_size.y - 48.0, 110.0, 42.0)
@@ -656,37 +657,35 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 			var decoy_rect := Rect2(476.0, vp_size.y - 48.0, 130.0, 42.0)
 
 			if scan_rect.has_point(pos):
-				if _tutorial_blocks("input"):
+				if _tutorial_blocks("scan"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return true
 				scan_requested.emit()
 				return true
 			elif bypass_rect.has_point(pos):
-				if _tutorial_blocks("input"):
+				if _tutorial_blocks("bypass"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return true
 				exploit_used.emit("bypass")
 				return true
 			elif escalate_rect.has_point(pos):
-				if _tutorial_blocks("input"):
+				if _tutorial_blocks("escalate"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return true
 				exploit_used.emit("escalate")
 				return true
 			elif persist_rect.has_point(pos):
-				if _tutorial_blocks("input"):
+				if _tutorial_blocks("persist"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return true
 				exploit_used.emit("persist")
 				return true
 			elif decoy_rect.has_point(pos):
-				if _tutorial_blocks("input"):
+				if _tutorial_blocks("decoy"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return true
 				exploit_used.emit("decoy")
 				return true
-
-	return false
 
 	return false
 

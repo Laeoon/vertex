@@ -40,7 +40,34 @@ func setup(p_player, p_render) -> void:
 
 ## Puerto del viejo tutorial_player._input() (solo teclado).
 func _input(event: InputEvent) -> void:
-	if player == null or not player.is_active:
+	if player == null:
+		return
+	var glossary_open: bool = player._glossary != null and player._glossary.is_open()
+	if not player.is_active and not glossary_open:
+		return
+
+	# Si el Glosario está abierto, consumir navegación y cierre para no mover el tablero
+	if glossary_open:
+		if event is InputEventKey and event.pressed:
+			var gk: InputEventKey = event as InputEventKey
+			var vp_h: float = player.get_viewport_rect().size.y
+			match gk.keycode:
+				KEY_DOWN, KEY_PAGEDOWN:
+					player._glossary.scroll_by(48.0, vp_h)
+					player.queue_redraw()
+					get_viewport().set_input_as_handled()
+					return
+				KEY_UP, KEY_PAGEUP:
+					player._glossary.scroll_by(-48.0, vp_h)
+					player.queue_redraw()
+					get_viewport().set_input_as_handled()
+					return
+				KEY_ESCAPE, KEY_G:
+					if not gk.echo:
+						toggle_glossary_requested.emit()
+						player.queue_redraw()
+					get_viewport().set_input_as_handled()
+					return
 		return
 
 	if event is InputEventKey and event.pressed and not (event as InputEventKey).echo:
@@ -50,7 +77,12 @@ func _input(event: InputEvent) -> void:
 				previous_requested.emit()
 				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
-				skip_requested.emit()
+				if player._show_step_index:
+					toggle_step_index_requested.emit()
+				elif player._show_help_overlay:
+					help_toggled.emit()
+				else:
+					skip_requested.emit()
 				get_viewport().set_input_as_handled()
 			KEY_I:
 				toggle_step_index_requested.emit()
@@ -91,6 +123,18 @@ func _input(event: InputEvent) -> void:
 
 	if is_click:
 		var vp_size: Vector2 = player.get_viewport_rect().size
+
+		# 0. Si el índice de pasos [I] está abierto, permitir clic directo en cualquier paso
+		if player._show_step_index and render != null and render.has_method("get_step_index_item_rects"):
+			var item_rects: Array = render.get_step_index_item_rects(vp_size, player.steps.size())
+			for idx: int in range(item_rects.size()):
+				var ir: Rect2 = item_rects[idx]
+				if ir.has_point(click_pos):
+					player.go_to_step(idx)
+					player._show_step_index = false
+					player.queue_redraw()
+					get_viewport().set_input_as_handled()
+					return
 
 		# 1. Botón siguiente (en pasos informativos)
 		if not player._waiting_for_action:

@@ -42,13 +42,13 @@ func test_tut_defensa_1_structure() -> void:
 	_assert(loaded, "tut_defensa_1 loads successfully into TutorialPlayer")
 	_assert(tp.steps.size() >= 5, "tut_defensa_1 has at least 5 structured steps (got %d)" % tp.steps.size())
 
-	# Verificar que al menos un paso requiere input de acción defensiva
-	var has_input_action: bool = false
+	# Verificar que al menos un paso requiere acción real de bloqueo (block_edge)
+	var has_block_action: bool = false
 	for s in tp.steps:
-		if s.get("action_required", "") == "input":
-			has_input_action = true
+		if str(s.get("action_required", "")) == "block_edge":
+			has_block_action = true
 			break
-	_assert(has_input_action, "tut_defensa_1 contains an interactive input action step")
+	_assert(has_block_action, "tut_defensa_1 contains an interactive block_edge action step")
 	tp_inst.queue_free()
 
 
@@ -62,4 +62,10 @@ func test_tut_defensa_2_structure() -> void:
 	var loaded: bool = tp.load_tutorial(path)
 	_assert(loaded, "tut_defensa_2 loads successfully into TutorialPlayer")
 	_assert(tp.steps.size() >= 5, "tut_defensa_2 has at least 5 structured steps (got %d)" % tp.steps.size())
+	var has_quarantine_action: bool = false
+	for s in tp.steps:
+		if str(s.get("action_required", "")) == "quarantine":
+			has_quarantine_action = true
+			break
+	_assert(has_quarantine_action, "tut_defensa_2 contains an interactive quarantine action step")
 	tp_inst.queue_free()

@@ -106,7 +106,7 @@ func mover_jugador(destino: StringName) -> void:
 
 
 	if _game.tutorial_player != null and _game.tutorial_player.is_active:
-		_game.tutorial_player.notify_moved()
+		_game.tutorial_player.notify_moved(str(destino))
 
 	_game.turn += 1
 	if not _game.game_over:
@@ -323,11 +323,13 @@ func reveal_optimal_route() -> void:
 	if _game.defender_mode:
 		if _game._defender_brain != null:
 			_game._defender_brain.toggle_fog_path()
+			_game._notify_tutorial_action("radar")
 		return
 	_game.show_optimal_overlay = not _game.show_optimal_overlay
 	if _game.show_optimal_overlay:
 		_game.route_hint_used = true
 		refresh_optimal_overlay_path()
+		_game._notify_tutorial_action("show_route")
 	else:
 		_game.optimal_overlay_path.clear()
 		_game.mensaje_estado = ""
@@ -394,7 +396,7 @@ func defender_block_edge(edge_key: String) -> void:
 	var antes: int = _game._defender_brain.defender_blocks_total_used
 	_game._defender_brain.block_edge(edge_key)
 	if _game._defender_brain.defender_blocks_total_used > antes:
-		_game._notify_tutorial_input()
+		_game._notify_tutorial_action("block_edge")
 
 
 ## Puerto del body de juego_ataque._on_defender_place_firewall() (P5):
@@ -405,7 +407,7 @@ func defender_place_firewall(node_id: StringName) -> void:
 	var antes: int = _game._defender_brain.defender_blocks_total_used
 	_game._defender_brain.place_firewall(node_id)
 	if _game._defender_brain.defender_blocks_total_used > antes:
-		_game._notify_tutorial_input()
+		_game._notify_tutorial_action("firewall")
 
 
 ## Puerto para la acción de Cuarentena (Host Isolation):
@@ -416,7 +418,7 @@ func defender_quarantine_node(node_id: StringName) -> void:
 	_game._defender_brain.quarantine_node(node_id)
 	if _game._defender_brain.quarantined_count > antes:
 		AudioManager.play_sfx("alert")
-		_game._notify_tutorial_input()
+		_game._notify_tutorial_action("quarantine")
 
 
 # ─── Escalada de alarma (E1) ────────────────────────────────────────

@@ -750,10 +750,13 @@ func _on_defender_hover_edge(edge_key: String) -> void:
 
 
 func _notify_tutorial_input() -> void:
-	## Slice 3.8 v2: reporta al tutorial una acción tipo "input" (escanear,
-	## explotar, bloquear, firewall); el paso se marca cumplido y [Enter] avanza.
 	if is_instance_valid(tutorial_player):
 		tutorial_player.notify_input()
+
+
+func _notify_tutorial_action(action_type: String) -> void:
+	if is_instance_valid(tutorial_player):
+		tutorial_player.notify_action(action_type)
 
 
 # ─── Señales de DefenderBrain (cierre de partida en game_logic.gd) ─

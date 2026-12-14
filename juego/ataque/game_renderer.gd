@@ -1762,11 +1762,21 @@ func draw_node_info_panel(
 		draw_string(Vector2(panel_x + panel_w - 70.0, ty), "ARMADO", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, BrandClass.TEXT_DIM)
 
 
+func _resolve_node_pos(node_positions: Dictionary, nid: Variant) -> Variant:
+	var sn: StringName = StringName(str(nid))
+	if node_positions.has(sn):
+		return node_positions[sn]
+	var s: String = str(nid)
+	if node_positions.has(s):
+		return node_positions[s]
+	return null
+
+
 func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_radius: float, player_pos: StringName = &"") -> void:
-	## Railes visuales del tutorial (Slice 3.8 v2):
+	## Railes visuales del tutorial (Slice 3.8 v2 / v0.8.0 fix String vs StringName):
 	##   Rail 1 — nodos destacados más grandes, brillantes y con anillo pulsante.
 	##   Rail 3 — flecha desde la posición del jugador al nodo objetivo cuando el
-	##            paso actual pide una acción (move/input).
+	##            paso actual pide una acción (move/scan/exploit/block_edge/quarantine).
 	if tutorial_player == null or not tutorial_player.is_active:
 		return
 	var idx: int = tutorial_player.current_step_index
@@ -1775,27 +1785,26 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 	var step: Dictionary = tutorial_player.steps[idx]
 
 	var is_action_step: bool = false
-	var ar = step.get("action_required", "")
+	var ar: Variant = step.get("action_required", "")
 	if ar != null and str(ar) != "":
 		is_action_step = true
 
 	var highlight_nodes: Array = step.get("highlight_nodes", [])
 	for nid in highlight_nodes:
-		if not node_positions.has(nid):
+		var pos_v: Variant = _resolve_node_pos(node_positions, nid)
+		if pos_v == null:
 			continue
-		var pos: Vector2 = node_positions[nid] as Vector2
+		var pos: Vector2 = pos_v as Vector2
 		var r: float = node_radius + (16.0 if is_action_step else 10.0)
 		var t: float = Time.get_ticks_msec() * 0.005
 		var pulse: float = 0.5 + sin(t) * 0.3
 		var color: Color
 		if is_action_step:
-			# Verde brillante: nodo sobre el que hay que actuar ahora
 			color = Color(0.3, 1.0, 0.6, 0.55 + pulse * 0.45)
 		else:
 			color = Color(0.0, 0.9, 1.0, pulse)
 		draw_circle(pos, r, Color(color.r, color.g, color.b, 0.18))
 		draw_circle(pos, r, color, false, 3.0)
-		# Anillo exterior pulsante
 		var ring_r: float = r + 4.0 + sin(t * 1.4) * 3.0
 		draw_circle(pos, ring_r, Color(color.r, color.g, color.b, pulse * 0.5), false, 2.0)
 
@@ -1807,10 +1816,11 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 			if str(nid) != str(player_pos):
 				target_nid = str(nid)
 				break
-		var player_key: String = str(player_pos)
-		if target_nid != "" and node_positions.has(target_nid) and node_positions.has(player_key):
-			var from_pos: Vector2 = node_positions[player_key] as Vector2
-			var to_pos: Vector2 = node_positions[target_nid] as Vector2
+		var from_v: Variant = _resolve_node_pos(node_positions, player_pos)
+		var to_v: Variant = _resolve_node_pos(node_positions, target_nid) if target_nid != "" else null
+		if from_v != null and to_v != null:
+			var from_pos: Vector2 = from_v as Vector2
+			var to_pos: Vector2 = to_v as Vector2
 			if from_pos != to_pos:
 				var t2: float = Time.get_ticks_msec() * 0.004
 				var alpha: float = 0.55 + sin(t2) * 0.35
@@ -1823,26 +1833,30 @@ func draw_tutorial_highlights(tutorial_player, node_positions: Dictionary, node_
 
 	var highlight_edges: Array = step.get("highlight_edges", [])
 	for edge_key in highlight_edges:
-		var parts: PackedStringArray = edge_key.split("→")
+		var parts: PackedStringArray = str(edge_key).split("→")
 		if parts.size() != 2:
 			continue
-		if not node_positions.has(parts[0]) or not node_positions.has(parts[1]):
+		var from_ev: Variant = _resolve_node_pos(node_positions, parts[0])
+		var to_ev: Variant = _resolve_node_pos(node_positions, parts[1])
+		if from_ev == null or to_ev == null:
 			continue
-		var from_pos: Vector2 = node_positions[parts[0]] as Vector2
-		var to_pos: Vector2 = node_positions[parts[1]] as Vector2
+		var from_pos: Vector2 = from_ev as Vector2
+		var to_pos: Vector2 = to_ev as Vector2
 		var pulse: float = 0.6 + sin(Time.get_ticks_msec() * 0.006) * 0.3
 		var color: Color = Color(0.0, 0.9, 1.0, pulse)
 		draw_line(from_pos, to_pos, color, 5.0, true)
-		# Retículo y flecha en el centro de la arista
 		var mid: Vector2 = (from_pos + to_pos) / 2.0
-		_draw_target_reticle_and_arrow(mid, "▼ ARISTA", "TAP / CLICK AQUÍ", color)
+		_draw_target_reticle_and_arrow(mid, "▼ ARISTA", "CLIC AQUÍ", color)
 
-	# Si es un paso de acción con nodos destacados, retículo y flecha direccional inequívocos
+	# Retículo sobre nodos objetivo (omitir el nodo donde ya está parado el jugador)
 	for nid in highlight_nodes:
-		if node_positions.has(nid):
-			var pos: Vector2 = node_positions[nid] as Vector2
+		if player_pos != &"" and str(nid) == str(player_pos) and highlight_nodes.size() > 1:
+			continue
+		var pos_v: Variant = _resolve_node_pos(node_positions, nid)
+		if pos_v != null:
+			var pos: Vector2 = pos_v as Vector2
 			var col: Color = Color(0.3, 1.0, 0.6) if is_action_step else Color(0.0, 0.9, 1.0)
-			_draw_target_reticle_and_arrow(pos, "▼ OBJETIVO", "TAP / CLICK AQUÍ", col)
+			_draw_target_reticle_and_arrow(pos, "▼ OBJETIVO", "CLIC AQUÍ" if is_action_step else str(nid), col)
 
 
 func draw_tutorial_text(mensaje_tutorial: String) -> void:

@@ -99,13 +99,15 @@ func start() -> void:
 
 
 ## Puerto del viejo tutorial_player.skip().
+## v0.8.0: saltar un tutorial con [ESC] cierra el overlay SIN emitir
+## tutorial_completed (no regala 3★ ni desbloquea mundos sin completarlo).
 func skip() -> void:
 	if not _p.is_active:
 		return
 	var tid: String = _p.tutorial_data.get("id", "")
-	_finish_tutorial()
+	_close_tutorial(false)
 	_p.tutorial_skipped.emit(tid)
-	_log_info("TutorialPlayer", "Tutorial saltado: %s" % tid)
+	_log_info("TutorialPlayer", "Tutorial saltado (sin recompensa): %s" % tid)
 
 
 ## Puerto del viejo tutorial_player.complete_tutorial() (asíncrono).
@@ -191,27 +193,28 @@ func show_hint() -> void:
 ## Puerto del viejo tutorial_player.notify_action().
 func notify_action(action_type: String) -> void:
 	## Marca la acción del paso actual como cumplida cuando el juego reporta
-	## que el jugador la ejecutó. NO avanza automáticamente: el avance se
-	## confirma con [Enter] o clic en [CONTINUAR] (Slice 3.8 v2).
+	## que el jugador la ejecutó. Valida acciones exactas (sin aceptar cualquier
+	## input genérico cuando el paso exige una herramienta específica).
 	if not _p.is_active or not _p._waiting_for_action:
 		return
 	var step: Dictionary = _p.steps[_p.current_step_index]
-	var required = step.get("action_required", "")
-	if required == null:
-		required = ""
+	var req_raw: Variant = step.get("action_required", "")
+	var required: String = "" if req_raw == null else str(req_raw)
 	if required == "" or required == action_type:
 		_p._action_fulfilled = true
 		return
-	if required == "input" and action_type in ["move", "scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "input"]:
+	if required == "input" and action_type in ["move", "scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "radar", "show_route", "input"]:
 		_p._action_fulfilled = true
 		return
-	if action_type == "input" and required in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "input"]:
+	if required == "decoy" and action_type == "honeypot":
 		_p._action_fulfilled = true
 		return
 
 
 ## Puerto del viejo tutorial_player.notify_moved().
-func notify_moved() -> void:
+func notify_moved(dest_node: String = "") -> void:
+	if dest_node != "":
+		notify_action("move_to:" + dest_node)
 	notify_action("move")
 
 
@@ -223,19 +226,21 @@ func notify_input() -> void:
 ## Puerto del viejo tutorial_player.can_perform_action().
 func can_perform_action(action_type: String) -> bool:
 	## Devuelve si la acción `action_type` está permitida ahora mismo.
-	## Durante un paso de acción se permite la acción requerida sin bloqueos falsos.
 	if not _p.is_active or _p.current_step_index < 0 or _p.current_step_index >= _p.steps.size():
 		return true
 	if not _p._waiting_for_action:
 		return true
-	var required = _p.steps[_p.current_step_index].get("action_required", "")
-	if required == null:
-		required = ""
+	var req_raw: Variant = _p.steps[_p.current_step_index].get("action_required", "")
+	var required: String = "" if req_raw == null else str(req_raw)
 	if required == "" or required == action_type:
 		return true
-	if required == "input" and action_type in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "input"]:
+	if required.begins_with("move_to:") and action_type == "move":
 		return true
-	if action_type == "input" and required in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "input"]:
+	if required == "win_level":
+		return true
+	if required == "input" and action_type in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "radar", "show_route", "input"]:
+		return true
+	if action_type == "input" and required in ["scan", "bypass", "escalate", "persist", "decoy", "honeypot", "block_edge", "firewall", "quarantine", "radar", "show_route", "input"]:
 		return true
 	return false
 
@@ -308,21 +313,29 @@ func _advance_to_step(idx: int) -> void:
 	_log_info("TutorialPlayer", "Tutorial paso %d/%d: %s" % [idx + 1, _p.steps.size(), step.get("id", "?")])
 
 
-## Puerto del viejo tutorial_player._finish_tutorial() (asíncrono).
-func _finish_tutorial() -> void:
+## Cierre interno compartido por skip() y _finish_tutorial().
+func _close_tutorial(emit_completed: bool) -> void:
 	var tid: String = _p.tutorial_data.get("id", "")
 	_p.is_active = false
 	_p.current_step_index = -1
 	_p._target_alpha = 0.0
 	_p._waiting_for_action = false
 	_p._action_fulfilled = false
+	_p._show_step_index = false
+	_p._show_help_overlay = false
 
 	if _p.is_paused_by_tutorial:
 		_p.get_tree().paused = false
 		_p.is_paused_by_tutorial = false
 
-	_p.tutorial_completed.emit(tid)
-	_log_info("TutorialPlayer", "Tutorial completado: %s" % tid)
+	if emit_completed:
+		_p.tutorial_completed.emit(tid)
+		_log_info("TutorialPlayer", "Tutorial completado: %s" % tid)
 
 	await _p.get_tree().create_timer(0.3).timeout
 	_p.visible = false
+
+
+## Puerto del viejo tutorial_player._finish_tutorial() (asíncrono).
+func _finish_tutorial() -> void:
+	_close_tutorial(true)

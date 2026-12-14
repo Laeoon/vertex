@@ -110,9 +110,8 @@ func scan_selected_node() -> void:
 				_game.trigger_node_feedback(scan_id, "◈ EXPEDIENTE ESCANEADO: %s (+5 ruido)" % enc_file, Color("#00E5FF"), "scan", 1.35, 0.14)
 	_game.mensaje_estado = "ESCANEADO %s → %s | %s%s" % [str(_game.selected_neighbor), type_label.to_upper(), hint, rr_note]
 	GameLogger.debug("JuegoAtaque", "[SCAN] %s: %s — %s" % [str(_game.selected_neighbor), type_label, hint])
-	# El escaneo es una acción de tutorial (try_scan) → avisar al tutorial
-	# para que marque el paso como cumplido.
-	_game._notify_tutorial_input()
+	# El escaneo es una acción de tutorial (try_scan) → avisar con acción exacta
+	_game._notify_tutorial_action("scan")
 	_game.queue_redraw()
 
 
@@ -202,9 +201,8 @@ func use_hacker_exploit(exploit_type: String) -> void:
 	if _game.has_method("add_trauma"):
 		_game.add_trauma(0.40)
 
-	# Los exploits también pueden ser la acción requerida del tutorial
-	# (action_required="input") → avisar para confirmar con Enter.
-	_game._notify_tutorial_input()
+	# Notificar al tutorial con el nombre exacto del exploit ejecutado
+	_game._notify_tutorial_action(exploit_type)
 	_game.queue_redraw()
 
 
