@@ -192,6 +192,7 @@ func save(nuevas_estrellas: int) -> void:
 		cfg.set_value("estrellas", key, nuevas_estrellas)
 		cfg.set_value("estrellas", key + "_mejor_coste", _game.player_total_cost)
 		cfg.save(prog_path)
+		SlotManager.invalidate_cache()
 		GameLogger.info("ProgressService", "Progreso guardado: %s → %d estrellas" % [key, nuevas_estrellas])
 		if prev > 0:
 			_game.mensaje_estado += " (nuevo record!)"

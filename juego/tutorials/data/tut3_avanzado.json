@@ -108,7 +108,7 @@
     {
       "id": "try_it",
       "title": "Práctica: Asegura DMZ",
-      "text": "Ahora llega al nodo DMZ para recoger las credenciales.",
+      "text": "Ahora llega al nodo DMZ para recoger las credenciales.\nSi la IA bloqueó el acceso directo, rodea por IDS.",
       "anchor_type": "node",
       "anchor_id": "DMZ",
       "position": "top",
@@ -116,7 +116,7 @@
       "highlight_edges": [],
       "pause_game": false,
       "action_required": "move_to:DMZ",
-      "hint": "Salta al nodo DMZ.",
+      "hint": "Salta al nodo DMZ (o rodea por IDS si el acceso directo está bloqueado).",
       "auto_advance_after": null
     },
     {

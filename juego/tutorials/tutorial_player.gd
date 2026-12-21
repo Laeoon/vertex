@@ -103,6 +103,7 @@ func t(key: String) -> String:
 
 func _load_glossary() -> void: _glossary._load_glossary()
 func load_tutorial(path: String) -> bool: return _logic.load_tutorial(path)
+func show_completion_step() -> bool: return _logic.show_completion_step()
 func start() -> void: _logic.start()
 func skip() -> void: _logic.skip()
 func complete_tutorial() -> void: _logic.complete_tutorial()

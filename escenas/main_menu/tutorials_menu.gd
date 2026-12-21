@@ -282,6 +282,7 @@ func _launch(key: StringName) -> void:
 		SceneParams.defender_mode = true
 		SceneParams.defender_blocks_per_turn = 1
 		SceneParams.defender_block_duration = 4
+		SceneParams.defender_enemy_bypasses = 0
 		SceneParams.enemy_start_node = &"Internet"
 		SceneParams.enemy_target_node = &"DataCenter"
 		SceneParams.titulo_nivel = "Defensa Módulo 1: Contención"
@@ -296,6 +297,7 @@ func _launch(key: StringName) -> void:
 		SceneParams.defender_mode = true
 		SceneParams.defender_blocks_per_turn = 1
 		SceneParams.defender_block_duration = 4
+		SceneParams.defender_enemy_bypasses = 0
 		SceneParams.enemy_start_node = &"Internet"
 		SceneParams.enemy_target_node = &"DataCenter"
 		SceneParams.titulo_nivel = "Defensa Módulo 2: Contramedidas"
@@ -311,7 +313,7 @@ func _launch(key: StringName) -> void:
 		SceneParams.ai_block_per_turn = 1
 		SceneParams.max_ai_blocks = 3
 		SceneParams.max_turns = 12
-		SceneParams.max_movement_points = 10
+		SceneParams.max_movement_points = 14
 		SceneParams.titulo_nivel = "Heist Módulo 2: Op. Combinadas"
 		SceneParams.mensaje_tutorial = ""
 		SceneParams.tutorial_path = "res://juego/tutorials/data/tut6_combined.json"

@@ -190,6 +190,7 @@ var _codec_overlay: Control = null
 # Un solo show por transición a game_over (ganar/perder/defensor won/lost
 # confluyen en el flag); el hide vive en reset_state().
 var _overlay_shown_for_game_over: bool = false
+var _waiting_for_final_tutorial_read: bool = false
 var _ambient_redraw_accum: float = 0.0
 const GAME_OVER_REDRAW_INTERVAL: float = 0.125  # 8 FPS cuando la partida terminó y no hay animación activa
 
@@ -199,7 +200,7 @@ func _process(delta: float) -> void:
 		return
 	if not game_over:
 		_budget_display = lerp(_budget_display, float(movement_points), 0.15)
-	elif not _overlay_shown_for_game_over:
+	elif not _overlay_shown_for_game_over and not _waiting_for_final_tutorial_read:
 		_show_game_over_overlay()
 
 	_process_camera_shake(delta)
@@ -289,7 +290,7 @@ func _ready() -> void:
 	_game_state.load_graph()
 	if tutorial_path != "":
 		_setup_tutorial()
-	if _pause_overlay != null and (tutorial_path != "" or (tutorial_player != null and is_instance_valid(tutorial_player))):
+	if _pause_overlay != null and _is_tutorial_session():
 		_pause_overlay.set_tutorial_mode(true)
 	if defender_mode and not game_over:
 		_init_defender_mode()
@@ -340,6 +341,7 @@ func reset_state() -> void:
 		_game_state.reset_state()
 	reset_pan_zoom()
 	_overlay_shown_for_game_over = false
+	_waiting_for_final_tutorial_read = false
 	if _game_over_overlay != null:
 		_game_over_overlay.hide_overlay()
 	if _pause_overlay != null:
@@ -363,7 +365,7 @@ func _show_game_over_overlay() -> void:
 	# (el modo defensor siempre usa "VICTORIA DEFENSIVA").
 	if d.game_won and not d.defender_mode and d.es_tutorial:
 		_game_over_overlay.set_tutorial_title()
-	if d.es_tutorial or tutorial_path != "" or (tutorial_player != null and is_instance_valid(tutorial_player)):
+	if d.es_tutorial or _is_tutorial_session():
 		_game_over_overlay.select_button.text = "[L] Tutoriales"
 func _target_actual() -> StringName: return _game_state.target_actual()
 func mostrar_ruta() -> void: _game_state.mostrar_ruta()
@@ -478,6 +480,7 @@ func _init_defender_mode() -> void:
 		"block_duration": defender_block_duration,
 		"firewall_cost": firewall_cost,
 		"fog_of_war": is_fog,
+		"enemy_bypasses": SceneParams.defender_enemy_bypasses,
 	})
 	_defender_brain.defender_won.connect(_on_brain_defender_won)
 	_defender_brain.defender_lost.connect(_on_brain_defender_lost)
@@ -671,6 +674,11 @@ func _on_restart_confirmed() -> void:
 	if _input_handler != null:
 		_input_handler.apply_mouse_mode()
 	AudioManager.play_sfx("reset")
+	if _is_tutorial_session():
+		if tutorial_path != "":
+			SceneParams.tutorial_path = tutorial_path
+		if level_key != "":
+			SceneParams.level_key = level_key
 	if scene_file_path != "" and FileAccess.file_exists(scene_file_path):
 		SceneTransition.fade_to_scene(scene_file_path)
 	else:
@@ -708,9 +716,18 @@ func _deduce_tutorial_track() -> String:
 	return "general"
 
 
+func _is_tutorial_session() -> bool:
+	return (
+		tutorial_path != ""
+		or (tutorial_player != null and is_instance_valid(tutorial_player))
+		or level_key.begins_with("tut")
+		or level_key.begins_with("tutorial")
+	)
+
+
 func _on_next_level() -> void:
 	# En tutoriales, volver al menú de tutoriales en el track jugado
-	if tutorial_path != "" or (tutorial_player != null and is_instance_valid(tutorial_player)):
+	if _is_tutorial_session():
 		SceneParams.tutorial_track = _deduce_tutorial_track()
 		SceneTransition.dive_out_to_scene("res://escenas/main_menu/tutorials_menu.tscn")
 		return
@@ -721,7 +738,7 @@ func _on_next_level() -> void:
 
 func _on_level_select() -> void:
 	# En tutoriales, volver al menú de tutoriales en el track jugado
-	if tutorial_path != "" or (tutorial_player != null and is_instance_valid(tutorial_player)):
+	if _is_tutorial_session():
 		SceneParams.tutorial_track = _deduce_tutorial_track()
 		SceneTransition.dive_out_to_scene("res://escenas/main_menu/tutorials_menu.tscn")
 		return
@@ -837,16 +854,13 @@ func _setup_tutorial() -> void:
 
 func _on_tutorial_step_changed(_step_index: int, _step_data: Dictionary) -> void: queue_redraw()
 func _on_tutorial_completed(_tutorial_id: String) -> void:
+	_waiting_for_final_tutorial_read = false
 	mensaje_estado = "Tutorial completado!"
-	var save_key: String = level_key
-	if save_key.is_empty():
-		save_key = _tutorial_id
-	if not save_key.is_empty():
-		ProgressUtilClass.guardar_progreso(save_key, 3)
 	queue_redraw()
 
 
 func _on_tutorial_skipped(_tutorial_id: String) -> void:
+	_waiting_for_final_tutorial_read = false
 	mensaje_estado = "Tutorial saltado"
 	queue_redraw()
 

@@ -10,15 +10,15 @@
   "ai_bloquea_al_inicio": true,
   "max_ai_blocks": 3,
   "max_turns": 12,
-  "max_movement_points": 10,
+  "max_movement_points": 14,
   "titulo_nivel": "Tutorial Heist: Presupuesto",
-  "objective": "Pasa por Oficina y alcanza CentroDatos sin agotar tus 10 puntos de movimiento.",
+  "objective": "Pasa por Oficina y alcanza Centro de Datos sin agotar tus 14 puntos de movimiento.",
   "defender_mode": false,
   "steps": [
     {
       "id": "intro_combined",
       "title": "Reglas de Heist",
-      "text": "En Heist tienes un presupuesto fijo de movimiento (10 pts en este mapa).\nCada salto resta el costo del enlace: no des rodeos innecesarios.",
+      "text": "En Heist tienes un presupuesto fijo de movimiento (14 pts en este mapa).\nCada salto resta el costo del enlace: no des rodeos innecesarios.",
       "anchor_type": "screen",
       "anchor_id": "",
       "position": "top",
@@ -31,7 +31,7 @@
     {
       "id": "phase_attack",
       "title": "Fase 1: Llega a Oficina",
-      "text": "Primero pasa por Oficina y luego sal por CentroDatos.\nSi te trabas, [P] proyecta una pista breve de ruta óptima.",
+      "text": "Primero pasa por Oficina y luego sal por Centro de Datos.\nSi te trabas, [P] proyecta una pista breve de ruta óptima.",
       "anchor_type": "screen",
       "anchor_id": "",
       "position": "top",
@@ -58,7 +58,7 @@
     {
       "id": "phase_defense",
       "title": "Fase 2: Extracción",
-      "text": "Completa Oficina y sal por CentroDatos cuidando tu presupuesto restante.\n¡Toda la red es tuya!",
+      "text": "Completa Oficina y sal por Centro de Datos cuidando tu presupuesto restante.\n¡Toda la red es tuya!",
       "anchor_type": "node",
       "anchor_id": "CentroDatos",
       "position": "top",
@@ -66,7 +66,7 @@
       "highlight_edges": [],
       "pause_game": false,
       "action_required": "win_level",
-      "hint": "Pasa por Oficina y luego entra en CentroDatos antes de quedarte sin presupuesto.",
+      "hint": "Pasa por Oficina y luego entra en Centro de Datos antes de quedarte sin presupuesto.",
       "auto_advance_after": null
     }
   ]

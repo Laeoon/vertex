@@ -114,6 +114,14 @@ var defender_block_duration: int = 4:
 			GameLogger.warn("SceneParams", "defender_block_duration clampeado: %d → %d (rango 1-100)" % [value, clamped])
 		defender_block_duration = clamped
 
+## Rango válido: 0-10 (cargas de Bypass del atacante en modo defensor)
+var defender_enemy_bypasses: int = 1:
+	set(value):
+		var clamped := clampi(value, 0, 10)
+		if clamped != value:
+			GameLogger.warn("SceneParams", "defender_enemy_bypasses clampeado: %d → %d (rango 0-10)" % [value, clamped])
+		defender_enemy_bypasses = clamped
+
 var enemy_start_node: StringName = &""
 
 var enemy_target_node: StringName = &""
@@ -235,6 +243,7 @@ func reset() -> void:
 	defender_mode = false
 	defender_blocks_per_turn = 2
 	defender_block_duration = 4
+	defender_enemy_bypasses = 1
 	enemy_start_node = &""
 	enemy_target_node = &""
 	defender_max_blocks = 999

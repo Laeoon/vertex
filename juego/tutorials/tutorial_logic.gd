@@ -62,7 +62,11 @@ func process_timers(delta: float) -> void:
 
 
 ## Puerto del viejo tutorial_player.load_tutorial().
+var _lifecycle_gen: int = 0
+
+
 func load_tutorial(path: String) -> bool:
+	_lifecycle_gen += 1
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("TutorialPlayer: no se pudo abrir %s" % path)
@@ -95,6 +99,8 @@ func load_tutorial(path: String) -> bool:
 func start() -> void:
 	if not _p.is_active or _p.steps.is_empty():
 		return
+	_lifecycle_gen += 1
+	_p.visible = true
 	_advance_to_step(0)
 
 
@@ -104,10 +110,32 @@ func start() -> void:
 func skip() -> void:
 	if not _p.is_active:
 		return
+	_lifecycle_gen += 1
 	var tid: String = _p.tutorial_data.get("id", "")
 	_close_tutorial(false)
 	_p.tutorial_skipped.emit(tid)
 	_log_info("TutorialPlayer", "Tutorial saltado (sin recompensa): %s" % tid)
+
+
+## Muestra el último paso informativo antes de abrir la pantalla de victoria.
+## Devuelve true si el tutorial quedó esperando confirmación de lectura.
+func show_completion_step() -> bool:
+	if not _p.is_active or _p.steps.is_empty():
+		return false
+	var last_idx: int = _p.steps.size() - 1
+	var last_step: Dictionary = _p.steps[last_idx]
+	var last_req: Variant = last_step.get("action_required", null)
+	if _p.current_step_index < last_idx and (last_req == null or str(last_req) == ""):
+		_lifecycle_gen += 1
+		_p.visible = true
+		_p.is_active = true
+		_advance_to_step(last_idx)
+		_p._waiting_for_action = false
+		_p._action_fulfilled = false
+		_p.queue_redraw()
+		return true
+	_close_tutorial(false)
+	return false
 
 
 ## Puerto del viejo tutorial_player.complete_tutorial() (asíncrono).
@@ -117,6 +145,8 @@ func complete_tutorial() -> void:
 	## pausa breve.
 	if not _p.is_active:
 		return
+	_lifecycle_gen += 1
+	var gen: int = _lifecycle_gen
 	var tid: String = _p.tutorial_data.get("id", "")
 	# Marcar el último paso como alcanzado para mostrar el tutorial completo
 	_p.current_step_index = _p.steps.size() - 1
@@ -126,6 +156,8 @@ func complete_tutorial() -> void:
 	_p.queue_redraw()
 	# Esperar un momento breve para que el jugador vea que completó
 	await _p.get_tree().create_timer(0.5).timeout
+	if gen != _lifecycle_gen or not is_instance_valid(_p):
+		return
 	_finish_tutorial()
 	# _finish_tutorial() ya emite tutorial_completed y oculta el panel
 	_log_info("TutorialPlayer", "Tutorial completado desde juego: %s" % tid)
@@ -262,7 +294,14 @@ func can_move_to(dest_node: String) -> bool:
 	if required == "win_level" or required == "move" or required == "input":
 		return true
 	if required.begins_with("move_to:"):
-		return dest_node == required.trim_prefix("move_to:")
+		var target_req: String = required.trim_prefix("move_to:")
+		if dest_node == target_req:
+			return true
+		if _p.game != null and _p.game.has_method("_vecinos_jugador"):
+			var vecinos: Array = _p.game._vecinos_jugador()
+			if not (StringName(target_req) in vecinos):
+				return true
+		return false
 	return false
 
 
@@ -339,6 +378,8 @@ func _advance_to_step(idx: int) -> void:
 
 ## Cierre interno compartido por skip() y _finish_tutorial().
 func _close_tutorial(emit_completed: bool) -> void:
+	_lifecycle_gen += 1
+	var gen: int = _lifecycle_gen
 	var tid: String = _p.tutorial_data.get("id", "")
 	_p.is_active = false
 	_p.current_step_index = -1
@@ -357,6 +398,8 @@ func _close_tutorial(emit_completed: bool) -> void:
 		_log_info("TutorialPlayer", "Tutorial completado: %s" % tid)
 
 	await _p.get_tree().create_timer(0.3).timeout
+	if gen != _lifecycle_gen or not is_instance_valid(_p):
+		return
 	_p.visible = false
 
 

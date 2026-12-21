@@ -370,12 +370,14 @@ func test_profile_tab_switching_5tabs() -> void:
 	_assert(profile._arcade_control != null and profile._cosmetics_control != null and profile._arcade_control != profile._cosmetics_control,
 		"Arcade and Cosmetics tabs keep distinct control references")
 	profile._set_active_tab(2)
-	_assert(profile._is_text_input_active(), "Tab 2 (Terminal) marks text input active so 1..6 and TAB are not stolen")
+	_assert(not profile._is_text_input_active(), "Tab 2 (Terminal) starts unfocused so arrows/TAB rotate the drum")
+	profile._academia_canvas.grab_focus()
+	_assert(profile._is_text_input_active(), "Focused Tab 2 (Terminal) marks text input active so 1..6 are not stolen")
 	var ev_num1 := InputEventKey.new()
 	ev_num1.pressed = true
 	ev_num1.keycode = KEY_1
 	profile._input(ev_num1)
-	_assert(profile._active_tab_idx == 2, "Pressing '1' in Terminal tab does NOT switch away from Tab 2")
+	_assert(profile._active_tab_idx == 2, "Pressing '1' while Terminal is focused does NOT switch away from Tab 2")
 	var ac_tab_ev := InputEventKey.new()
 	ac_tab_ev.pressed = true
 	ac_tab_ev.keycode = KEY_TAB
@@ -445,3 +447,10 @@ func test_node_cosmetics() -> void:
 func test_terminal_academy() -> void:
 	_assert(VaultModules.TERMINAL_ACADEMY_LESSONS.size() == 4, "Terminal Academy has 4 modules")
 	_assert(VaultModules.TERMINAL_ACADEMY_LESSONS[0]["module"] == 1, "Module 1 correctly indexed")
+
+	# Regression: entering Tab 2 (Terminal & Lab) must NOT trap keyboard navigation
+	var profile = ProfileScript.new()
+	add_child(profile)
+	profile._set_active_tab(2)
+	_assert(not profile._is_text_input_active(), "Tab 2 does not force text input lock on entry")
+	profile.queue_free()

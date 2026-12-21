@@ -87,6 +87,8 @@ func _get_action_short_name(action_type: String) -> String:
 			return "RUTA ÓPTIMA [P]"
 		"radar":
 			return "RADAR [4]"
+		"win_level":
+			return "OBJETIVO"
 		"input":
 			return "ACCIÓN"
 		_:

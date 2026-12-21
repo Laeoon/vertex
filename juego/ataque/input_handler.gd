@@ -574,8 +574,8 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 		var is_fog: bool = false
 		var is_telem: bool = false
 		if defender_mode and game != null and "_defender_brain" in game and game._defender_brain != null:
-			is_fog = game._defender_brain.get("fog_of_war", false)
-			is_telem = game._defender_brain.get("telemetry_intercepted", false)
+			is_fog = bool(game._defender_brain.get("fog_of_war"))
+			is_telem = bool(game._defender_brain.get("telemetry_intercepted"))
 
 		var hs: Dictionary = game.hacker_state if (game != null and "hacker_state" in game and game.hacker_state != null) else {}
 		var p_fnt: Font = game.font if (game != null and "font" in game) else null

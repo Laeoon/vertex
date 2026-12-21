@@ -104,6 +104,12 @@ func _on_gui_input(event: InputEvent) -> void:
 				_update_ui()
 				_canvas.accept_event()
 			elif ke.keycode == KEY_TAB:
+				if p._cli_input_text.strip_edges().is_empty():
+					if _canvas != null:
+						_canvas.release_focus()
+					p._rotate_drum(-1 if ke.shift_pressed else 1)
+					_canvas.accept_event()
+					return
 				if p._shell_engine != null and p._shell_engine.has_method("autocomplete"):
 					var ac_res: Variant = p._shell_engine.autocomplete(p._cli_input_text)
 					if ac_res is Dictionary:
@@ -127,8 +133,13 @@ func _on_gui_input(event: InputEvent) -> void:
 					else:
 						p._cli_history_idx = maxi(0, p._cli_history_idx - 1)
 					p._cli_input_text = p._cli_history[p._cli_history_idx]
-				_update_ui()
-				_canvas.accept_event()
+					_update_ui()
+					_canvas.accept_event()
+				elif p._cli_input_text.is_empty():
+					if _canvas != null:
+						_canvas.release_focus()
+					p._rotate_drum(-1)
+					_canvas.accept_event()
 			elif ke.keycode == KEY_DOWN:
 				if not p._cli_history.is_empty() and p._cli_history_idx >= 0:
 					if p._cli_history_idx < p._cli_history.size() - 1:
@@ -137,8 +148,13 @@ func _on_gui_input(event: InputEvent) -> void:
 					else:
 						p._cli_history_idx = -1
 						p._cli_input_text = ""
-				_update_ui()
-				_canvas.accept_event()
+					_update_ui()
+					_canvas.accept_event()
+				elif p._cli_input_text.is_empty():
+					if _canvas != null:
+						_canvas.release_focus()
+					p._rotate_drum(1)
+					_canvas.accept_event()
 			elif ke.unicode >= 32 and ke.unicode < 127:
 				p._cli_input_text += char(ke.unicode)
 				_update_ui()

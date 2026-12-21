@@ -53,6 +53,7 @@ func _ready() -> void:
 	test_attacker_lateral_movement()
 	test_quarantine_node_severing()
 	test_fog_of_war_and_star_penalty()
+	test_enemy_bypass_respects_config_and_firewall()
 
 	print("---")
 	print("Results: %d passed, %d failed" % [_passed, _failed])
@@ -233,4 +234,48 @@ func test_fog_of_war_and_star_penalty() -> void:
 	# Verificar que el cálculo de estrellas esté topado a 2 estrellas máximo
 	var stars: int = brain.calcular_estrellas()
 	_assert(stars <= 2, "Star rating is capped at maximum 2 stars when telemetry is intercepted (got %d)" % stars)
+
+
+func test_enemy_bypass_respects_config_and_firewall() -> void:
+	# Regresión 1: Defensa Módulo 1 (enemy_bypasses = 0) mantiene al atacante bloqueado
+	var fixtures1 := _build_diamond_graph()
+	var game1 := MockDefenseGame.new()
+	game1.graph = fixtures1["graph"]
+	game1.runtime = fixtures1["runtime"]
+	var brain1 = DefenderBrainClass.new()
+	brain1.setup(game1, {
+		"enemy_start": &"Internet",
+		"enemy_target": &"DataCenter",
+		"blocks_per_turn": 2,
+		"block_duration": 4,
+		"enemy_bypasses": 0,
+	})
+	brain1.init()
+	game1._block_edge("Internet→RouterA", &"Internet", &"RouterA")
+	game1._block_edge("Internet→RouterB", &"Internet", &"RouterB")
+	brain1.move_enemy()
+	_assert(brain1.enemy_pos == &"Internet", "With enemy_bypasses=0, attacker cannot walk through blocked edges")
+	_assert(brain1.last_exploit_used == "", "With enemy_bypasses=0, no bypass exploit is triggered")
+
+	# Regresión 2: Con enemy_bypasses = 1, un firewall PERMANENTE nunca se atraviesa con Bypass
+	var fixtures2 := _build_diamond_graph()
+	var game2 := MockDefenseGame.new()
+	game2.graph = fixtures2["graph"]
+	game2.runtime = fixtures2["runtime"]
+	var brain2 = DefenderBrainClass.new()
+	brain2.setup(game2, {
+		"enemy_start": &"Internet",
+		"enemy_target": &"DataCenter",
+		"blocks_per_turn": 2,
+		"block_duration": 4,
+		"enemy_bypasses": 1,
+	})
+	brain2.init()
+	brain2.node_firewalls[&"RouterA"] = true
+	brain2.node_firewalls[&"RouterB"] = true
+	game2.runtime.set_transit_cost(&"Internet", &"RouterA", INF)
+	game2.runtime.set_transit_cost(&"Internet", &"RouterB", INF)
+	brain2.move_enemy()
+	_assert(brain2.enemy_pos == &"Internet", "Attacker cannot Bypass a permanent node firewall")
+	_assert(brain2.enemy_bypasses == 1, "Permanent node firewall does not consume enemy_bypasses")
 

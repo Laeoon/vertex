@@ -273,10 +273,13 @@ func ganar() -> void:
 		_game._advance_multi_stage()
 		return
 
-	# Si hay tutorial activo, completarlo antes de marcar victoria
+	# Si hay tutorial activo, mostrar su último paso antes de abrir GameOverOverlay
 	var is_tutorial_level: bool = _game.tutorial_player != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
 	if is_tutorial_level:
-		_game.tutorial_player.complete_tutorial()
+		if _game.tutorial_player.has_method("show_completion_step") and _game.tutorial_player.show_completion_step():
+			_game._waiting_for_final_tutorial_read = true
+		else:
+			_game.tutorial_player.complete_tutorial()
 		GameLogger.info("JuegoAtaque", "Tutorial completado al alcanzar el objetivo")
 
 	_game.game_over = true
@@ -427,12 +430,12 @@ func reveal_optimal_route() -> void:
 
 	_game.route_hint_charges -= 1
 	_game.show_optimal_overlay = true
-	_game.route_hint_used = true
 	_game.optimal_overlay_timer = _game.OPTIMAL_OVERLAY_DURATION
 
 	var in_tut: bool = _game.tutorial_player != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
 	var penalty_tag: String = ""
 	if not in_tut:
+		_game.route_hint_used = true
 		if _game.hacker_mode:
 			HackerMechanicsClass.add_noise(_game.hacker_state, 10)
 			penalty_tag = " · +10 ruido"
@@ -469,13 +472,20 @@ func refresh_optimal_overlay_path(penalty_tag: String = "") -> void:
 
 ## Puerto del body de juego_ataque._on_brain_defender_won() (P5).
 func defender_won(stars: int) -> void:
+	var is_tutorial_level: bool = _game.tutorial_player != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
+	if is_tutorial_level:
+		if _game.tutorial_player.has_method("show_completion_step") and _game.tutorial_player.show_completion_step():
+			_game._waiting_for_final_tutorial_read = true
+		else:
+			_game.tutorial_player.complete_tutorial()
+		GameLogger.info("JuegoAtaque", "Tutorial defensivo completado al alcanzar el objetivo")
 	_game.game_over = true
 	_game._game_over_time = Time.get_ticks_msec() / 1000.0
 	_game.game_won = true
 	AudioManager.play_sfx("win")
 	_game._progress_service.save(stars)
 	_game.queue_redraw()
-	if _game.has_method("trigger_victory_outro") and _game._progress_service != null:
+	if not is_tutorial_level and _game.has_method("trigger_victory_outro") and _game._progress_service != null:
 		_game.trigger_victory_outro(_game._progress_service._level_key())
 
 

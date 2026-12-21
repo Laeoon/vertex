@@ -41,6 +41,7 @@ var corrupted_golden_nodes: Dictionary = {}  # {StringName: true} Nodos Dorados 
 var corrupted_data_nodes: Dictionary = {}  # {StringName: true} Nodos de Datos pisados por el atacante
 var enemy_stun_turns: int = 0
 var enemy_bypasses: int = 1               # Stock de exploits del atacante hostil (Bypass)
+var _initial_enemy_bypasses: int = 1
 var last_exploit_used: String = ""        # Telemetría del último exploit ejecutado por la IA
 
 # ─── Niebla de Guerra y Telemetría Oculta (Nivel 2+) ───────────────
@@ -65,6 +66,7 @@ func setup(game: Node, params: Dictionary) -> void:
 	firewall_cost = params.get("firewall_cost", 2)
 	max_firewalls = int(params.get("max_firewalls", 1))
 	fog_of_war = params.get("fog_of_war", false)
+	_initial_enemy_bypasses = int(params.get("enemy_bypasses", 1))
 
 
 func init() -> void:
@@ -84,7 +86,7 @@ func init() -> void:
 	enemy_stun_turns = 0
 	forensics_trace = 0.0
 	firewall_mode = false
-	enemy_bypasses = 1
+	enemy_bypasses = _initial_enemy_bypasses
 	last_exploit_used = ""
 	enemy_path_revealed = false
 	telemetry_intercepted = false
@@ -362,8 +364,17 @@ func move_enemy() -> void:
 			for e in _graph.edges:
 				if e == null or e.from_id != enemy_pos or quarantined_nodes.has(e.to_id):
 					continue
+				if node_firewalls.has(e.to_id) or node_firewalls.has(e.from_id):
+					continue
 				var ek: String = "%s→%s" % [e.from_id, e.to_id]
 				if _is_blocked(ek):
+					var is_temp_block: bool = true
+					if _game != null and "blocked_edges" in _game:
+						is_temp_block = _game.blocked_edges.has(ek)
+					elif _game != null and "_blocked_edges" in _game:
+						is_temp_block = _game._blocked_edges.has(ek)
+					if not is_temp_block:
+						continue
 					enemy_bypasses -= 1
 					last_exploit_used = "bypass"
 					next_step = e.to_id
@@ -667,9 +678,12 @@ func get_star_breakdown() -> Dictionary:
 	var turns_2_ok: bool = turn <= int(ceil(float(par_turnos) * 1.35))
 	var blocks_2_ok: bool = defender_blocks_total_used <= int(ceil(float(par_bloques) * 1.5))
 
-	if turns_3_ok and blocks_3_ok and quarantined_count == 0:
+	var is_tut_quarantine: bool = _game != null and (str(_game.get("level_key")) == "tut_defensa_2" or str(_game.get("tutorial_path")).ends_with("tut_defensa_2.json"))
+	var max_q_3stars: int = 1 if is_tut_quarantine else 0
+
+	if turns_3_ok and blocks_3_ok and quarantined_count <= max_q_3stars:
 		res = 3
-	elif turns_2_ok and blocks_2_ok and quarantined_count <= 1:
+	elif turns_2_ok and blocks_2_ok and quarantined_count <= maxi(1, max_q_3stars):
 		res = 2
 	else:
 		res = 1
@@ -690,10 +704,10 @@ func get_star_breakdown() -> Dictionary:
 	var parts: PackedStringArray = []
 	parts.append("Turnos: %d/%d %s" % [turn, par_turnos, "✓" if turns_3_ok else "✗"])
 	parts.append("Bloqueos: %d/%d %s" % [defender_blocks_total_used, par_bloques, "✓" if blocks_3_ok else "✗"])
-	if quarantined_count > 0:
+	if quarantined_count > max_q_3stars:
 		parts.append("Cuarentenas: %d ✗" % quarantined_count)
 	else:
-		parts.append("Cuarentenas: 0 ✓")
+		parts.append("Cuarentenas: %d ✓" % quarantined_count)
 	if bonus_all:
 		parts.append("Nodo Dorado ★")
 	if telemetry_intercepted:

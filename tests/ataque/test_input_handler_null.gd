@@ -42,9 +42,20 @@ func _run_tests() -> void:
 	if is_instance_valid(falso_game):
 		falso_game.queue_free()
 
-	# Caso 3: referencias válidas (graph+runtime reales) no implementado aquí
-	# porque requiere construir un NetworkGraphResource/NetworkRuntime — cubierto
-	# en slice 2 por tests/core/test_defensive_pathfinder.gd.
+	# Caso 3: HUD click en modo defensor con DefenderBrain real (regresión Object.get de 1 argumento)
+	var DefenderBrainClass: GDScript = load("res://juego/ataque/defender_brain.gd") as GDScript
+	var brain_game := _FalsoDefenderGame.new()
+	var brain = DefenderBrainClass.new()
+	brain.fog_of_war = true
+	brain.telemetry_intercepted = true
+	brain_game._defender_brain = brain
+	_handler.game = brain_game
+	_handler.defender_mode = true
+	var handled_hud: bool = _handler._handle_hud_click(Vector2(20.0, 20.0), Vector2(1280.0, 720.0))
+	_afirmar(not handled_hud, "modo defensor HUD click con DefenderBrain real no crashea en Object.get()")
+	if is_instance_valid(brain_game):
+		brain_game.queue_free()
+
 	_finalizar()
 
 
@@ -55,6 +66,15 @@ class _FalsoGame extends Node:
 	## Extiende Node porque InputHandler.game está tipado como `Node`.
 	var graph = null
 	var runtime = null
+
+
+class _FalsoDefenderGame extends Node:
+	var graph = null
+	var runtime = null
+	var _defender_brain = null
+	var hacker_state: Dictionary = {}
+	var font: Font = null
+	var font_size: int = 14
 
 
 func _afirmar(condicion: bool, mensaje: String) -> void:

@@ -253,7 +253,7 @@ func _is_text_input_active() -> bool:
 	if _active_tab_idx == 0 and _badges_tab != null and bool(_badges_tab._editing_alias):
 		return true
 	if _active_tab_idx == 2:
-		return true
+		return _academia_canvas != null and is_instance_valid(_academia_canvas) and _academia_canvas.has_focus()
 	var vp := get_viewport()
 	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
 	return focus_owner is LineEdit
@@ -278,11 +278,38 @@ func _input(event: InputEvent) -> void:
 	var focus_owner: Control = vp.gui_get_focus_owner() if vp != null else null
 	var typing: bool = _is_text_input_active()
 
-	# Ctrl+Tab siempre cambia de pestaña (incluso en Terminal)
-	if ke.keycode == KEY_TAB and (ke.ctrl_pressed or not typing):
+	# Tab y PageUp/PageDown siempre giran el tambor fuera de texto activo (y en Terminal vacía)
+	if ke.keycode == KEY_PAGEUP:
+		if focus_owner != null:
+			focus_owner.release_focus()
+		_rotate_drum(-1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if ke.keycode == KEY_PAGEDOWN:
+		if focus_owner != null:
+			focus_owner.release_focus()
+		_rotate_drum(1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if ke.keycode == KEY_TAB and (ke.ctrl_pressed or not typing or (_active_tab_idx == 2 and _cli_input_text.strip_edges().is_empty())):
 		if focus_owner != null:
 			focus_owner.release_focus()
 		_rotate_drum(-1 if ke.shift_pressed else 1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if ke.keycode == KEY_ESCAPE and _active_tab_idx == 2 and _academia_canvas != null and is_instance_valid(_academia_canvas) and _academia_canvas.has_focus():
+		_academia_canvas.release_focus()
+		_academia_canvas.queue_redraw()
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if (ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER) and _active_tab_idx == 2 and not typing:
+		if _academia_canvas != null and is_instance_valid(_academia_canvas):
+			_academia_canvas.grab_focus()
+			_academia_canvas.queue_redraw()
 		if vp != null:
 			vp.set_input_as_handled()
 		return
@@ -290,13 +317,13 @@ func _input(event: InputEvent) -> void:
 	if typing:
 		return
 
-	# Q / E o PageUp / PageDown giran el tambor sin conflicto con controles internos
-	if (ke.keycode == KEY_Q and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed) or ke.keycode == KEY_PAGEUP:
+	# Q / E giran el tambor sin conflicto con controles internos
+	if ke.keycode == KEY_Q and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed:
 		_rotate_drum(-1)
 		if vp != null:
 			vp.set_input_as_handled()
 		return
-	if (ke.keycode == KEY_E and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed) or ke.keycode == KEY_PAGEDOWN:
+	if ke.keycode == KEY_E and not ke.ctrl_pressed and not ke.shift_pressed and not ke.alt_pressed:
 		_rotate_drum(1)
 		if vp != null:
 			vp.set_input_as_handled()
@@ -456,8 +483,11 @@ func _set_active_tab(idx: int) -> void:
 		_badges_canvas.grab_focus()
 	elif _active_tab_idx == 1 and _termlink_canvas != null and is_instance_valid(_termlink_canvas):
 		_termlink_canvas.grab_focus()
-	elif _active_tab_idx == 2 and _academia_canvas != null and is_instance_valid(_academia_canvas):
-		_academia_canvas.grab_focus()
+	elif _active_tab_idx == 2:
+		var vp_focus := get_viewport()
+		var prev_focus: Control = vp_focus.gui_get_focus_owner() if vp_focus != null else null
+		if prev_focus != null:
+			prev_focus.release_focus()
 	elif _active_tab_idx == 3 and _eq_control != null and is_instance_valid(_eq_control):
 		_eq_control.grab_focus()
 	elif _active_tab_idx == 4 and _arcade_control != null and is_instance_valid(_arcade_control):

@@ -412,8 +412,10 @@ func reset_state() -> void:
 		_game.scan_results.clear()
 
 	# Reiniciar tutorial si existe
+	_game._waiting_for_final_tutorial_read = false
 	if _game.tutorial_player != null and is_instance_valid(_game.tutorial_player):
 		if _game.tutorial_path != "" and _game.tutorial_player.load_tutorial(_game.tutorial_path):
+			_game.tutorial_player.visible = true
 			_game.tutorial_player.start()
 			GameLogger.info("JuegoAtaque", "Tutorial reiniciado en reset_state")
 

@@ -280,8 +280,46 @@ func _run_tests() -> void:
 		print("FAIL: TutorialRender layout fp=%s next=%s rem=%s ctrl_y=%.1f" % [str(fp_rect), str(next_rect), str(rem_rect), ctrl_y])
 		failed += 1
 
+	# TEST 23: Regresión tut6 budget >= 14 y tut_defensa_1 enemy_bypasses == 0
+	SceneParams.reset()
+	menu._launch(&"tutorial6")
+	var tut6_ok: bool = SceneParams.max_movement_points >= 14
+	SceneParams.reset()
+	menu._launch(&"tut_defensa_1")
+	var def1_ok: bool = SceneParams.defender_enemy_bypasses == 0
+	if tut6_ok and def1_ok:
+		print("PASS: tut6 presupuesto >= 14 y tut_defensa_1 enemy_bypasses == 0")
+		passed += 1
+	else:
+		print("FAIL: tut6_ok=%s def1_ok=%s" % [tut6_ok, def1_ok])
+		failed += 1
+
+	# TEST 24: Regresión show_completion_step() retiene último paso y can_move_to() permite desvíos
+	tp.load_tutorial("res://juego/tutorials/data/tut1_movimiento.json")
+	tp.start()
+	var held_final: bool = tp.show_completion_step() and tp.is_active and tp.current_step_index == tp.steps.size() - 1
+	tp.load_tutorial("res://juego/tutorials/data/tut3_avanzado.json")
+	tp.start()
+	tp.go_to_step(7) # move_to:DMZ
+	var mock_g := _MockDetourGame.new()
+	tp.game = mock_g
+	var detour_allowed: bool = tp.can_move_to("IDS") and tp.can_move_to("DMZ")
+	tp.game = null
+	mock_g.free()
+	if held_final and detour_allowed and tr._get_action_short_name("win_level") == "OBJETIVO":
+		print("PASS: show_completion_step() retiene paso final, can_move_to() permite desvíos y win_level legible")
+		passed += 1
+	else:
+		print("FAIL: held_final=%s detour_allowed=%s label=%s" % [held_final, detour_allowed, tr._get_action_short_name("win_level")])
+		failed += 1
+
 	menu.queue_free()
 	_quit()
+
+
+class _MockDetourGame extends Node:
+	func _vecinos_jugador() -> Array:
+		return [&"IDS"]
 
 
 func _quit() -> void:
