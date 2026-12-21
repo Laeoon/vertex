@@ -55,7 +55,7 @@ const CREDITS_DATA_ES: Array[Dictionary] = [
 	{
 		"category": "MOTOR & TECNOLOGÍA",
 		"items": [
-			{"role": "Motor de Videojuegos", "name": "Godot Engine 4.7.2 (MIT License)"},
+			{"role": "Motor de Videojuegos", "name": "Godot Engine 4.8 (MIT License)"},
 			{"role": "Tipografía de Interfaz", "name": "JetBrains Mono (OFL License)"},
 			{"role": "Renderizado 2D", "name": "GL Compatibility 2D Renderer"}
 		]
@@ -99,7 +99,7 @@ const CREDITS_DATA_EN: Array[Dictionary] = [
 	{
 		"category": "ENGINE & TECHNOLOGY",
 		"items": [
-			{"role": "Game Engine", "name": "Godot Engine 4.7.2 (MIT License)"},
+			{"role": "Game Engine", "name": "Godot Engine 4.8 (MIT License)"},
 			{"role": "Interface Typography", "name": "JetBrains Mono (OFL License)"},
 			{"role": "2D Rendering", "name": "GL Compatibility 2D Renderer"}
 		]
@@ -143,7 +143,7 @@ const CREDITS_DATA_PT: Array[Dictionary] = [
 	{
 		"category": "MOTOR & TECNOLOGIA",
 		"items": [
-			{"role": "Motor de Jogos", "name": "Godot Engine 4.7.2 (MIT License)"},
+			{"role": "Motor de Jogos", "name": "Godot Engine 4.8 (MIT License)"},
 			{"role": "Tipografia de Interface", "name": "JetBrains Mono (OFL License)"},
 			{"role": "Renderização 2D", "name": "GL Compatibility 2D Renderer"}
 		]

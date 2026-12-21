@@ -45,6 +45,7 @@ var _fallidas: int = 0
 var _errores: int = 0
 var _usar_timeout := false
 var _incluir_equivalencia := false
+var _timeout_segundos: int = TIMEOUT_SEGUNDOS
 
 
 func _init() -> void:
@@ -67,7 +68,7 @@ func _init() -> void:
 		print("  - %s" % ruta)
 	print("----------------------------------------------")
 	if _usar_timeout:
-		print("RUNNER: watchdog activo (timeout %ds por prueba)" % TIMEOUT_SEGUNDOS)
+		print("RUNNER: watchdog activo (timeout %ds por prueba)" % _timeout_segundos)
 	else:
 		print("RUNNER: watchdog inactivo — las pruebas deben auto-terminar")
 	print("----------------------------------------------")
@@ -88,6 +89,9 @@ func _detectar_argumentos() -> void:
 		if arg == "--all" or arg == "--include-equivalence":
 			_incluir_equivalencia = true
 			break
+	var raw_timeout: String = OS.get_environment("VERTEX_TEST_TIMEOUT").strip_edges()
+	if not raw_timeout.is_empty() and raw_timeout.is_valid_int():
+		_timeout_segundos = clampi(raw_timeout.to_int(), 5, 120)
 
 
 ## Recorre `ruta` recursivamente y acumula los `test_*.gd` ignorando `_*.gd`
@@ -142,7 +146,7 @@ func _ejecutar_prueba(ruta: String) -> void:
 	var salida := []
 	var codigo: int
 	if _usar_timeout:
-		var con_timeout := PackedStringArray([str(TIMEOUT_SEGUNDOS), bin_godot])
+		var con_timeout := PackedStringArray([str(_timeout_segundos), bin_godot])
 		for a in argumentos_base:
 			con_timeout.append(a)
 		codigo = OS.execute("timeout", con_timeout, salida)
@@ -171,7 +175,7 @@ func _registrar_resultado(ruta: String, codigo: int) -> void:
 		print("RUNNER: OK %s" % ruta)
 	elif codigo == CODIGO_TIMEOUT:
 		_errores += 1
-		print("RUNNER: TIMEOUT %s (>%ds)" % [ruta, TIMEOUT_SEGUNDOS])
+		print("RUNNER: TIMEOUT %s (>%ds)" % [ruta, _timeout_segundos])
 	else:
 		_fallidas += 1
 		print("RUNNER: FALLO %s (código %d)" % [ruta, codigo])

@@ -3,7 +3,7 @@
 > Fuente única de verdad técnica del repositorio (**versión actual `v0.8.0`**). Para pruebas, ver `tests/runner/run_all.gd` (**58 suites headless**).
 
 ## 1. Visión General
-**VERTEX** es un juego táctico de ciberseguridad y teoría de grafos desarrollado en **Godot 4.7.2 (GDScript con tipado estricto)** y renderizado procedural 2D (`GL Compatibility`) con sprites PNG Hi-Bit.
+**VERTEX** es un juego táctico de ciberseguridad y teoría de grafos desarrollado en **Godot 4.8 (GDScript con tipado estricto)** y renderizado procedural 2D (`GL Compatibility`) con sprites PNG Hi-Bit.
 
 ## 2. Estructura de Directorios
 

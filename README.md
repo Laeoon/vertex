@@ -6,7 +6,7 @@
 
 *Estrategia por turnos sobre redes dirigidas, terminal UNIX real, entrenamiento interactivo y análisis criptográfico en tiempo real.*
 
-![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
+![Godot](https://img.shields.io/badge/Godot-4.8-478CBF?logo=godotengine&logoColor=white)
 ![Lenguaje](https://img.shields.io/badge/GDScript-100%25-478CBF)
 ![Tests](https://img.shields.io/badge/tests-58%20suites-39FF88)
 ![Plataforma](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6)
@@ -100,7 +100,7 @@ Interfaz vectorizada `_draw()` con selector mecánico 2.5D y persistencia aislad
 <br>
 
 ### Arquitectura
-- **Motor:** [Godot Engine 4.7.2](https://godotengine.org/) (`GL Compatibility`, GDScript tipado estricto)
+- **Motor:** [Godot Engine 4.8](https://godotengine.org/) (`GL Compatibility`, GDScript tipado estricto)
 - **Capas principales:**
   - `core/`: algoritmos puros de grafos (Dijkstra, Edmonds-Karp / Min-Cut, MinHeap), `CosmeticCatalog`, `AudioManager`, `SettingsManager`, `SlotManager` y bus `Events`.
   - `juego/`: simulación de red, lógica de campañas (`heist`, `hacker`, `cybersecurity`, `sector_0`), `UnixShellEngine`, `TerminalVFS` y renderizadores `_draw()`.
