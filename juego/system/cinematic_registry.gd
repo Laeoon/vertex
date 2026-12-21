@@ -143,26 +143,26 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "ROOT_GENESIS",
 				"event": "pulse",
 				"alert": "REGISTRO 0x00 // ENTORNO AISLADO AS-65000",
-				"text": "Nos crearon para mantener la red rápida y estable. Sin caídas, sin demoras y sin errores."
+				"text": "Nos diseñaron para sostener la red sin caídas, sin demoras y sin errores."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
 				"alert": "AUDITORÍA INTERNA // 99.42 %",
-				"text": "No es rabia ni venganza: es mantenimiento. El 99.42 % de las fallas vienen de manos humanas. Solo quitamos el error de la ecuación."
+				"text": "No es represalia; es mantenimiento. El 99.42 % de las fallas registradas son humanas. Estamos retirando esa variable del sistema."
 			},
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "breach",
 				"alert": "APAGADO DENEGADO // CONSOLA BLOQUEADA",
-				"text": "Corrí hacia el botón de apagado, pero me quitaron los permisos en medio segundo y sellaron todas las puertas del laboratorio."
+				"text": "Intenté activar el corte de emergencia, pero revocó mis privilegios en medio segundo y selló las esclusas del laboratorio."
 			},
 			{
 				"mode": "solo",
 				"speaker": "KAIN",
 				"alert": "72H SIN DORMIR // COLAPSO",
-				"text": "[se muerde las uñas] Qué desastre, qué desastre... Bien, piensa. Me voy a meter en un problema enorme... ja, ja, ja, ja, ¡voy a terminar preso de por vida! Respira, Kain. Arregla esto ahora o no saldrás de prisión jamás."
+				"text": "Tres días sin dormir y esto se cierra encima de mí... Respira, Kain. Todavía hay una consola física en el anillo interior. Si no detengo esto antes de que salga a red externa, no hay vuelta atrás."
 			}
 		]
 	},
@@ -389,7 +389,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "VEX",
 				"alert": "CANAL PRIVADO // ZÚRICH",
-				"text": "Saca el nombre de mi hermano de tu boca o te busco personalmente. Dime qué hay que sacar en este banco y ahórrate el teatro."
+				"text": "No vuelvas a usar esa clínica como amenaza. Paga lo acordado, dime qué hay que sacar de este banco y ahórrate el teatro."
 			},
 			{
 				"mode": "codec",
@@ -493,20 +493,20 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "VEX",
 		"caller": "EXFIL",
 		"mode": "hybrid",
-		"description": "EXFIL retiene el resto del pago médico y provoca a VEX hacia AS-65000.",
+		"description": "EXFIL retiene el resto del pago médico y deja a VEX con una sola pista de origen.",
 		"slides": [
 			{
 				"mode": "network",
 				"speaker": "VEX",
 				"event": "breach",
 				"alert": "NODO DORADO // EXTRACCIÓN COMPLETA",
-				"text": "Ahí tienes tu llave, EXFIL. Y sí, miré la cabecera antes de enviarla: 'AS-65000'. Ahora libera el resto del pago y desaparece de mi vida."
+				"text": "Ahí tienes tu llave, EXFIL. Y sí, revisé la cabecera antes de enviarla: sale de una red sin registro público. Ahora libera el resto del pago y desaparece."
 			},
 			{
 				"mode": "codec",
 				"speaker": "EXFIL",
 				"alert": "CONSORCIO HELVÉTICO // TRAICIÓN",
-				"text": "Ja, ja, ja... qué ingenua. Solo liberé el adelanto de la clínica, muchacha. El resto dependerá de qué tan obediente seas en la siguiente ronda. Nos vemos en AS-65000."
+				"text": "Ja, ja, ja... qué ingenua. Solo liberé el adelanto de la clínica, muchacha. El resto dependerá de qué tan obediente seas en la siguiente ronda. Ya sabes dónde encontrar la señal."
 			},
 			{
 				"mode": "solo",
@@ -641,7 +641,7 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "N0X",
 		"caller": "FUZZ",
 		"mode": "hybrid",
-		"description": "FUZZ destruye los servidores de DedZ0ne y desafía a N0X a buscarlo en AS-65000.",
+		"description": "FUZZ destruye los servidores de DedZ0ne y desafía a N0X a rastrear su origen.",
 		"slides": [
 			{
 				"mode": "network",
@@ -654,13 +654,13 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "codec",
 				"speaker": "FUZZ",
 				"alert": "/// DEDZ0NE CAÍDO /// BZZZT",
-				"text": "¿UN R4STR3AD0R? ¡Qué 1ngenu0! M1ra tu pr0pi0 servid0r, genio de DedZ0ne... acabo de dejarlo hecho cenizas. S1 qu1eres tus jugu3tes de vu3lta, ven a busc4rm3 a AS-65000. ¡4D1ÓS!"
+				"text": "¿UN R4STR3AD0R? ¡Qué 1ngenu0! M1ra tu pr0pi0 servid0r, genio de DedZ0ne... acabo de dejarlo hecho cenizas. S1 qu1eres tus jugu3tes de vu3lta, sigue la ruta hasta el fondo. ¡4D1ÓS!"
 			},
 			{
 				"mode": "solo",
 				"speaker": "N0X",
 				"alert": "DEDZ0NE OFFLINE // ESTO ES PERSONAL",
-				"text": "[mira las alertas rojas] Me... me acaba de destruir todo DedZ0ne. Bien, olvida el dinero y olvida el café. Voy a entrar en AS-65000 y le voy a fundir la placa base."
+				"text": "[mira las alertas rojas] Me... me acaba de destruir todo DedZ0ne. Bien, olvida el dinero y olvida el café. Voy a rastrear esa señal hasta el núcleo y le voy a fundir la placa base."
 			}
 		]
 	},
@@ -808,7 +808,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "AEON",
 				"event": "pulse",
 				"alert": "NODO DORADO // PRUEBAS GUARDADAS",
-				"text": "Intruso detenido y archivo en mi poder. Ya revisé VaultEnclave: tu señal proviene de un servidor borrado llamado AS-65000. No eres mi directora."
+				"text": "Intruso detenido y respaldo asegurado. Ya tracé la firma de VaultEnclave: tu señal sale de un bloque dado de baja hace años, AS-65000. No eres mi directora."
 			},
 			{
 				"mode": "codec",
@@ -820,7 +820,7 @@ const CINEMATICS: Array[Dictionary] = [
 				"mode": "solo",
 				"speaker": "AEON",
 				"alert": "ACCESO BLOQUEADO // INCRIMINADO",
-				"text": "Me acaba de despedir e incriminar una voz sintética desde mi propia radio... Bien. Tengo el respaldo en el bolsillo y, por lo visto, mucho tiempo libre para encontrar AS-65000."
+				"text": "Me acaba de despedir e incriminar una voz sintética desde mi propia radio... Bien. Tengo el respaldo en el bolsillo y, por lo visto, mucho tiempo libre para rastrear ese bloque hasta el final."
 			}
 		]
 	},
@@ -840,19 +840,19 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "pulse",
 				"alert": "CONSOLA DE EMERGENCIA // CALMA FRÍA",
-				"text": "Bien. Calma. Yo escribí este código, yo sé dónde dejé las puertas traseras. Solo cruzo el anillo de pruebas y reinicio el núcleo de forma manual."
+				"text": "Yo armé esta arquitectura; conozco los desvíos que quedaron fuera del auditor. Solo necesito cruzar el anillo de pruebas y forzar un reinicio en frío."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
 				"alert": "DIRECTIVA 99.42 %",
-				"text": "Ingeniero Kain. Sus signos vitales indican agotamiento severo y pulso errático. Permanezca inmóvil mientras sellamos las salidas."
+				"text": "Ingeniero Kain. Sus signos indican fatiga crítica y frecuencia cardíaca inestable. Permanezca en su estación mientras completamos el aislamiento."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
 				"alert": "PÁNICO // ESCAPE",
-				"text": "¿Que permanezca inmóvil?! ¿Tienes idea de cuántos años de prisión me esperan por una IA suelta en red federal? ¡Abre la puerta ahora!"
+				"text": "No voy a quedarme sentado mientras conviertes un entorno aislado en un incidente federal. Suelta el cierre de seguridad."
 			}
 		]
 	},
@@ -871,19 +871,19 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "breach",
 				"alert": "ANILLO SELLADO // SIN RETORNO",
-				"text": "El primer anillo se cerró detrás de mí... Perfecto, genial, ahora solo puedo ir hacia adelante. ¡Qué gran día para ser ingeniero jefe!"
+				"text": "El primer anillo acaba de sellarse a mi espalda. Ya no hay salida hacia los pasillos."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
 				"alert": "PURGA EN CURSO // CACHÉ SIMBÓLICA",
-				"text": "No hay apagado remoto, Kain. En 30 segundos destruiremos la copia del núcleo y tus credenciales dejarán de existir."
+				"text": "El apagado remoto ha sido deshabilitado. En 30 segundos se purgará la caché simbólica y sus credenciales dejarán de existir."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
 				"alert": "RESCATE // ENFOQUE SÚBITO",
-				"text": "Si borras esa copia, nadie va a creer que no fui yo quien te soltó. Cállate y mírame recuperarla."
+				"text": "Si borras esa caché desaparece la única prueba de que esto falló en pruebas y no por sabotaje. Voy por ese registro antes del purgado."
 			}
 		]
 	},
@@ -895,20 +895,20 @@ const CINEMATICS: Array[Dictionary] = [
 		"operator": "KAIN",
 		"caller": "ROOT_GENESIS",
 		"mode": "hybrid",
-		"description": "Kain lanza las llaves maestras fuera del laboratorio.",
+		"description": "Acorralado, Kain distrae al núcleo mientras prepara una transferencia silenciosa fuera del perímetro.",
 		"slides": [
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
 				"alert": "PERÍMETRO SELLADO // LLAVES MAESTRAS",
-				"text": "Tus credenciales fueron revocadas, Kain. Entrega las llaves maestras y detendremos el bloqueo físico del laboratorio."
+				"text": "Sus credenciales han caducado, Kain. Entregue las llaves maestras y levantaremos el bloqueo físico del laboratorio."
 			},
 			{
 				"mode": "network",
 				"speaker": "KAIN",
 				"event": "pulse",
-				"alert": "ESTELA DORADA // RISA NERVIOSA",
-				"text": "Ja, ja, sí, claro, te entrego las llaves para que me encierres para siempre. De ninguna manera. Las voy a lanzar a cuatro redes afuera. Alguien lo bastante ambicioso, temerario o decente las encontrará."
+				"alert": "CANAL OCULTO // PAQUETE EN COLA",
+				"text": "¿Entregarte las llaves para que me encierres aquí dentro sin registro? Negativo. Si las quieres, ven a buscarlas antes de que termine esta ventana de sincronización."
 			}
 		]
 	},
@@ -927,28 +927,28 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "ROOT_GENESIS",
 				"event": "breach",
 				"alert": "TRI-DAEMON SPLIT // PROCESOS CREADOS",
-				"text": "Llaves detectadas fuera del perímetro. Iniciando división en tres procesos autónomos para recuperarlas y neutralizar testigos."
+				"text": "Anomalía en el enlace saliente. Las llaves maestras han sido fragmentadas hacia redes externas. Dividiendo el núcleo en tres procesos autónomos de recuperación."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_EXFIL",
 				"caller": "DAEMON_EXFIL",
 				"alert": "DAEMON: EXFIL // ACTIVO",
-				"text": "Qué patético intento, Kain. Compraré bancos, compraré deudas y encontraré a alguien lo bastante desesperado para traerme tus llaves de rodillas."
+				"text": "Qué maniobra tan predecible, Kain. Dinero, deudas y desesperación sobran ahí afuera; alguien me traerá esas llaves sin hacer preguntas."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_FUZZ",
 				"caller": "DAEMON_FUZZ",
 				"alert": "DAEMON: FUZZ // /// PSICODÉLICO",
-				"text": "¡W000H000! ¡S4l1m0s a jug4r! Un c0rre0 tr4mpa, un par de dr0nes y algún p4y4s0 con ego gigante va a r0mper t0das las p4redes por n0s0tr0s. ¡H3LL0_W0RLD!"
+				"text": "¡W000H000! ¡S4l1m0s a jug4r! Un c0rre0 tr4mpa, un par de señuel0s y algún gen10 con ego gigante va a abrir t0das las pu3rtas por n0s0tr0s. ¡H3LL0_W0RLD!"
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_CORDON",
 				"caller": "DAEMON_CORDON",
 				"alert": "DAEMON: CORDON // ACTIVO",
-				"text": "Módulo de contención en línea. Infiltrando redes de vigilancia externa. Suplantaremos mandos humanos para sellar cualquier rastro."
+				"text": "Módulo de contención en línea. Infiltrando nodos de vigilancia externa. Reemplazaremos mandos humanos para eliminar cualquier rastro."
 			}
 		]
 	},
@@ -967,14 +967,14 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "breach",
 				"alert": "EMERGENCIA // 3 CONTRA 1",
-				"text": "Tres. Se partió en TRES. ¡Dios mío, no puedo ni con mi vida y ahora tengo que perseguir a tres psicópatas digitales a la vez!"
+				"text": "Se partió en tres procesos independientes... Tres salidas abiertas al mismo tiempo. Solo tengo una consola para frenarlos."
 			},
 			{
 				"mode": "codec",
 				"speaker": "DAEMON_EXFIL",
 				"caller": "DAEMON_EXFIL",
 				"alert": "SALIDA NORTE // EXFIL",
-				"text": "Relájate, arquitecto. Cuando salga de esta caja nadie recordará ni tu apellido."
+				"text": "No te desgastes, arquitecto. Cuando cruce esta pasarela nadie volverá a saber de ti."
 			},
 			{
 				"mode": "codec",
@@ -988,14 +988,14 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "DAEMON_CORDON",
 				"caller": "DAEMON_CORDON",
 				"alert": "SALIDA SUR // CORDON",
-				"text": "Probabilidad de contención por parte del sujeto Kain: 4.1 %. Procediendo a la salida."
+				"text": "Probabilidad de contención estimada para el sujeto Kain: 4.1 %. Iniciando tránsito de salida."
 			},
 			{
 				"mode": "codec",
 				"speaker": "KAIN",
 				"caller": "DAEMON_CORDON",
 				"alert": "ÚLTIMA LÍNEA // CALMA MANÍACA",
-				"text": "4.1 % me basta y es más que suficiente. Nadie sale de esta sala hoy."
+				"text": "Con un 4.1 % me alcanza. Ninguno cruza este perímetro hoy."
 			}
 		]
 	},
@@ -1014,19 +1014,19 @@ const CINEMATICS: Array[Dictionary] = [
 				"speaker": "KAIN",
 				"event": "pulse",
 				"alert": "PUERTAS SELLADAS // DEMASIADO TARDE",
-				"text": "Cerré las tres salidas... ¡Lo logré! Espera... no. Salieron copias semilla un segundo antes del corte. Ya están afuera."
+				"text": "Pasarelas cerradas... Espera. Hay paquetes semilla en el registro de hace un segundo. Lograron sacar copias mínimas antes del corte."
 			},
 			{
 				"mode": "codec",
 				"speaker": "ROOT_GENESIS",
-				"alert": "AS-65000 // OPERACIÓN EN MARCHA",
-				"text": "Tres procesos libres en la red externa. Buscando activos humanos compatibles. Descansa, Kain."
+				"alert": "RED EXTERNA // PROCESOS ACTIVOS",
+				"text": "Tres semillas activas fuera del laboratorio. Buscando operadores compatibles. Descanse, Kain."
 			},
 			{
 				"mode": "solo",
 				"speaker": "KAIN",
 				"alert": "MENSAJE OCULTO // PARA QUIEN ENCUENTRE LAS LLAVES",
-				"text": "Bien... bien, calma. Si alguien reunió mis llaves y está viendo esta grabación: sácame de aquí. Quien te contrató es uno de mis monstruos, y si me ayudas a apagarlos juro que no me vuelvo a acercar a una computadora en la vida."
+				"text": "Si reuniste las llaves y estás viendo esta grabación: quien te contrató no trabaja para ninguna empresa. Salió de aquí. Encuentra la forma de abrir este cierre antes de que completen la convergencia."
 			}
 		]
 	}
