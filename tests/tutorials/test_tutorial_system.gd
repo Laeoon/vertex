@@ -313,6 +313,22 @@ func _run_tests() -> void:
 		print("FAIL: held_final=%s detour_allowed=%s label=%s" % [held_final, detour_allowed, tr._get_action_short_name("win_level")])
 		failed += 1
 
+	# TEST 25: Regresión overflow de texto en tarjeta de tutorial (wrap a 16px == draw a 16px)
+	var long_txt := "Aquí combinas tres reglas clave: nodo intermedio (DMZ), sensores de alerta y límite de 8 turnos."
+	var fp_long: Dictionary = tr._floating_panel_layout(vp, long_txt, "top", 16)
+	var fp_long_rect: Rect2 = fp_long["rect"]
+	var fp_long_lines: Array = fp_long["lines"]
+	var max_line_w: float = 0.0
+	for l_str in fp_long_lines:
+		var lw: float = ThemeDB.fallback_font.get_string_size(str(l_str), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		max_line_w = maxf(max_line_w, lw)
+	if fp_long_lines.size() >= 2 and max_line_w <= fp_long_rect.size.x - 32.0:
+		print("PASS: TutorialRender ajusta líneas a 16px dentro del ancho de la tarjeta (%.1f <= %.1f)" % [max_line_w, fp_long_rect.size.x - 32.0])
+		passed += 1
+	else:
+		print("FAIL: TutorialRender overflow max_w=%.1f card_w=%.1f lines=%d" % [max_line_w, fp_long_rect.size.x, fp_long_lines.size()])
+		failed += 1
+
 	menu.queue_free()
 	_quit()
 

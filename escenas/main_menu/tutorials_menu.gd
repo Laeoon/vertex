@@ -321,7 +321,7 @@ func _launch(key: StringName) -> void:
 	var vp_size: Vector2 = get_viewport_rect().size
 	var launch_pos := Vector2(vp_size.x * 0.5, 180.0 + float(selected_idx) * 58.0)
 	if SceneTransition != null and SceneTransition.has_method("dive_in_to_scene"):
-		SceneTransition.dive_in_to_scene("res://juego/ataque/escena_juego.tscn", launch_pos)
+		SceneTransition.dive_in_to_scene("res://escenas/loading_screen.tscn", launch_pos)
 
 
 func loc(key: String) -> String:
@@ -408,14 +408,14 @@ func _draw() -> void:
 		else:
 			draw_rect(check_rect, BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.50), false, 1.0)
 
-		draw_string(font, Vector2(94.0, by + 4.0), prefix + b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2, color)
-
-		# Badge táctico y estrellas a la derecha
 		var badge_w := 115.0
 		var badge_h := 22.0
 		var badge_x := vp_size.x - 265.0
 		var badge_y := by - 8.0
 		var badge_rect := Rect2(badge_x, badge_y, badge_w, badge_h)
+		var text_max_w: float = maxf(120.0, badge_x - 108.0)
+
+		draw_string(font, Vector2(94.0, by + 4.0), prefix + b.label, HORIZONTAL_ALIGNMENT_LEFT, text_max_w, font_size + 2, color)
 
 		if is_completed:
 			draw_rect(badge_rect, BrandClass.with_alpha(BrandClass.SUCCESS, 0.18))
@@ -433,7 +433,7 @@ func _draw() -> void:
 
 			draw_string(font, Vector2(vp_size.x - 135.0, by + 4.0), "☆☆☆", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 3, BrandClass.with_alpha(BrandClass.TEXT_DIM, 0.40))
 
-		draw_string(font, Vector2(94.0, by + 24.0), b.desc, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.TEXT_DIM)
+		draw_string(font, Vector2(94.0, by + 24.0), b.desc, HORIZONTAL_ALIGNMENT_LEFT, text_max_w, font_size - 2, BrandClass.TEXT_DIM)
 		by += 64.0
 
 	# Controles al pie

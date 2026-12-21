@@ -210,9 +210,17 @@ func _get_max_scroll() -> float:
 		if _selected_entry_idx < 0 or _selected_entry_idx >= entries.size():
 			return 0.0
 		var cin: Dictionary = entries[_selected_entry_idx]
+		var title_lines := DatabaseRendererClass.wrap_text(str(cin.get("title", "")), font, big_font_size - 4, right_rect.size.x - 48.0)
 		var desc: String = cin.get("description", "")
 		var lines := DatabaseRendererClass.wrap_text(desc, font, font_size, right_rect.size.x - 48.0)
-		var total_h := 360.0 + float(lines.size()) * 22.0
+		var slides_h: float = 0.0
+		var slides: Array = cin.get("slides", [])
+		for s_item in slides:
+			var sl_dict: Dictionary = s_item as Dictionary
+			var sl_str := "  [0] %s: \"%s\"" % [str(sl_dict.get("speaker", "")), str(sl_dict.get("text", ""))]
+			var sl_lines := DatabaseRendererClass.wrap_text(sl_str, font, small_font_size, right_rect.size.x - 60.0)
+			slides_h += float(sl_lines.size()) * 18.0 + 6.0
+		var total_h := 110.0 + float(maxi(1, title_lines.size())) * 28.0 + float(lines.size()) * 22.0 + slides_h
 		return maxf(0.0, total_h - viewport_h)
 
 	var entries := DatabaseRendererClass.get_entries_for_category(_active_cat_idx)
@@ -310,7 +318,7 @@ func _input(event: InputEvent) -> void:
 		var prev_c := _hovered_cat_idx
 		_hovered_cat_idx = -1
 		for i in range(total_cats):
-			if get_tab_rect(i, vp).has_point(mpos) or (i < 3 and _renderer.get_category_tab_rect(i, vp).has_point(mpos)):
+			if get_tab_rect(i, vp).has_point(mpos):
 				_hovered_cat_idx = i
 				break
 
@@ -356,7 +364,7 @@ func _input(event: InputEvent) -> void:
 					return
 
 				for i in range(total_cats):
-					if get_tab_rect(i, vp).has_point(mpos) or (i < 3 and _renderer.get_category_tab_rect(i, vp).has_point(mpos)):
+					if get_tab_rect(i, vp).has_point(mpos):
 						_set_active_category(i)
 						return
 
@@ -452,15 +460,7 @@ func _draw_cinematics_screen(vp: Vector2) -> void:
 	draw_rect(lp, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.85))
 	draw_rect(lp, BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.60), false, 1.0)
 
-	var h_rect := Rect2(lp.position.x, lp.position.y, lp.size.x, 34.0)
-	draw_rect(h_rect, BrandClass.with_alpha(Color("bf5af2"), 0.15))
-	draw_line(Vector2(lp.position.x, lp.position.y + 34.0), Vector2(lp.position.x + lp.size.x, lp.position.y + 34.0), BrandClass.with_alpha(Color("bf5af2"), 0.40), 1.0)
-	draw_string(font, Vector2(lp.position.x + 14.0, lp.position.y + 23.0), "[ARCHIVOS // TRANSMISIONES]", HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, Color("bf5af2"))
-
-	# Pestañas
-	_draw_all_tabs(vp)
-
-	# Filas de cinemáticas
+	# Filas de cinemáticas (recortadas estrictamente bajo cabecera y pestañas)
 	var cinematics := CinematicRegistryClass.get_all()
 	var list_clip_min := lp.position.y + 82.0
 	var list_clip_max := lp.position.y + lp.size.y - 8.0
@@ -468,36 +468,46 @@ func _draw_cinematics_screen(vp: Vector2) -> void:
 	for i in range(cinematics.size()):
 		var cin: Dictionary = cinematics[i]
 		var row_rect := get_cinematic_row_rect(i, vp)
-		if row_rect.position.y + row_rect.size.y < list_clip_min or row_rect.position.y > list_clip_max:
+		if row_rect.position.y < list_clip_min - 2.0 or row_rect.position.y + row_rect.size.y > list_clip_max + 2.0:
 			continue
 		var is_sel := (i == _selected_entry_idx)
 		var is_hov := (i == _hovered_entry_idx)
 		var op_id: String = cin.get("operator", "ZERO")
 		var op_info := CinematicRegistryClass.get_operator(op_id)
 		var op_col: Color = op_info.get("color", BrandClass.ACCENT)
+		var tag_str := "[%s]" % op_id
+		var tag_w: float = font.get_string_size(tag_str, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size).x if font else float(tag_str.length()) * 7.5
+		var title_x: float = row_rect.position.x + 12.0 + tag_w + 8.0
+		var title_max_w: float = maxf(60.0, row_rect.size.x - tag_w - 28.0)
+		var sub := "ACTO %d // %s DIAPOSITIVAS" % [cin.get("act", 1), cin.get("slides", []).size()]
 
 		if is_sel:
 			draw_rect(row_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.96))
 			draw_rect(row_rect, BrandClass.with_alpha(op_col, 0.85), false, 1.4)
 			draw_rect(Rect2(row_rect.position.x, row_rect.position.y, 4.0, row_rect.size.y), op_col)
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), "[%s]" % op_id, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
-			draw_string(font, Vector2(row_rect.position.x + 75.0, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 85.0, font_size - 1, BrandClass.TEXT)
-			var sub := "ACTO %d // %s DIAPOSITIVAS" % [cin.get("act", 1), cin.get("slides", []).size()]
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, BrandClass.TEXT_DIM)
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), tag_str, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
+			draw_string(font, Vector2(title_x, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, title_max_w, font_size - 1, BrandClass.TEXT)
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 24.0, small_font_size - 2, BrandClass.TEXT_DIM)
 		elif is_hov:
 			draw_rect(row_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.80))
 			draw_rect(row_rect, BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.60), false, 1.0)
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), "[%s]" % op_id, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
-			draw_string(font, Vector2(row_rect.position.x + 75.0, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 85.0, font_size - 1, BrandClass.TEXT)
-			var sub := "ACTO %d // %s DIAPOSITIVAS" % [cin.get("act", 1), cin.get("slides", []).size()]
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, BrandClass.TEXT_DIM)
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), tag_str, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, op_col)
+			draw_string(font, Vector2(title_x, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, title_max_w, font_size - 1, BrandClass.TEXT)
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 24.0, small_font_size - 2, BrandClass.TEXT_DIM)
 		else:
 			draw_rect(row_rect, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.40))
 			draw_rect(row_rect, BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.20), false, 1.0)
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), "[%s]" % op_id, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
-			draw_string(font, Vector2(row_rect.position.x + 75.0, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 85.0, font_size - 1, BrandClass.TEXT_DIM)
-			var sub := "ACTO %d // %s DIAPOSITIVAS" % [cin.get("act", 1), cin.get("slides", []).size()]
-			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size - 2, Color(0.40, 0.44, 0.58))
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 20.0), tag_str, HORIZONTAL_ALIGNMENT_LEFT, -1, small_font_size, BrandClass.TEXT_DIM)
+			draw_string(font, Vector2(title_x, row_rect.position.y + 20.0), cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, title_max_w, font_size - 1, BrandClass.TEXT_DIM)
+			draw_string(font, Vector2(row_rect.position.x + 12.0, row_rect.position.y + 38.0), sub, HORIZONTAL_ALIGNMENT_LEFT, row_rect.size.x - 24.0, small_font_size - 2, Color(0.40, 0.44, 0.58))
+
+	# Máscara sólida + cabecera + pestañas dibujadas SIEMPRE encima de la lista
+	draw_rect(Rect2(lp.position.x + 1.0, lp.position.y + 1.0, lp.size.x - 2.0, 81.0), BrandClass.PANEL_SOLID)
+	var h_rect := Rect2(lp.position.x, lp.position.y, lp.size.x, 34.0)
+	draw_rect(h_rect, BrandClass.with_alpha(Color("bf5af2"), 0.15))
+	draw_line(Vector2(lp.position.x, lp.position.y + 34.0), Vector2(lp.position.x + lp.size.x, lp.position.y + 34.0), BrandClass.with_alpha(Color("bf5af2"), 0.40), 1.0)
+	draw_string(font, Vector2(lp.position.x + 14.0, lp.position.y + 23.0), "[ARCHIVOS // TRANSMISIONES]", HORIZONTAL_ALIGNMENT_LEFT, lp.size.x - 24.0, small_font_size, Color("bf5af2"))
+	_draw_all_tabs(vp)
 
 	# Barra de desplazamiento elegante en el borde derecho del panel izquierdo
 	var max_cin_s := _get_max_cin_list_scroll(vp)
@@ -531,9 +541,13 @@ func _draw_cinematics_screen(vp: Vector2) -> void:
 		var clip_top: float = rp.position.y + 44.0
 		var clip_bottom: float = play_btn.position.y - 12.0
 		var dy := rp.position.y + 65.0 - _scroll_y
-		if dy >= clip_top and dy <= clip_bottom:
-			draw_string(font, Vector2(rp.position.x + 24.0, dy), sel_cin.get("title", ""), HORIZONTAL_ALIGNMENT_LEFT, rp.size.x - 48.0, big_font_size - 4, BrandClass.TEXT)
-		dy += 26.0
+		var title_fs: int = big_font_size - 4
+		var title_lines := DatabaseRendererClass.wrap_text(str(sel_cin.get("title", "")), font, title_fs, rp.size.x - 48.0)
+		for tl in title_lines:
+			if dy >= clip_top and dy <= clip_bottom:
+				draw_string(font, Vector2(rp.position.x + 24.0, dy), tl, HORIZONTAL_ALIGNMENT_LEFT, rp.size.x - 48.0, title_fs, BrandClass.TEXT)
+			dy += 28.0
+		dy += 2.0
 
 		var meta := "OPERADOR: %s  |  ACTO %d  |  MODO: %s" % [op_info.get("name", op_id), sel_cin.get("act", 1), sel_cin.get("mode", "CODEC").to_upper()]
 		if dy >= clip_top and dy <= clip_bottom:

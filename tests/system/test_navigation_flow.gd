@@ -20,6 +20,7 @@ func _ready() -> void:
 	test_start_screen_backup_restore_ui()
 	test_audio_error_tone()
 	test_breadcrumbs_restoration()
+	test_loading_context_and_onboarding()
 
 	print("---")
 	print("Results: %d passed, %d failed" % [_passed, _failed])
@@ -103,3 +104,48 @@ func test_breadcrumbs_restoration() -> void:
 	_assert(SceneParams.menu_target_state == "", "SceneParams clears menu_target_state after consumption")
 
 	menu.queue_free()
+
+
+func test_loading_context_and_onboarding() -> void:
+	var LoadingScreenClass = preload("res://escenas/loading_screen.gd")
+	var ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
+
+	# Sector 0 must resolve to "secret" even when hacker_mode / defender_mode are true
+	SceneParams.reset()
+	SceneParams.level_key = "sector_0_1"
+	SceneParams.hacker_mode = true
+	var ls_s0 := LoadingScreenClass.new()
+	_assert(ls_s0._resolve_loading_context() == "secret", "LoadingScreen resolves sector_0_1 to 'secret' (not 'hacker')")
+	ls_s0.free()
+
+	SceneParams.reset()
+	SceneParams.level_key = "sector_0_3"
+	SceneParams.defender_mode = true
+	var ls_s03 := LoadingScreenClass.new()
+	_assert(ls_s03._resolve_loading_context() == "secret", "LoadingScreen resolves sector_0_3 to 'secret' (not 'cybersecurity')")
+	ls_s03.free()
+
+	# Tutorials must resolve to "tutorials"
+	SceneParams.reset()
+	SceneParams.level_key = "tutorial1"
+	SceneParams.tutorial_path = "res://juego/tutorials/data/tut1_movimiento.json"
+	var ls_tut := LoadingScreenClass.new()
+	_assert(ls_tut._resolve_loading_context() == "tutorials", "LoadingScreen resolves tutorial1 to 'tutorials'")
+	ls_tut.free()
+
+	# Onboarding persistence & MainMenu activation guard
+	SlotManagerClass.set_active_slot(3)
+	var prog_path: String = ProgressUtilClass.get_progress_file_path()
+	if FileAccess.file_exists(prog_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(prog_path))
+	SlotManagerClass.invalidate_cache()
+	_assert(not ProgressUtilClass.is_onboarding_seen(), "Empty slot reports onboarding unseen")
+	SceneParams.reset()
+	SceneParams.show_first_run_onboarding = true
+	var menu_onb = MainMenuClass.new()
+	add_child(menu_onb)
+	_assert(menu_onb._onboarding_active, "MainMenu activates onboarding modal when show_first_run_onboarding is set")
+	menu_onb._dismiss_onboarding()
+	_assert(not menu_onb._onboarding_active and ProgressUtilClass.is_onboarding_seen(), "Dismissing onboarding hides modal and persists flag")
+	menu_onb.queue_free()
+	SlotManagerClass.set_active_slot(1)

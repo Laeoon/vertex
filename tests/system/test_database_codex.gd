@@ -219,9 +219,9 @@ func test_controller_navigation() -> void:
 		db._input(ev_up)
 	_assert(db._selected_entry_idx == 0, "Entry index clamped at 0")
 
-	# Mouse tab click simulation
+	# Mouse tab click simulation (4-tab unified bar)
 	var vp := db.get_viewport_rect().size
-	var tab1_pos: Vector2 = db._renderer.get_category_tab_rect(1, vp).get_center()
+	var tab1_pos: Vector2 = db.get_tab_rect(1, vp).get_center()
 	var ev_click := InputEventMouseButton.new()
 	ev_click.pressed = true
 	ev_click.button_index = MOUSE_BUTTON_LEFT

@@ -269,7 +269,7 @@ func _draw_left_spine_and_cards(
 		var title_fs: int = font_size - 1
 		if font.get_string_size(title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x > max_title_w:
 			title_fs = font_size - 3
-		canvas.draw_string(font, Vector2(text_x, card_rect.position.y + 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs, BrandClass.with_alpha(BrandClass.TEXT, alpha))
+		canvas.draw_string(font, Vector2(text_x, card_rect.position.y + 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, max_title_w, title_fs, BrandClass.with_alpha(BrandClass.TEXT, alpha))
 
 		var raw_status: String = str(item.get("status_line", item.get("desc", "")))
 		var max_status_w: float = card_rect.size.x - 86.0

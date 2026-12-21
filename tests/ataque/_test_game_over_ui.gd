@@ -68,7 +68,7 @@ func _run() -> void:
 	_af(ov.visible, "tras ganar(): overlay visible")
 	_af(_visibles(ov) == ["retry", "next", "select", "menu"],
 		"victoria heist_n1: 4 botones visibles (con [N])")
-	_af(ov.retry_button.has_focus(), "al mostrar: foco en el primer botón ([R])")
+	_af(ov.next_button.has_focus(), "al mostrar victoria con siguiente: foco en CTA principal ([N])")
 
 	juego.reset_state()
 	_af(not ov.visible, "tras reset_state(): overlay oculto otra vez")
@@ -105,7 +105,7 @@ func _run() -> void:
 	solo.show_overlay(true, true, false)
 	_af(_visibles(solo) == ["retry", "next", "select", "menu"],
 		"standalone victoria con siguiente: 4 botones")
-	_af(solo.retry_button.has_focus(), "standalone: grab_focus al mostrar")
+	_af(solo.next_button.has_focus(), "standalone victoria: grab_focus en CTA principal ([N])")
 
 	var emitidas: Array[String] = []
 	solo.retry_pressed.connect(func(): emitidas.append("retry"))

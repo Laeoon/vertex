@@ -47,13 +47,19 @@ var select_button: Button
 var menu_button: Button
 
 var _panel: PanelContainer
+var _card_panel: PanelContainer
+var _card_accent_bar: ColorRect
 var _row: HBoxContainer
 var _panel_style_win: StyleBoxFlat
 var _panel_style_lose: StyleBoxFlat
+var _card_style_win: StyleBoxFlat
+var _card_style_lose: StyleBoxFlat
 
+var _eyebrow_label: Label
 var _title_label: Label
 var _message_label: Label
 var _stars_label: Label
+var _breakdown_panel: PanelContainer
 var _breakdown_label: Label
 
 ## Estado del fondo (flag win/lose) — los tests lo leen sin mirar píxeles.
@@ -104,6 +110,12 @@ func show_overlay(
 	_panel.add_theme_stylebox_override(
 		"panel", _panel_style_win if game_won else _panel_style_lose
 	)
+	_card_panel.add_theme_stylebox_override(
+		"panel", _card_style_win if game_won else _card_style_lose
+	)
+	_card_accent_bar.color = BrandClass.SUCCESS if game_won else BrandClass.DANGER
+	_apply_button_emphasis(game_won, has_next)
+	_wire_focus_neighbors()
 
 	_apply_title(game_won, defender)
 	var clean_msg: String = mensaje.replace("★★★", "").replace("★★☆", "").replace("★☆☆", "").replace("☆☆☆", "").strip_edges()
@@ -116,10 +128,10 @@ func show_overlay(
 		_stars_label.text = star_text.strip_edges()
 		_stars_label.visible = true
 		_breakdown_label.text = breakdown_text
-		_breakdown_label.visible = breakdown_text != ""
+		_breakdown_panel.visible = breakdown_text != ""
 	else:
 		_stars_label.visible = false
-		_breakdown_label.visible = false
+		_breakdown_panel.visible = false
 
 	# Fade de entrada sobre modulate:a (0 → 1).
 	modulate.a = 0.0
@@ -131,7 +143,10 @@ func show_overlay(
 	_tween.tween_property(self, "modulate:a", 1.0, FADE_DURATION)
 
 	queue_redraw()
-	retry_button.grab_focus()
+	if game_won and has_next and next_button.visible:
+		next_button.grab_focus()
+	else:
+		retry_button.grab_focus()
 	GameLogger.info(
 		"GameOverOverlay",
 		"game over: %s%s" % ["victoria" if game_won else "derrota", " (defensor)" if defender else ""]
@@ -190,9 +205,9 @@ func _draw_win_background() -> void:
 			var gy: float = y - float(ch_idx) * RAIN_CELL
 			if gy < -RAIN_CELL or gy > vp.y:
 				continue
-			# El "head" del trailing es más brillante; la cola decae.
+			# El "head" del trailing es más brillante; atenuado para no competir con la tarjeta central.
 			var head_alpha: float = 1.0 if ch_idx == 0 else maxf(0.0, 1.0 - float(ch_idx) * 0.18)
-			var c: Color = BrandClass.with_alpha(BrandClass.SUCCESS, head_alpha * 0.85)
+			var c: Color = BrandClass.with_alpha(BrandClass.SUCCESS, head_alpha * 0.30)
 			draw_string(
 				rain_font,
 				Vector2(x + 2.0, gy),
@@ -275,53 +290,121 @@ func _draw_danger_stripes(vp: Vector2, h: float, top: bool, pulse: float) -> voi
 # ─── Build de nodos de UI ────────────────────────────────────────────
 
 func _build() -> void:
-	_panel_style_win = _make_panel_style(BrandClass.SUCCESS)
-	_panel_style_lose = _make_panel_style(BrandClass.DANGER)
+	_panel_style_win = StyleBoxFlat.new()
+	_panel_style_win.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	_panel_style_lose = StyleBoxFlat.new()
+	_panel_style_lose.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	_card_style_win = _make_card_style(BrandClass.SUCCESS)
+	_card_style_lose = _make_card_style(BrandClass.DANGER)
+
+	_card_panel = PanelContainer.new()
+	_card_panel.add_theme_stylebox_override("panel", _card_style_lose)
+	_card_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_card_panel)
+
+	var card_vbox := VBoxContainer.new()
+	card_vbox.add_theme_constant_override("separation", 12)
+	card_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card_panel.add_child(card_vbox)
+
+	_card_accent_bar = ColorRect.new()
+	_card_accent_bar.custom_minimum_size = Vector2(0.0, 3.0)
+	_card_accent_bar.color = BrandClass.SUCCESS
+	_card_accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_vbox.add_child(_card_accent_bar)
+
+	var content_margin := MarginContainer.new()
+	content_margin.add_theme_constant_override("margin_left", 32)
+	content_margin.add_theme_constant_override("margin_right", 32)
+	content_margin.add_theme_constant_override("margin_top", 20)
+	content_margin.add_theme_constant_override("margin_bottom", 24)
+	card_vbox.add_child(content_margin)
+
+	var content_vbox := VBoxContainer.new()
+	content_vbox.add_theme_constant_override("separation", 12)
+	content_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_margin.add_child(content_vbox)
+
+	_eyebrow_label = Label.new()
+	_eyebrow_label.add_theme_font_override("font", BrandClass.font_bold())
+	_eyebrow_label.add_theme_font_size_override("font_size", 12)
+	_eyebrow_label.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
+	_eyebrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_eyebrow_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_vbox.add_child(_eyebrow_label)
 
 	# Título grande.
 	_title_label = Label.new()
 	_title_label.add_theme_font_override("font", BrandClass.font_bold())
-	_title_label.add_theme_font_size_override("font_size", 56)
+	_title_label.add_theme_font_size_override("font_size", 44)
 	_title_label.add_theme_color_override("font_color", BrandClass.SUCCESS)
-	_title_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	_title_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	_title_label.add_theme_constant_override("shadow_offset_x", 2)
 	_title_label.add_theme_constant_override("shadow_offset_y", 2)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_title_label)
+	content_vbox.add_child(_title_label)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(0.0, 1.0)
+	divider.color = BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.9)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_vbox.add_child(divider)
 
 	# Mensaje de estado.
 	_message_label = Label.new()
 	_message_label.add_theme_font_override("font", BrandClass.font_regular())
-	_message_label.add_theme_font_size_override("font_size", 16)
+	_message_label.add_theme_font_size_override("font_size", 15)
 	_message_label.add_theme_color_override("font_color", BrandClass.TEXT)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_message_label)
+	content_vbox.add_child(_message_label)
 
 	# Estrellas ★★★.
 	_stars_label = Label.new()
 	_stars_label.add_theme_font_override("font", BrandClass.font_bold())
-	_stars_label.add_theme_font_size_override("font_size", 40)
+	_stars_label.add_theme_font_size_override("font_size", 42)
 	_stars_label.add_theme_color_override("font_color", BrandClass.WARNING)
 	_stars_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stars_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stars_label)
+	content_vbox.add_child(_stars_label)
 
-	# Desglose de criterios de estrellas.
+	# Desglose de criterios de estrellas dentro de banda tenue.
+	_breakdown_panel = PanelContainer.new()
+	var bd_style := StyleBoxFlat.new()
+	bd_style.bg_color = Color(0.04, 0.06, 0.11, 0.85)
+	bd_style.border_color = BrandClass.with_alpha(BrandClass.PANEL_BORDER, 0.75)
+	bd_style.set_border_width_all(1)
+	bd_style.set_corner_radius_all(3)
+	bd_style.content_margin_left = 14.0
+	bd_style.content_margin_right = 14.0
+	bd_style.content_margin_top = 8.0
+	bd_style.content_margin_bottom = 8.0
+	_breakdown_panel.add_theme_stylebox_override("panel", bd_style)
+	_breakdown_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breakdown_panel.visible = false
+	content_vbox.add_child(_breakdown_panel)
+
 	_breakdown_label = Label.new()
 	_breakdown_label.add_theme_font_override("font", BrandClass.font_regular())
 	_breakdown_label.add_theme_font_size_override("font_size", 13)
 	_breakdown_label.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
 	_breakdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_breakdown_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_breakdown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_breakdown_label.visible = false
-	add_child(_breakdown_label)
+	_breakdown_panel.add_child(_breakdown_label)
+
+	var btn_spacer := Control.new()
+	btn_spacer.custom_minimum_size = Vector2(0.0, 6.0)
+	btn_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_vbox.add_child(btn_spacer)
 
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", _panel_style_lose)
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(_panel)
+	content_vbox.add_child(_panel)
 
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", BTN_GAP)
@@ -370,16 +453,19 @@ func vp_fallback_y() -> float:
 
 func _apply_title(game_won: bool, defender: bool) -> void:
 	if not game_won:
+		_eyebrow_label.text = "// INTRUSIÓN DETECTADA"
+		_eyebrow_label.add_theme_color_override("font_color", BrandClass.DANGER)
 		_title_label.text = "CAPTURADO"
 		_title_label.add_theme_color_override("font_color", BrandClass.DANGER)
 		return
-	# Victoria: defender → "VICTORIA DEFENSIVA"; el resto → "VICTORIA".
-	# (El caso "TUTORIAL COMPLETADO" lo dispara el caller vía
-	# set_tutorial_title(), porque el overlay no conoce level_key.)
 	if defender:
+		_eyebrow_label.text = "// PERÍMETRO ASEGURADO"
+		_eyebrow_label.add_theme_color_override("font_color", BrandClass.WORLD_CYBER)
 		_title_label.text = "VICTORIA DEFENSIVA"
 		_title_label.add_theme_color_override("font_color", BrandClass.SUCCESS)
 	else:
+		_eyebrow_label.text = "// OPERACIÓN COMPLETADA"
+		_eyebrow_label.add_theme_color_override("font_color", BrandClass.SUCCESS)
 		_title_label.text = "VICTORIA"
 		_title_label.add_theme_color_override("font_color", BrandClass.SUCCESS)
 
@@ -387,57 +473,32 @@ func _apply_title(game_won: bool, defender: bool) -> void:
 ## Marca el título como "TUTORIAL COMPLETADO" (lo llama juego_ataque cuando
 ## es_tutorial es verdadero, ya que el overlay no conoce level_key).
 func set_tutorial_title() -> void:
+	_eyebrow_label.text = "// MÓDULO SUPERADO"
+	_eyebrow_label.add_theme_color_override("font_color", BrandClass.WORLD_TUTORIALS)
 	_title_label.text = "TUTORIAL COMPLETADO"
 	_title_label.add_theme_color_override("font_color", BrandClass.ACCENT)
+	_card_accent_bar.color = BrandClass.WORLD_TUTORIALS
+	_card_panel.add_theme_stylebox_override("panel", _make_card_style(BrandClass.WORLD_TUTORIALS))
 
 
 func _layout_content() -> void:
-	if not is_inside_tree() or _panel == null:
+	if not is_inside_tree() or _card_panel == null:
 		return
 	var vp: Vector2 = get_viewport_rect().size
-	# El overlay vive como hijo de un Node2D (juego_ataque), así que los anchors
-	# PRESET_FULL_RECT no lo dimensionan: hay que forzar size/position al viewport
-	# para que cubra TODO el viewport y MOUSE_FILTER_STOP bloquee en toda el área.
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	position = Vector2.ZERO
 	size = vp
-	var center_x: float = vp.x * 0.5
-	var center_y: float = vp.y * 0.5
+	var card_w: float = clampf(vp.x * 0.56, 540.0, 680.0)
+	_card_panel.custom_minimum_size = Vector2(card_w, 0.0)
+	_card_panel.size = Vector2(card_w, _card_panel.get_combined_minimum_size().y)
+	var card_size: Vector2 = _card_panel.size
+	_card_panel.position = Vector2((vp.x - card_size.x) * 0.5, (vp.y - card_size.y) * 0.5)
 
-	# Título centrado sobre el centro vertical.
-	var title_size: Vector2 = _title_label.get_minimum_size()
-	_title_label.position = Vector2(center_x - title_size.x * 0.5, center_y - 90.0)
-	_title_label.size = title_size
-
-	# Temblorcito del título en derrota (offset sinusoidal ~0.6s al entrar).
 	if _is_lose:
 		var elapsed: float = (Time.get_ticks_msec() - _shown_time_ms) / 1000.0
 		if elapsed < TITLE_SHAKE_DURATION:
 			var shake: float = sin(elapsed * 30.0) * 4.0 * (1.0 - elapsed / TITLE_SHAKE_DURATION)
-			_title_label.position.x += shake
-
-	# Mensaje bajo el título.
-	var msg_size: Vector2 = _message_label.get_minimum_size()
-	_message_label.position = Vector2(center_x - msg_size.x * 0.5, center_y - 30.0)
-	_message_label.size = msg_size
-
-	# Estrellas bajo el mensaje.
-	var star_size: Vector2 = _stars_label.get_minimum_size()
-	_stars_label.position = Vector2(center_x - star_size.x * 0.5, center_y + 4.0)
-	_stars_label.size = star_size
-
-	# Desglose de criterios de estrellas bajo las estrellas.
-	if _breakdown_label != null:
-		var bd_size: Vector2 = _breakdown_label.get_minimum_size()
-		_breakdown_label.position = Vector2(center_x - bd_size.x * 0.5, center_y + 62.0)
-		_breakdown_label.size = bd_size
-
-	# Fila de botones centrada horizontalmente, debajo del bloque de texto.
-	var panel_size: Vector2 = _panel.get_minimum_size()
-	_panel.position = Vector2(
-		center_x - panel_size.x * 0.5,
-		center_y + ROW_OFFSET_Y
-	)
-	_panel.size = panel_size
+			_card_panel.position.x += shake
 
 
 func _make_button(label: String, relay: Signal) -> Button:
@@ -458,10 +519,26 @@ func _make_button(label: String, relay: Signal) -> Button:
 	return btn
 
 
-## Flechas (y Tab) navegan la fila: vecinos explícitos porque en un HBox el
-## foco vertical no se autocomputa.
+func _apply_button_emphasis(game_won: bool, has_next: bool) -> void:
+	var primary_btn: Button = next_button if (game_won and has_next) else retry_button
+	var primary_col: Color = BrandClass.SUCCESS if game_won else BrandClass.DANGER
+	for b: Button in [retry_button, next_button, select_button, menu_button]:
+		if b == primary_btn:
+			b.add_theme_stylebox_override("normal", _make_btn_style(primary_col, BrandClass.with_alpha(primary_col, 0.16)))
+			b.add_theme_color_override("font_color", BrandClass.TEXT)
+		else:
+			b.add_theme_stylebox_override("normal", _make_btn_style(BrandClass.accent_dim(0.45), Color(0.05, 0.06, 0.10, 0.92)))
+			b.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
+
+
+## Flechas (y Tab) navegan únicamente los botones visibles.
 func _wire_focus_neighbors() -> void:
-	var btns: Array[Button] = [retry_button, next_button, select_button, menu_button]
+	var btns: Array[Button] = []
+	for b: Button in [retry_button, next_button, select_button, menu_button]:
+		if b != null and b.visible:
+			btns.append(b)
+	if btns.is_empty():
+		return
 	for i in btns.size():
 		var prev: Button = btns[wrapi(i - 1, 0, btns.size())]
 		var next: Button = btns[wrapi(i + 1, 0, btns.size())]
@@ -471,6 +548,19 @@ func _wire_focus_neighbors() -> void:
 		btns[i].focus_neighbor_bottom = btns[i].get_path_to(next)
 		btns[i].focus_next = btns[i].get_path_to(next)
 		btns[i].focus_previous = btns[i].get_path_to(prev)
+
+
+func _make_card_style(border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.96)
+	style.border_color = BrandClass.with_alpha(border, 0.65)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 0.0
+	style.content_margin_right = 0.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 0.0
+	return style
 
 
 func _make_panel_style(border: Color) -> StyleBoxFlat:

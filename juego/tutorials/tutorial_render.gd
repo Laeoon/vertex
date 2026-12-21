@@ -221,13 +221,14 @@ func _build_tooltip_buttons(vp_size: Vector2, waiting_for_action: bool, panel_re
 ## Layout unificado del panel informativo: cabecera + texto + botón [Siguiente]
 ## dentro de una sola tarjeta compacta acoplada encima de la barra de controles,
 ## manteniendo libre la topología superior del grafo.
-func _floating_panel_layout(vp_size: Vector2, text: String, position: String) -> Dictionary:
+func _floating_panel_layout(vp_size: Vector2, text: String, position: String, body_font_size: int = 16) -> Dictionary:
 	var panel_w: float = min(620.0, vp_size.x - 40.0)
-	var lines: Array[String] = _wrap_text(text, panel_w - 36.0, 14) if font else []
+	var wrap_w: float = maxf(180.0, panel_w - 40.0)
+	var lines: Array[String] = _wrap_text(text, wrap_w, body_font_size) if font else []
 	if lines.is_empty():
 		for l in text.split("\n"):
 			lines.append(l)
-	var line_h: float = 20.0
+	var line_h: float = float(body_font_size) + 6.0
 	var header_h: float = 28.0
 	var footer_h: float = 38.0
 	var panel_h: float = max(108.0, header_h + 14.0 + lines.size() * line_h + footer_h)
@@ -337,7 +338,7 @@ func _t(s: Dictionary, key: String) -> String:
 func _draw_floating_panel(canvas: Control, s: Dictionary, text: String, position: String) -> void:
 	var fnt: Font = s.font
 	var panel_alpha: float = s.panel_alpha
-	var layout: Dictionary = _floating_panel_layout(s.vp_size, text, position)
+	var layout: Dictionary = _floating_panel_layout(s.vp_size, text, position, int(s.font_size))
 	var panel_rect: Rect2 = layout["rect"]
 	s["panel_rect"] = panel_rect
 	var lines: Array = layout["lines"]
@@ -413,7 +414,7 @@ func _draw_floating_panel(canvas: Control, s: Dictionary, text: String, position
 			lcolor = Color(s.warning_color.r, s.warning_color.g, s.warning_color.b, text_alpha)
 		elif line.begins_with("VENTAJAS TÁCTICAS:") or line.begins_with("PASOS:") or line.begins_with("MARCO ÉTICO:"):
 			lcolor = Color(s.accent_color.r, s.accent_color.g, s.accent_color.b, text_alpha)
-		canvas.draw_string(fnt, Vector2(text_x, text_y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size, lcolor)
+		canvas.draw_string(fnt, Vector2(text_x, text_y), line, HORIZONTAL_ALIGNMENT_LEFT, panel_w - 36.0, s.font_size, lcolor)
 		text_y += line_h
 
 	# Indicación discreta en la esquina inferior izquierda de la tarjeta

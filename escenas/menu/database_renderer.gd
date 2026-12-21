@@ -1052,21 +1052,37 @@ func _draw_schem_paper_ref(canvas: CanvasItem, _rect: Rect2, c: Vector2, _pulse:
 	canvas.draw_string(font, Vector2(c.x + 10.0, y_end.y + 26.0), "─── DINAMICA MTD (RESILIENTE)", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, BrandClass.SUCCESS)
 
 
-func _draw_schem_education(canvas: CanvasItem, _rect: Rect2, c: Vector2, _pulse: float, font: Font, font_size: int) -> void:
+func _draw_schem_education(canvas: CanvasItem, rect: Rect2, c: Vector2, _pulse: float, font: Font, font_size: int) -> void:
+	var lbl_fs: int = font_size - 4
 	var tiers := [
-		{"y": c.y - 40.0, "w": 160.0, "lbl": "NIVEL 3: EVALUAR / CREAR", "col": BrandClass.SUCCESS},
-		{"y": c.y - 8.0, "w": 200.0, "lbl": "NIVEL 2: APLICAR / ANALIZAR", "col": BrandClass.WARNING},
-		{"y": c.y + 24.0, "w": 240.0, "lbl": "NIVEL 1: RECORDAR / COMPRENDER", "col": BrandClass.ACCENT},
+		{"y": c.y - 40.0, "w": 180.0, "lbl": "NIVEL 3: EVALUAR / CREAR", "col": BrandClass.SUCCESS},
+		{"y": c.y - 8.0, "w": 220.0, "lbl": "NIVEL 2: APLICAR / ANALIZAR", "col": BrandClass.WARNING},
+		{"y": c.y + 24.0, "w": 260.0, "lbl": "NIVEL 1: RECORDAR / COMPRENDER", "col": BrandClass.ACCENT},
 	]
+	var max_box_w: float = 0.0
+	var boxes: Array[Dictionary] = []
 	for tr in tiers:
-		var r := Rect2(c.x - tr["w"] * 0.5 + 20.0, tr["y"], tr["w"], 22.0)
-		canvas.draw_rect(r, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.90))
-		canvas.draw_rect(r, tr["col"], false, 1.2)
-		canvas.draw_string(font, Vector2(r.position.x + 10.0, r.position.y + 15.0), tr["lbl"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, tr["col"])
+		var lbl: String = str(tr["lbl"])
+		var text_w: float = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl_fs).x if font else float(lbl.length()) * 7.2
+		var box_w: float = maxf(float(tr["w"]), text_w + 28.0)
+		max_box_w = maxf(max_box_w, box_w)
+		boxes.append({"y": float(tr["y"]), "w": box_w, "text_w": text_w, "lbl": lbl, "col": tr["col"]})
 
-	# Progression arrow on the left
-	var arrow_x := c.x - 130.0
-	canvas.draw_line(Vector2(arrow_x, c.y + 40.0), Vector2(arrow_x, c.y - 36.0), BrandClass.ACCENT, 2.0)
+	var center_x: float = c.x + 24.0
+	for bx in boxes:
+		var bw: float = float(bx["w"])
+		var tw: float = float(bx["text_w"])
+		var rx: float = clampf(center_x - bw * 0.5, rect.position.x + 56.0, rect.end.x - bw - 12.0)
+		var r := Rect2(rx, float(bx["y"]), bw, 24.0)
+		canvas.draw_rect(r, BrandClass.with_alpha(BrandClass.PANEL_SOLID, 0.90))
+		canvas.draw_rect(r, bx["col"], false, 1.2)
+		canvas.draw_string(font, Vector2(r.position.x + (r.size.x - tw) * 0.5, r.position.y + 16.0), str(bx["lbl"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 10.0, lbl_fs, bx["col"])
+
+	# Progression arrow on the left, guaranteed clear of the widest tier box
+	var arrow_x: float = maxf(rect.position.x + 34.0, center_x - max_box_w * 0.5 - 22.0)
+	canvas.draw_line(Vector2(arrow_x, c.y + 42.0), Vector2(arrow_x, c.y - 36.0), BrandClass.ACCENT, 2.0)
 	canvas.draw_line(Vector2(arrow_x, c.y - 36.0), Vector2(arrow_x - 4, c.y - 28.0), BrandClass.ACCENT, 2.0)
 	canvas.draw_line(Vector2(arrow_x, c.y - 36.0), Vector2(arrow_x + 4, c.y - 28.0), BrandClass.ACCENT, 2.0)
-	canvas.draw_string(font, Vector2(arrow_x - 22.0, c.y - 44.0), "DOMINIO", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 5, BrandClass.ACCENT)
+	var dom_lbl := "DOMINIO"
+	var dom_w: float = font.get_string_size(dom_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 5).x if font else 42.0
+	canvas.draw_string(font, Vector2(arrow_x - dom_w * 0.5, c.y - 44.0), dom_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 5, BrandClass.ACCENT)

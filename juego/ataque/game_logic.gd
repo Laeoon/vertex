@@ -287,13 +287,18 @@ func ganar() -> void:
 	_game.game_won = true
 	AudioManager.play_sfx("win")
 	var target: StringName = _game._target_actual()
+	var target_display: String = str(target)
+	if _game.has_method("_find_node_resource"):
+		var target_res: Variant = _game._find_node_resource(target)
+		if target_res != null and "display_name" in target_res and not str(target_res.display_name).strip_edges().is_empty():
+			target_display = str(target_res.display_name).strip_edges()
 	var stars: int = _game._progress_service.calculate_stars()
 	_game._progress_service.save(stars)
 
 	if is_tutorial_level:
-		_game.mensaje_estado = "TUTORIAL COMPLETADO! Llegaste a %s en %d turnos\nPresiona [Q] para volver al menú" % [target, _game.turn]
+		_game.mensaje_estado = "Entrenamiento completado en %d turnos" % _game.turn
 	else:
-		_game.mensaje_estado = "GANASTE! Llegaste a %s en %d turnos" % [target, _game.turn]
+		_game.mensaje_estado = "Operación completada en %d turnos · Objetivo: %s" % [_game.turn, target_display]
 		if "data_collected" in _game and _game.data_collected.size() > 0:
 			_game.mensaje_estado += " | Expedientes: %s" % ", ".join(_game.data_collected)
 	GameLogger.info("JuegoAtaque", "VICTORIA en turno %d | estrellas: %d | coste: %.1f" % [_game.turn, stars, _game.player_total_cost])

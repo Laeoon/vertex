@@ -88,6 +88,32 @@ static func guardar_progreso(level_key: String, stars: int) -> void:
 		SlotManagerClass.invalidate_cache()
 
 
+## Indica si el perfil activo ya completó o descartó la inducción inicial.
+static func is_onboarding_seen() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(get_progress_file_path()) != OK:
+		return false
+	if bool(cfg.get_value("meta", "onboarding_seen", false)):
+		return true
+	if cfg.has_section("estrellas"):
+		for k: String in cfg.get_section_keys("estrellas"):
+			if k.ends_with("_mejor_coste") or k == "total_stars":
+				continue
+			if int(cfg.get_value("estrellas", k, 0)) > 0:
+				return true
+	return false
+
+
+## Marca la inducción inicial como vista en el perfil activo.
+static func mark_onboarding_seen() -> void:
+	var path := get_progress_file_path()
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("meta", "onboarding_seen", true)
+	cfg.save(path)
+	SlotManagerClass.invalidate_cache()
+
+
 ## Carga el progreso y pobla un array de misiones con stars/completed.
 ##
 ## `missions` es un Array[Dictionary] donde cada entrada tiene clave `"id"`.

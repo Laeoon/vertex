@@ -47,6 +47,7 @@ var tutorial_track: String = ""     # Recordar track activo al volver a tutorial
 var stages: Array = []
 var multi_daemons: Array = []
 var pending_intro_cinematic_id: String = ""
+var show_first_run_onboarding: bool = false
 
 # ──────────────────────────────────────────────────────────────────────────────
 # IA y bloqueos
@@ -267,6 +268,7 @@ func reset() -> void:
 	stages = []
 	multi_daemons = []
 	pending_intro_cinematic_id = ""
+	show_first_run_onboarding = false
 
 
 func apply_launch_context(ctx: Resource) -> void:

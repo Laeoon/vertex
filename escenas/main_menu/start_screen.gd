@@ -7,6 +7,7 @@ extends Control
 const BrandClass = preload("res://juego/ui/brand.gd")
 const CyberBackgroundClass = preload("res://juego/ui/cyber_background.gd")
 const SlotManagerClass = preload("res://juego/system/slot_manager.gd")
+const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 
 enum State {
 	PRESS_START,
@@ -426,6 +427,7 @@ func _advance_to_slots() -> void:
 func _confirm_slot(slot_id: int) -> void:
 	_play_sfx("click")
 	SlotManagerClass.set_active_slot(slot_id)
+	SceneParams.show_first_run_onboarding = not ProgressUtilClass.is_onboarding_seen()
 	var st = get_node_or_null("/root/SceneTransition")
 	if st != null and st.has_method("fade_to_scene"):
 		st.fade_to_scene("res://escenas/main_menu.tscn")
@@ -596,12 +598,32 @@ func _draw_select_slot_view(vp: Vector2) -> void:
 		draw_string(font, Vector2(m_rect.position.x + (modal_w - wt_sz.x) * 0.5, m_rect.position.y + 38.0), warn_title, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size + 1, Color(1.0, 0.35, 0.3))
 
 		var warn_desc := "Esta acción destruirá todo el progreso, estrellas y registros de este slot de forma permanente."
-		var wd_sz := font.get_string_size(warn_desc, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 3)
-		draw_string(font, Vector2(m_rect.position.x + 20.0, m_rect.position.y + 70.0), warn_desc, HORIZONTAL_ALIGNMENT_LEFT, modal_w - 40.0, font_size - 3, BrandClass.TEXT_DIM)
+		var desc_fs: int = font_size - 3
+		var desc_lines: Array[String] = _wrap_modal_text(warn_desc, modal_w - 40.0, desc_fs)
+		var desc_y: float = m_rect.position.y + 68.0
+		for dl: String in desc_lines:
+			draw_string(font, Vector2(m_rect.position.x + 20.0, desc_y), dl, HORIZONTAL_ALIGNMENT_LEFT, modal_w - 40.0, desc_fs, BrandClass.TEXT_DIM)
+			desc_y += 18.0
 
 		var prompt_btn := "[ Y / ENTER ] Confirmar eliminación        [ N / ESC ] Cancelar"
 		var pb_sz := font.get_string_size(prompt_btn, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 2)
 		draw_string(font, Vector2(m_rect.position.x + (modal_w - pb_sz.x) * 0.5, m_rect.position.y + 125.0), prompt_btn, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 2, BrandClass.TEXT)
+
+
+func _wrap_modal_text(text: String, max_w: float, fsize: int) -> Array[String]:
+	var lines: Array[String] = []
+	var cur: String = ""
+	for word: String in text.split(" "):
+		var cand: String = word if cur.is_empty() else cur + " " + word
+		var w: float = font.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x if font else float(cand.length()) * 7.0
+		if not cur.is_empty() and w > max_w:
+			lines.append(cur)
+			cur = word
+		else:
+			cur = cand
+	if not cur.is_empty():
+		lines.append(cur)
+	return lines
 
 	if not _confirm_import_data.is_empty():
 		_draw_import_modal(vp)

@@ -43,6 +43,9 @@ var _bg_redraw_accum: float = 0.0
 var _cyber_bg := CyberBackgroundClass.new()
 var _world_renderer := WorldSelectRendererClass.new()
 var _operator_advisor := OperatorAdvisorClass.new()
+var _onboarding_active: bool = false
+var _onboarding_selected: int = 0
+var _onboarding_btn_rects: Array[Rect2] = []
 
 # ─── 3D Orbital Graph Hub ────────────────────────────────────────────
 var _orbit_rot: float = 0.0
@@ -179,6 +182,12 @@ func _ready() -> void:
 		current_state = State.WORLD_SELECT
 		SceneParams.menu_target_state = ""
 
+	if SceneParams.show_first_run_onboarding:
+		SceneParams.show_first_run_onboarding = false
+		if not ProgressUtil.is_onboarding_seen():
+			_onboarding_active = true
+			_onboarding_selected = 0
+
 	var am = get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("play_menu_music"):
 		am.play_menu_music()
@@ -227,6 +236,10 @@ func _input(event: InputEvent) -> void:
 		return
 	var qa_panel: Node = get_node_or_null("/root/QaPanel")
 	if qa_panel != null and qa_panel.has_method("is_open") and bool(qa_panel.call("is_open")):
+		return
+
+	if _onboarding_active:
+		_handle_onboarding_input(event)
 		return
 
 	if event is InputEventKey and event.pressed:
@@ -668,6 +681,125 @@ func _draw() -> void:
 		var cur_items := _current_items()
 		var cur_sel: Dictionary = cur_items[selected_idx] if (selected_idx >= 0 and selected_idx < cur_items.size()) else {}
 		_operator_advisor.draw(self, vp, alpha, font, font_size, true, cur_sel, progress)
+
+	if _onboarding_active:
+		_draw_onboarding_modal(vp)
+
+
+func _handle_onboarding_input(event: InputEvent) -> void:
+	var vp := get_viewport_rect().size
+	if event is InputEventKey and event.pressed:
+		var k := event as InputEventKey
+		match k.keycode:
+			KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D, KEY_TAB:
+				_onboarding_selected = 1 - _onboarding_selected
+				_play_click_sfx()
+				queue_redraw()
+			KEY_ESCAPE:
+				_play_click_sfx()
+				_dismiss_onboarding()
+			KEY_ENTER, KEY_SPACE, KEY_KP_ENTER:
+				_play_click_sfx()
+				if _onboarding_selected == 0:
+					_start_onboarding_tutorial()
+				else:
+					_dismiss_onboarding()
+	elif event is InputEventMouseMotion:
+		var mpos := (event as InputEventMouseMotion).position
+		for i in range(_onboarding_btn_rects.size()):
+			if _onboarding_btn_rects[i].has_point(mpos) and _onboarding_selected != i:
+				_onboarding_selected = i
+				queue_redraw()
+				break
+	elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mpos := (event as InputEventMouseButton).position
+		_compute_onboarding_layout(vp)
+		for i in range(_onboarding_btn_rects.size()):
+			if _onboarding_btn_rects[i].has_point(mpos):
+				_play_click_sfx()
+				if i == 0:
+					_start_onboarding_tutorial()
+				else:
+					_dismiss_onboarding()
+				return
+
+
+func _dismiss_onboarding() -> void:
+	ProgressUtil.mark_onboarding_seen()
+	_onboarding_active = false
+	queue_redraw()
+
+
+func _start_onboarding_tutorial() -> void:
+	ProgressUtil.mark_onboarding_seen()
+	_onboarding_active = false
+	SceneParams.reset()
+	SceneParams.graph_path = "res://juego/tutorial1/tut1_red.tres"
+	SceneParams.start_node = &"Inicio"
+	SceneParams.target_node = &"Target"
+	SceneParams.waypoints = []
+	SceneParams.ai_enabled = false
+	SceneParams.ai_bloquea_al_inicio = false
+	SceneParams.titulo_nivel = "General Módulo 1: Reconocimiento"
+	SceneParams.level_key = "tutorial1"
+	SceneParams.tutorial_track = "general"
+	SceneParams.tutorial_path = "res://juego/tutorials/data/tut1_movimiento.json"
+	SceneTransition.fade_to_scene("res://escenas/loading_screen.tscn")
+
+
+func _compute_onboarding_layout(vp: Vector2) -> Rect2:
+	var mw: float = clampf(vp.x * 0.50, 520.0, 620.0)
+	var mh: float = 250.0
+	var rect := Rect2((vp.x - mw) * 0.5, (vp.y - mh) * 0.5, mw, mh)
+	var btn_h: float = 42.0
+	var btn_gap: float = 16.0
+	var btn_w: float = (mw - 64.0 - btn_gap) * 0.5
+	var by: float = rect.end.y - btn_h - 24.0
+	_onboarding_btn_rects = [
+		Rect2(rect.position.x + 32.0, by, btn_w, btn_h),
+		Rect2(rect.position.x + 32.0 + btn_w + btn_gap, by, btn_w, btn_h),
+	]
+	return rect
+
+
+func _draw_onboarding_modal(vp: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, vp), Color(0.0, 0.0, 0.0, 0.72))
+	var mrect := _compute_onboarding_layout(vp)
+	draw_rect(mrect, BrandClass.PANEL_SOLID)
+	draw_rect(Rect2(mrect.position.x, mrect.position.y, mrect.size.x, 3.0), BrandClass.ACCENT)
+	draw_rect(mrect, BrandClass.with_alpha(BrandClass.ACCENT, 0.75), false, 1.5)
+
+	draw_string(font, Vector2(mrect.position.x + 32.0, mrect.position.y + 38.0), "BIENVENIDO A VERTEX // PROTOCOLO DE INDUCCIÓN", HORIZONTAL_ALIGNMENT_LEFT, mrect.size.x - 64.0, font_size + 1, BrandClass.ACCENT)
+	draw_line(Vector2(mrect.position.x + 32.0, mrect.position.y + 52.0), Vector2(mrect.end.x - 32.0, mrect.position.y + 52.0), BrandClass.PANEL_BORDER, 1.0)
+
+	var body := "Es tu primer enlace en este perfil. Te recomendamos comenzar con el Módulo 1 de la Academia para dominar movimiento, costos y rutas en menos de dos minutos."
+	var cur := ""
+	var lines: Array[String] = []
+	for word: String in body.split(" "):
+		var cand: String = word if cur.is_empty() else cur + " " + word
+		var w: float = font.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if not cur.is_empty() and w > mrect.size.x - 64.0:
+			lines.append(cur)
+			cur = word
+		else:
+			cur = cand
+	if not cur.is_empty():
+		lines.append(cur)
+	var ly: float = mrect.position.y + 84.0
+	for l: String in lines:
+		draw_string(font, Vector2(mrect.position.x + 32.0, ly), l, HORIZONTAL_ALIGNMENT_LEFT, mrect.size.x - 64.0, font_size, BrandClass.TEXT)
+		ly += 22.0
+
+	var labels: Array[String] = ["[ENTER] Iniciar Entrenamiento", "[ESC] Ir al Menú"]
+	for i in range(_onboarding_btn_rects.size()):
+		var br: Rect2 = _onboarding_btn_rects[i]
+		var active: bool = (_onboarding_selected == i)
+		var col: Color = BrandClass.ACCENT if i == 0 else BrandClass.TEXT_DIM
+		var bg: Color = BrandClass.with_alpha(col, 0.20 if active else 0.08)
+		draw_rect(br, bg)
+		draw_rect(br, col if active else BrandClass.PANEL_BORDER, false, 1.8 if active else 1.0)
+		var tw: float = font.get_string_size(labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 1).x
+		draw_string(font, Vector2(br.position.x + (br.size.x - tw) * 0.5, br.position.y + 26.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 16.0, font_size - 1, BrandClass.TEXT if active else BrandClass.TEXT_DIM)
 
 
 func _draw_title(vp: Vector2, alpha: float, ox: float) -> void:

@@ -80,6 +80,36 @@ const TIPS_DEFENDER: Array[Dictionary] = [
 	},
 ]
 
+const TIPS_TUTORIALS: Array[Dictionary] = [
+	{
+		"tag": "ACADEMIA · CONTROLES",
+		"text": "Puedes moverte con clic directo o usar [Tab] / flechas y confirmar con [Enter]. Presiona [R] en cualquier momento para reiniciar el módulo."
+	},
+	{
+		"tag": "ACADEMIA · AYUDA",
+		"text": "Presiona [G] para abrir el glosario de términos o [I] para revisar el índice de pasos del tutorial sin perder tu progreso."
+	},
+	{
+		"tag": "ACADEMIA · RUTA ÓPTIMA",
+		"text": "Durante el entrenamiento puedes probar [P] sin penalización para visualizar el camino más corto en la red."
+	},
+]
+
+const TIPS_SECRET: Array[Dictionary] = [
+	{
+		"tag": "SECTOR 0 · NÚCLEO PRIMORDIAL",
+		"text": "Las topologías de Sector 0 combinan reglas de intrusión, evasión y contención bajo el registro de convergencia original."
+	},
+	{
+		"tag": "SECTOR 0 · SUBREDES ENCADENADAS",
+		"text": "En misiones multifase, cada etapa enlaza directamente con la siguiente sin pantalla intermedia. Conserva tus recursos para la fase final."
+	},
+	{
+		"tag": "SECTOR 0 · TRÍADA GÉNESIS",
+		"text": "Cuando múltiples agentes actúan en paralelo, prioriza cuellos de botella compartidos y observa las pasarelas de salida antes de bloquear."
+	},
+]
+
 var _pending_paths: Array[String] = []
 var _loaded_resources: Dictionary = {}
 var _music_path: String = ""
@@ -87,6 +117,9 @@ var _elapsed: float = 0.0
 var _progress_visual: float = 0.0
 var _all_loaded: bool = false
 var _launching: bool = false
+var _context_id: String = "heist"
+var _min_display: float = MIN_DISPLAY_SECONDS
+var _early_skip: float = EARLY_SKIP_SECONDS
 var _accent_col: Color = BrandClass.ACCENT
 
 var _title_lbl: Label
@@ -101,30 +134,51 @@ var _bar_bg: ColorRect
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_context_id = _resolve_loading_context()
+	_min_display = 2.0 if _context_id == "tutorials" else MIN_DISPLAY_SECONDS
+	_early_skip = 0.5 if _context_id == "tutorials" else EARLY_SKIP_SECONDS
 	_accent_col = _resolve_mode_color()
 	_build_ui()
 	_queue_background_loads()
 
 
-func _resolve_mode_color() -> Color:
+func _resolve_loading_context() -> String:
+	var lk: String = SceneParams.level_key
+	if SceneParams.tutorial_path != "" or lk.begins_with("tut") or lk.begins_with("tutorial"):
+		return "tutorials"
+	var loc: Dictionary = LevelRegistryClass.find_level(lk)
+	var world_id: String = str(loc.get("world", "")).to_lower().strip_edges()
+	if world_id == "secret" or lk.begins_with("sector_0") or lk == "secret_root":
+		return "secret"
 	if SceneParams.defender_mode:
-		return BrandClass.WORLD_CYBER
+		return "cybersecurity"
 	if SceneParams.hacker_mode:
-		return BrandClass.WORLD_HACKER
-	var loc: Dictionary = LevelRegistryClass.find_level(SceneParams.level_key)
-	var world_id: String = str(loc.get("world", "heist"))
-	return BrandClass.get_world_color(world_id)
+		return "hacker"
+	if world_id != "":
+		return world_id
+	return "heist"
+
+
+func _resolve_mode_color() -> Color:
+	return BrandClass.get_world_color(_context_id)
 
 
 func _pick_tip() -> Dictionary:
 	var pool: Array[Dictionary] = []
-	pool.append_array(TIPS_GENERAL)
-	if SceneParams.defender_mode:
-		pool.append_array(TIPS_DEFENDER)
-	elif SceneParams.hacker_mode:
-		pool.append_array(TIPS_HACKER)
-	else:
-		pool.append_array(TIPS_HEIST)
+	match _context_id:
+		"tutorials":
+			pool.append_array(TIPS_TUTORIALS)
+		"secret":
+			pool.append_array(TIPS_SECRET)
+		"cybersecurity":
+			pool.append_array(TIPS_GENERAL)
+			pool.append_array(TIPS_DEFENDER)
+		"hacker":
+			pool.append_array(TIPS_GENERAL)
+			pool.append_array(TIPS_HACKER)
+		_:
+			pool.append_array(TIPS_GENERAL)
+			pool.append_array(TIPS_HEIST)
 	var idx: int = int(Time.get_ticks_msec() / 17) % pool.size()
 	return pool[idx]
 
@@ -132,7 +186,7 @@ func _pick_tip() -> Dictionary:
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = BrandClass.BG
+	bg.color = BrandClass.get_world_bg_color(_context_id)
 	add_child(bg)
 
 	var center := CenterContainer.new()
@@ -145,7 +199,17 @@ func _build_ui() -> void:
 	center.add_child(vbox)
 
 	var header := Label.new()
-	header.text = "INICIALIZANDO OPERACIÓN"
+	match _context_id:
+		"tutorials":
+			header.text = "ACADEMIA VERTEX // MÓDULO DE ENTRENAMIENTO"
+		"secret":
+			header.text = "SECTOR 0 // CONVERGENCIA ROOT GENESIS"
+		"cybersecurity":
+			header.text = "OPERACIÓN BLUE TEAM // CIBERDEFENSA"
+		"hacker":
+			header.text = "OPERACIÓN RED TEAM // INFILTRACIÓN"
+		_:
+			header.text = "OPERACIÓN HEIST // RUTA CRÍTICA"
 	header.add_theme_font_override("font", BrandClass.font_bold())
 	header.add_theme_font_size_override("font_size", 13)
 	header.add_theme_color_override("font_color", _accent_col)
@@ -154,6 +218,7 @@ func _build_ui() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.text = SceneParams.titulo_nivel if SceneParams.titulo_nivel != "" else "VERTEX // RED TÁCTICA"
+	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_lbl.add_theme_font_override("font", BrandClass.font_bold())
 	_title_lbl.add_theme_font_size_override("font_size", 28)
 	_title_lbl.add_theme_color_override("font_color", BrandClass.TEXT)
@@ -180,7 +245,12 @@ func _build_ui() -> void:
 	vbox.add_child(status_row)
 
 	_status_lbl = Label.new()
-	_status_lbl.text = "Cargando topología y recursos del nivel..."
+	if _context_id == "tutorials":
+		_status_lbl.text = "Preparando entorno de simulación controlada..."
+	elif _context_id == "secret":
+		_status_lbl.text = "Estableciendo enlace con el núcleo primordial..."
+	else:
+		_status_lbl.text = "Cargando topología y recursos del nivel..."
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_lbl.add_theme_font_override("font", BrandClass.font_regular())
 	_status_lbl.add_theme_font_size_override("font_size", 13)
@@ -249,7 +319,9 @@ func _queue_background_loads() -> void:
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("get_level_music_path"):
 		var loc: Dictionary = LevelRegistryClass.find_level(SceneParams.level_key)
-		var world_id: String = "hacker" if SceneParams.hacker_mode else str(loc.get("world", "heist"))
+		var world_id: String = "cybersecurity" if SceneParams.defender_mode else ("hacker" if SceneParams.hacker_mode else str(loc.get("world", "heist")))
+		if world_id == "secret" or world_id == "tutorials":
+			world_id = "cybersecurity" if SceneParams.defender_mode else ("hacker" if SceneParams.hacker_mode else "heist")
 		var cfg: Dictionary = loc.get("config", {})
 		var is_boss: bool = SceneParams.level_key.ends_with("n5") or SceneParams.level_key.ends_with("_5") \
 			or int(loc.get("idx", -1)) == 4 or bool(cfg.get("is_boss", false)) or bool(cfg.get("is_golden_boss", false))
@@ -279,7 +351,7 @@ func _request_threaded(path: String, type_hint: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _launching or not _all_loaded or _elapsed < EARLY_SKIP_SECONDS:
+	if _launching or not _all_loaded or _elapsed < _early_skip:
 		return
 	if (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo) \
 			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
@@ -323,7 +395,7 @@ func _process(delta: float) -> void:
 	var real_ratio: float = sum_prog / float(total)
 	_all_loaded = (done_count >= _pending_paths.size()) and _loaded_resources.has(TARGET_GAME_SCENE)
 
-	var time_ratio: float = clampf(_elapsed / MIN_DISPLAY_SECONDS, 0.0, 1.0)
+	var time_ratio: float = clampf(_elapsed / _min_display, 0.0, 1.0)
 	var target_visual: float = minf(real_ratio, time_ratio) if not _all_loaded else time_ratio
 	_progress_visual = move_toward(_progress_visual, target_visual, delta * 2.5)
 	_bar_fill.size.x = _bar_bg.size.x * _progress_visual
@@ -331,9 +403,9 @@ func _process(delta: float) -> void:
 
 	if _all_loaded:
 		_status_lbl.text = "Recursos preparados. Iniciando enlace..."
-		if _elapsed >= EARLY_SKIP_SECONDS:
+		if _elapsed >= _early_skip:
 			_hint_lbl.text = "Presiona cualquier tecla o haz clic para continuar"
-		if _elapsed >= MIN_DISPLAY_SECONDS:
+		if _elapsed >= _min_display:
 			_finish_and_enter_level()
 
 
