@@ -609,6 +609,17 @@ func _draw_select_slot_view(vp: Vector2) -> void:
 		var pb_sz := font.get_string_size(prompt_btn, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 2)
 		draw_string(font, Vector2(m_rect.position.x + (modal_w - pb_sz.x) * 0.5, m_rect.position.y + 125.0), prompt_btn, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 2, BrandClass.TEXT)
 
+	if not _confirm_import_data.is_empty():
+		_draw_import_modal(vp)
+
+	if _confirm_restore_slot > 0:
+		_draw_restore_modal(vp)
+
+	# Footer / Teclas
+	var ft_text := "[ENTER/CLIC] Seleccionar    [A/D] Navegar    [E] Exportar .bak    [I] Importar .bak    [R] Restaurar    [SUPR] Borrar    [ESC] Volver"
+	var ft_sz := font.get_string_size(ft_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 3)
+	draw_string(font, Vector2((vp.x - ft_sz.x) * 0.5, vp.y - 25.0), ft_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 3, BrandClass.TEXT_DIM)
+
 
 func _wrap_modal_text(text: String, max_w: float, fsize: int) -> Array[String]:
 	var lines: Array[String] = []
@@ -624,17 +635,6 @@ func _wrap_modal_text(text: String, max_w: float, fsize: int) -> Array[String]:
 	if not cur.is_empty():
 		lines.append(cur)
 	return lines
-
-	if not _confirm_import_data.is_empty():
-		_draw_import_modal(vp)
-
-	if _confirm_restore_slot > 0:
-		_draw_restore_modal(vp)
-
-	# Footer / Teclas
-	var ft_text := "[ENTER/CLIC] Seleccionar    [A/D] Navegar    [E] Exportar .bak    [I] Importar .bak    [R] Restaurar    [SUPR] Borrar    [ESC] Volver"
-	var ft_sz := font.get_string_size(ft_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 3)
-	draw_string(font, Vector2((vp.x - ft_sz.x) * 0.5, vp.y - 25.0), ft_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size - 3, BrandClass.TEXT_DIM)
 
 
 func _draw_import_modal(vp: Vector2) -> void:
