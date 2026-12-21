@@ -35,8 +35,11 @@ var base_trace_per_turn: float = 20.0     # +20% por turno contenido
 var bonus_trace_on_divert: float = 10.0   # +10% si el atacante fue forzado a desvío o sondeo
 var quarantined_nodes: Dictionary = {}    # {StringName: true} nodos en cuarentena / aislados
 var quarantined_count: int = 0
+var max_quarantines: int = 1
 var ping_pong_mode: bool = true           # 1 acción defensiva = 1 respuesta inmediata del atacante
 const GOLDEN_ANCHOR_TRACE_BONUS: float = 20.0
+const RADAR_DURATION_TURNS: int = 2
+const RADAR_TRACE_PENALTY: float = 5.0
 var corrupted_golden_nodes: Dictionary = {}  # {StringName: true} Nodos Dorados pisados por el atacante
 var corrupted_data_nodes: Dictionary = {}  # {StringName: true} Nodos de Datos pisados por el atacante
 var enemy_stun_turns: int = 0
@@ -48,6 +51,9 @@ var last_exploit_used: String = ""        # Telemetría del último exploit ejec
 var fog_of_war: bool = false              # Si true, la ruta roja del enemigo está oculta
 var enemy_path_revealed: bool = false     # Si true, el defensor activó intercepción manual [P]
 var telemetry_intercepted: bool = false   # Flag permanente: limita la partida a 2 estrellas máx
+var radar_max_charges: int = 2
+var radar_charges: int = 2
+var radar_turns_remaining: int = 0
 
 var _game: Node  # referencia a juego_ataque.gd
 var _graph = null
@@ -65,6 +71,8 @@ func setup(game: Node, params: Dictionary) -> void:
 	defender_block_duration = params.get("block_duration", 4)
 	firewall_cost = params.get("firewall_cost", 2)
 	max_firewalls = int(params.get("max_firewalls", 1))
+	max_quarantines = int(params.get("max_quarantines", 1))
+	radar_max_charges = int(params.get("radar_charges", 2))
 	fog_of_war = params.get("fog_of_war", false)
 	_initial_enemy_bypasses = int(params.get("enemy_bypasses", 1))
 
@@ -90,6 +98,8 @@ func init() -> void:
 	last_exploit_used = ""
 	enemy_path_revealed = false
 	telemetry_intercepted = false
+	radar_charges = radar_max_charges
+	radar_turns_remaining = 0
 	calc_enemy_path()
 	message.emit("🛡️ DEFENSOR — Contén al intruso. Cada bloqueo avanza el turno y el rastreo.")
 	GameLogger.info("DefenderBrain", "Defensor iniciado. Enemigo en: %s, objetivo: %s" % [enemy_pos, enemy_target_node])
@@ -206,14 +216,18 @@ func resolve_turn() -> void:
 	var cur_turn: int = _game.turn
 	if is_over:
 		return
-	if not ping_pong_mode and defender_blocks_placed == 0:
-		message.emit("⚠ Coloca al menos 1 bloqueo antes de resolver el turno")
+	if defender_blocks_placed == 0:
+		message.emit("⚠ Bloquea una ruta o usa una herramienta antes de avanzar el turno")
 		state_changed.emit()
 		return
 
 	# Avanzar turno en el juego
 	_game.turn = cur_turn + 1
 	_limpiar_bloqueos_expirados()
+	if radar_turns_remaining > 0:
+		radar_turns_remaining -= 1
+		if radar_turns_remaining <= 0 and fog_of_war:
+			enemy_path_revealed = false
 
 	# Acumular progreso de Trace Forense EDR
 	var trace_gain: float = base_trace_per_turn
@@ -440,9 +454,23 @@ func quarantine_node(node_id: StringName) -> void:
 	if quarantined_nodes.has(node_id):
 		message.emit("⚠ Ese nodo ya está en cuarentena")
 		return
+	if quarantined_count >= max_quarantines:
+		message.emit("⚠ Límite de cuarentenas alcanzado (%d/%d)" % [quarantined_count, max_quarantines])
+		state_changed.emit()
+		return
+	if defender_blocks_placed >= defender_blocks_per_turn:
+		message.emit("⚠ Sin acciones suficientes este turno para aislar un nodo")
+		state_changed.emit()
+		return
+	if defender_blocks_total_used >= defender_max_blocks:
+		message.emit("⚠ Sin recursos de bloqueo disponibles")
+		state_changed.emit()
+		return
 
 	quarantined_nodes[node_id] = true
 	quarantined_count += 1
+	defender_blocks_placed += 1
+	defender_blocks_total_used += 1
 
 	# Cortar todas las aristas entrantes y salientes en el runtime
 	var severed: int = 0
@@ -639,14 +667,21 @@ func place_firewall(node_id: StringName) -> void:
 
 
 func reveal_enemy_path() -> void:
-	"""Permite al jugador interceptar la ruta enemiga a costa de perder la 3ra estrella."""
+	"""Permite al jugador interceptar la ruta enemiga temporalmente con cargas limitadas y coste EDR."""
+	if radar_charges <= 0:
+		message.emit("⚠ Radar táctico sin cargas (0/%d)" % radar_max_charges)
+		state_changed.emit()
+		return
 	var in_tut: bool = _game != null and _game.get("tutorial_player") != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
+	radar_charges -= 1
+	radar_turns_remaining = RADAR_DURATION_TURNS
 	enemy_path_revealed = true
 	if not in_tut:
 		telemetry_intercepted = true
-		message.emit("📡 TELEMETRÍA INTERCEPTADA: Ruta enemiga expuesta [MÁXIMO 2 ESTRELLAS]")
+		forensics_trace = maxf(0.0, forensics_trace - RADAR_TRACE_PENALTY)
+		message.emit("📡 RADAR ACTIVO (%dt · %d/%d): -%.0f%% EDR [MÁX 2★]" % [radar_turns_remaining, radar_charges, radar_max_charges, RADAR_TRACE_PENALTY])
 	else:
-		message.emit("📡 RADAR TÁCTICO: Ruta enemiga revelada (sin penalización en entrenamiento)")
+		message.emit("📡 RADAR TÁCTICO (%dt · %d/%d): Ruta revelada (sin penalización en entrenamiento)" % [radar_turns_remaining, radar_charges, radar_max_charges])
 	if _game != null and _game.has_method("_notify_tutorial_action"):
 		_game._notify_tutorial_action("radar")
 	state_changed.emit()

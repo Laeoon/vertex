@@ -57,10 +57,18 @@ var _card_style_lose: StyleBoxFlat
 
 var _eyebrow_label: Label
 var _title_label: Label
+var _rank_badge_panel: PanelContainer
+var _rank_badge_label: Label
 var _message_label: Label
 var _stars_label: Label
 var _breakdown_panel: PanelContainer
 var _breakdown_label: Label
+var _debrief_label: Label
+
+var _theme_color: Color = BrandClass.SUCCESS
+var _mode_id: String = "heist"
+var _target_stars: int = 0
+var _last_revealed_stars: int = -1
 
 ## Estado del fondo (flag win/lose) — los tests lo leen sin mirar píxeles.
 var _is_win: bool = false
@@ -105,15 +113,19 @@ func show_overlay(
 	_is_win = game_won
 	_is_lose = not game_won
 	_shown_time_ms = Time.get_ticks_msec()
+	_target_stars = clampi(stars, 0, 3)
+	_last_revealed_stars = -1
+	_mode_id = "defender" if defender else "heist"
+	_theme_color = _resolve_mode_color(_mode_id, game_won)
 
 	next_button.visible = game_won and has_next
 	_panel.add_theme_stylebox_override(
 		"panel", _panel_style_win if game_won else _panel_style_lose
 	)
 	_card_panel.add_theme_stylebox_override(
-		"panel", _card_style_win if game_won else _card_style_lose
+		"panel", _make_card_style(_theme_color)
 	)
-	_card_accent_bar.color = BrandClass.SUCCESS if game_won else BrandClass.DANGER
+	_card_accent_bar.color = _theme_color
 	_apply_button_emphasis(game_won, has_next)
 	_wire_focus_neighbors()
 
@@ -122,21 +134,26 @@ func show_overlay(
 	_message_label.text = clean_msg
 	_message_label.visible = clean_msg != ""
 	if game_won:
-		var star_text: String = ""
-		for i in range(3):
-			star_text += "★ " if i < stars else "☆ "
-		_stars_label.text = star_text.strip_edges()
+		_update_stars_text(_target_stars)
 		_stars_label.visible = true
+		_update_rank_badge(_target_stars)
+		_rank_badge_panel.visible = true
 		_breakdown_label.text = breakdown_text
 		_breakdown_panel.visible = breakdown_text != ""
+		_debrief_label.text = _resolve_debrief_quote(_mode_id, _target_stars, true)
+		_debrief_label.visible = true
 	else:
 		_stars_label.visible = false
+		_rank_badge_panel.visible = false
 		_breakdown_panel.visible = false
+		_debrief_label.text = _resolve_debrief_quote(_mode_id, 0, false)
+		_debrief_label.visible = true
 
 	# Fade de entrada sobre modulate:a (0 → 1).
 	modulate.a = 0.0
 	visible = true
 	_layout_content()
+	call_deferred("_layout_content")
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
@@ -168,6 +185,11 @@ func _process(delta: float) -> void:
 	if _is_win:
 		for i in RAIN_COLUMNS:
 			_rain_y[i] += _rain_speed[i] * 60.0 * delta
+		var elapsed: float = (Time.get_ticks_msec() - _shown_time_ms) / 1000.0
+		var revealed: int = _target_stars if elapsed >= 0.55 else mini(_target_stars, int(floor(elapsed / 0.16)) + 1)
+		if revealed != _last_revealed_stars:
+			_last_revealed_stars = revealed
+			_update_stars_text(revealed)
 	_redraw_accum += delta
 	if _redraw_accum >= REDRAW_INTERVAL:
 		_redraw_accum = 0.0
@@ -179,6 +201,8 @@ func _draw() -> void:
 		_draw_win_background()
 	elif _is_lose:
 		_draw_lose_background()
+	if _card_panel != null and visible:
+		_draw_card_brackets()
 
 
 # ─── Fondos procedurales ────────────────────────────────────────────
@@ -188,7 +212,15 @@ func _draw_win_background() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 
 	# Fondo base: BG con alpha bajo para que la lluvia respire.
+	var vp_center: Vector2 = vp * 0.5
+	var elapsed: float = (Time.get_ticks_msec() - _shown_time_ms) / 1000.0
 	draw_rect(Rect2(Vector2.ZERO, vp), BrandClass.with_alpha(BrandClass.BG, 0.92))
+
+	# Anillos de radar concéntricos pulsantes detrás de la tarjeta.
+	for ring_i in range(3):
+		var pulse_r: float = 190.0 + float(ring_i) * 95.0 + sin(elapsed * 1.4 + float(ring_i) * 0.9) * 10.0
+		var ring_a: float = 0.11 - float(ring_i) * 0.028
+		draw_arc(vp_center, pulse_r, 0.0, TAU, 72, BrandClass.with_alpha(_theme_color, ring_a), 1.2)
 
 	# Lluvia de glifos: columnas fijas, cada una con su velocidad y offset.
 	var col_w: float = vp.x / float(RAIN_COLUMNS)
@@ -207,7 +239,7 @@ func _draw_win_background() -> void:
 				continue
 			# El "head" del trailing es más brillante; atenuado para no competir con la tarjeta central.
 			var head_alpha: float = 1.0 if ch_idx == 0 else maxf(0.0, 1.0 - float(ch_idx) * 0.18)
-			var c: Color = BrandClass.with_alpha(BrandClass.SUCCESS, head_alpha * 0.30)
+			var c: Color = BrandClass.with_alpha(_theme_color, head_alpha * 0.24)
 			draw_string(
 				rain_font,
 				Vector2(x + 2.0, gy),
@@ -219,9 +251,29 @@ func _draw_win_background() -> void:
 	for sy in range(0, int(vp.y), SCANLINE_STEP):
 		draw_rect(
 			Rect2(0, sy, vp.x, 1),
-			BrandClass.with_alpha(BrandClass.SUCCESS, 0.04),
+			BrandClass.with_alpha(_theme_color, 0.035),
 			true
 		)
+
+
+func _draw_card_brackets() -> void:
+	var r: Rect2 = Rect2(_card_panel.position, _card_panel.size).grow(8.0)
+	var arm: float = 20.0
+	var b_col: Color = BrandClass.with_alpha(_theme_color, 0.90)
+	# Superior izquierda ┌
+	draw_line(r.position, r.position + Vector2(arm, 0.0), b_col, 2.0)
+	draw_line(r.position, r.position + Vector2(0.0, arm), b_col, 2.0)
+	# Superior derecha ┐
+	var tr := Vector2(r.end.x, r.position.y)
+	draw_line(tr, tr + Vector2(-arm, 0.0), b_col, 2.0)
+	draw_line(tr, tr + Vector2(0.0, arm), b_col, 2.0)
+	# Inferior izquierda └
+	var bl := Vector2(r.position.x, r.end.y)
+	draw_line(bl, bl + Vector2(arm, 0.0), b_col, 2.0)
+	draw_line(bl, bl + Vector2(0.0, -arm), b_col, 2.0)
+	# Inferior derecha ┘
+	draw_line(r.end, r.end + Vector2(-arm, 0.0), b_col, 2.0)
+	draw_line(r.end, r.end + Vector2(0.0, -arm), b_col, 2.0)
 
 
 ## FONDO DERROTA — "capturado": viñeta roja que se cierra + franjas de peligro.
@@ -298,12 +350,16 @@ func _build() -> void:
 	_card_style_lose = _make_card_style(BrandClass.DANGER)
 
 	_card_panel = PanelContainer.new()
+	_card_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_card_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_card_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_card_panel.clip_contents = true
 	_card_panel.add_theme_stylebox_override("panel", _card_style_lose)
 	_card_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_card_panel)
 
 	var card_vbox := VBoxContainer.new()
-	card_vbox.add_theme_constant_override("separation", 12)
+	card_vbox.add_theme_constant_override("separation", 8)
 	card_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_card_panel.add_child(card_vbox)
 
@@ -314,14 +370,14 @@ func _build() -> void:
 	card_vbox.add_child(_card_accent_bar)
 
 	var content_margin := MarginContainer.new()
-	content_margin.add_theme_constant_override("margin_left", 32)
-	content_margin.add_theme_constant_override("margin_right", 32)
-	content_margin.add_theme_constant_override("margin_top", 20)
-	content_margin.add_theme_constant_override("margin_bottom", 24)
+	content_margin.add_theme_constant_override("margin_left", 30)
+	content_margin.add_theme_constant_override("margin_right", 30)
+	content_margin.add_theme_constant_override("margin_top", 18)
+	content_margin.add_theme_constant_override("margin_bottom", 20)
 	card_vbox.add_child(content_margin)
 
 	var content_vbox := VBoxContainer.new()
-	content_vbox.add_theme_constant_override("separation", 12)
+	content_vbox.add_theme_constant_override("separation", 10)
 	content_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	content_margin.add_child(content_vbox)
 
@@ -336,15 +392,31 @@ func _build() -> void:
 	# Título grande.
 	_title_label = Label.new()
 	_title_label.add_theme_font_override("font", BrandClass.font_bold())
-	_title_label.add_theme_font_size_override("font_size", 44)
+	_title_label.add_theme_font_size_override("font_size", 40)
 	_title_label.add_theme_color_override("font_color", BrandClass.SUCCESS)
 	_title_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	_title_label.add_theme_constant_override("shadow_offset_x", 2)
 	_title_label.add_theme_constant_override("shadow_offset_y", 2)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_vbox.add_child(_title_label)
+
+	# Badge de rango táctico (S / A / B).
+	var badge_center := CenterContainer.new()
+	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_vbox.add_child(badge_center)
+
+	_rank_badge_panel = PanelContainer.new()
+	_rank_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rank_badge_panel.visible = false
+	badge_center.add_child(_rank_badge_panel)
+
+	_rank_badge_label = Label.new()
+	_rank_badge_label.add_theme_font_override("font", BrandClass.font_bold())
+	_rank_badge_label.add_theme_font_size_override("font_size", 12)
+	_rank_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rank_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rank_badge_panel.add_child(_rank_badge_label)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 1.0)
@@ -355,17 +427,19 @@ func _build() -> void:
 	# Mensaje de estado.
 	_message_label = Label.new()
 	_message_label.add_theme_font_override("font", BrandClass.font_regular())
-	_message_label.add_theme_font_size_override("font_size", 15)
+	_message_label.add_theme_font_size_override("font_size", 14)
 	_message_label.add_theme_color_override("font_color", BrandClass.TEXT)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message_label.custom_minimum_size = Vector2(540.0, 0.0)
+	_message_label.size = Vector2(540.0, 0.0)
 	_message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_vbox.add_child(_message_label)
 
 	# Estrellas ★★★.
 	_stars_label = Label.new()
 	_stars_label.add_theme_font_override("font", BrandClass.font_bold())
-	_stars_label.add_theme_font_size_override("font_size", 42)
+	_stars_label.add_theme_font_size_override("font_size", 38)
 	_stars_label.add_theme_color_override("font_color", BrandClass.WARNING)
 	_stars_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stars_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -380,8 +454,8 @@ func _build() -> void:
 	bd_style.set_corner_radius_all(3)
 	bd_style.content_margin_left = 14.0
 	bd_style.content_margin_right = 14.0
-	bd_style.content_margin_top = 8.0
-	bd_style.content_margin_bottom = 8.0
+	bd_style.content_margin_top = 7.0
+	bd_style.content_margin_bottom = 7.0
 	_breakdown_panel.add_theme_stylebox_override("panel", bd_style)
 	_breakdown_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_breakdown_panel.visible = false
@@ -389,12 +463,27 @@ func _build() -> void:
 
 	_breakdown_label = Label.new()
 	_breakdown_label.add_theme_font_override("font", BrandClass.font_regular())
-	_breakdown_label.add_theme_font_size_override("font_size", 13)
+	_breakdown_label.add_theme_font_size_override("font_size", 12)
 	_breakdown_label.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
 	_breakdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_breakdown_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_breakdown_label.custom_minimum_size = Vector2(540.0, 0.0)
+	_breakdown_label.size = Vector2(540.0, 0.0)
 	_breakdown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_breakdown_panel.add_child(_breakdown_label)
+
+	# Línea breve de debrief del operador.
+	_debrief_label = Label.new()
+	_debrief_label.add_theme_font_override("font", BrandClass.font_regular())
+	_debrief_label.add_theme_font_size_override("font_size", 12)
+	_debrief_label.add_theme_color_override("font_color", BrandClass.TEXT_DIM)
+	_debrief_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_debrief_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_debrief_label.custom_minimum_size = Vector2(540.0, 0.0)
+	_debrief_label.size = Vector2(540.0, 0.0)
+	_debrief_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debrief_label.visible = false
+	content_vbox.add_child(_debrief_label)
 
 	var btn_spacer := Control.new()
 	btn_spacer.custom_minimum_size = Vector2(0.0, 6.0)
@@ -477,8 +566,88 @@ func set_tutorial_title() -> void:
 	_eyebrow_label.add_theme_color_override("font_color", BrandClass.WORLD_TUTORIALS)
 	_title_label.text = "TUTORIAL COMPLETADO"
 	_title_label.add_theme_color_override("font_color", BrandClass.ACCENT)
+	_theme_color = BrandClass.WORLD_TUTORIALS
 	_card_accent_bar.color = BrandClass.WORLD_TUTORIALS
 	_card_panel.add_theme_stylebox_override("panel", _make_card_style(BrandClass.WORLD_TUTORIALS))
+	_debrief_label.text = _resolve_debrief_quote("tutorial", _target_stars, true)
+	queue_redraw()
+
+
+## Configura la identidad visual por modo (heist/hacker/defender/tutorial).
+func set_mode_theme(mode_id: String, stars: int, game_won: bool) -> void:
+	_mode_id = mode_id
+	_target_stars = clampi(stars, 0, 3)
+	_theme_color = _resolve_mode_color(mode_id, game_won)
+	_card_accent_bar.color = _theme_color
+	_card_panel.add_theme_stylebox_override("panel", _make_card_style(_theme_color))
+	if game_won:
+		_eyebrow_label.add_theme_color_override("font_color", _theme_color)
+		_update_rank_badge(_target_stars)
+		_rank_badge_panel.visible = true
+	else:
+		_rank_badge_panel.visible = false
+	_debrief_label.text = _resolve_debrief_quote(mode_id, _target_stars, game_won)
+	_debrief_label.visible = true
+	_apply_button_emphasis(game_won, next_button.visible)
+	queue_redraw()
+
+
+func _resolve_mode_color(mode_id: String, game_won: bool) -> Color:
+	if not game_won:
+		return BrandClass.DANGER
+	match mode_id:
+		"hacker":
+			return BrandClass.WORLD_HACKER
+		"defender":
+			return BrandClass.WORLD_CYBER
+		"tutorial":
+			return BrandClass.WORLD_TUTORIALS
+		_:
+			return BrandClass.SUCCESS
+
+
+func _update_stars_text(count: int) -> void:
+	var star_text: String = ""
+	for i in range(3):
+		star_text += "★ " if i < count else "☆ "
+	_stars_label.text = star_text.strip_edges()
+
+
+func _update_rank_badge(stars: int) -> void:
+	var rank_text := "RANGO B · OPERATIVO"
+	var badge_col := BrandClass.TEXT_DIM
+	if stars >= 3:
+		rank_text = "RANGO S · FANTASMA"
+		badge_col = BrandClass.WARNING
+	elif stars == 2:
+		rank_text = "RANGO A · PRECISO"
+		badge_col = _theme_color
+	_rank_badge_label.text = rank_text
+	_rank_badge_label.add_theme_color_override("font_color", badge_col)
+	var style := StyleBoxFlat.new()
+	style.bg_color = BrandClass.with_alpha(badge_col, 0.14)
+	style.border_color = BrandClass.with_alpha(badge_col, 0.80)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	_rank_badge_panel.add_theme_stylebox_override("panel", style)
+
+
+func _resolve_debrief_quote(mode_id: String, stars: int, game_won: bool) -> String:
+	if not game_won:
+		return "EXFIL // \"Enlace cortado. Ajusta la ruta y vuelve a intentarlo.\""
+	match mode_id:
+		"hacker":
+			return "NOX // \"Intrusión limpia. Sin huellas en el registro.\"" if stars >= 3 else "NOX // \"Objetivo extraído. Reduce el ruido en el siguiente salto.\""
+		"defender":
+			return "AEON // \"Perímetro asegurado con telemetría intacta.\"" if stars >= 3 else "AEON // \"Amenaza contenida. Optimiza tus bloqueos y radar.\""
+		"tutorial":
+			return "SISTEMA // \"Protocolo asimilado. Listo para operaciones reales.\""
+		_:
+			return "VEX // \"Extracción ejecutada en par. Ni un segundo de sobra.\"" if stars >= 3 else "VEX // \"Objetivo asegurado. Hay margen para recortar turnos.\""
 
 
 func _layout_content() -> void:
@@ -488,11 +657,22 @@ func _layout_content() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	position = Vector2.ZERO
 	size = vp
-	var card_w: float = clampf(vp.x * 0.56, 540.0, 680.0)
+	var card_w: float = clampf(vp.x * 0.52, 540.0, 640.0)
+	var inner_w: float = maxf(240.0, card_w - 60.0)
+	var bd_w: float = maxf(200.0, inner_w - 28.0)
+	_message_label.custom_minimum_size = Vector2(inner_w, 0.0)
+	_message_label.size = Vector2(inner_w, 0.0)
+	_breakdown_label.custom_minimum_size = Vector2(bd_w, 0.0)
+	_breakdown_label.size = Vector2(bd_w, 0.0)
+	_debrief_label.custom_minimum_size = Vector2(inner_w, 0.0)
+	_debrief_label.size = Vector2(inner_w, 0.0)
+	_card_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_card_panel.custom_minimum_size = Vector2(card_w, 0.0)
-	_card_panel.size = Vector2(card_w, _card_panel.get_combined_minimum_size().y)
-	var card_size: Vector2 = _card_panel.size
-	_card_panel.position = Vector2((vp.x - card_size.x) * 0.5, (vp.y - card_size.y) * 0.5)
+	var natural_h: float = _card_panel.get_combined_minimum_size().y
+	var max_h: float = minf(440.0, maxf(280.0, vp.y - 96.0))
+	var card_h: float = clampf(natural_h, 280.0, max_h)
+	_card_panel.size = Vector2(card_w, card_h)
+	_card_panel.position = Vector2((vp.x - card_w) * 0.5, (vp.y - card_h) * 0.5)
 
 	if _is_lose:
 		var elapsed: float = (Time.get_ticks_msec() - _shown_time_ms) / 1000.0

@@ -54,6 +54,7 @@ func _ready() -> void:
 	test_quarantine_node_severing()
 	test_fog_of_war_and_star_penalty()
 	test_enemy_bypass_respects_config_and_firewall()
+	test_enter_spam_and_perk_limits()
 
 	print("---")
 	print("Results: %d passed, %d failed" % [_passed, _failed])
@@ -278,4 +279,51 @@ func test_enemy_bypass_respects_config_and_firewall() -> void:
 	brain2.move_enemy()
 	_assert(brain2.enemy_pos == &"Internet", "Attacker cannot Bypass a permanent node firewall")
 	_assert(brain2.enemy_bypasses == 1, "Permanent node firewall does not consume enemy_bypasses")
+
+
+func test_enter_spam_and_perk_limits() -> void:
+	# 1. Enter spam: resolve_turn() con 0 bloqueos colocados NO avanza el turno ni en ping_pong_mode
+	var fx := _build_diamond_graph()
+	var game := MockDefenseGame.new()
+	game.graph = fx["graph"]
+	game.runtime = fx["runtime"]
+	var brain = DefenderBrainClass.new()
+	brain.setup(game, {
+		"enemy_start": &"Internet",
+		"enemy_target": &"DataCenter",
+		"blocks_per_turn": 2,
+		"block_duration": 4,
+		"fog_of_war": true,
+		"max_quarantines": 1,
+		"radar_charges": 2,
+	})
+	brain.init()
+
+	brain.resolve_turn()
+	_assert(game.turn == 0, "resolve_turn() with 0 blocks placed does NOT advance turn")
+	_assert(brain.enemy_pos == &"Internet", "resolve_turn() with 0 blocks placed does NOT move attacker")
+
+	# 2. Cuarentena: max_quarantines = 1 y consume 1 bloqueo
+	brain.quarantine_node(&"RouterA")
+	_assert(brain.quarantined_count == 1, "First quarantine allowed (count=1)")
+	_assert(brain.defender_blocks_total_used == 1, "Quarantine consumes 1 block action")
+	brain.quarantine_node(&"RouterB")
+	_assert(brain.quarantined_count == 1 and not brain.is_node_quarantined(&"RouterB"), "Second quarantine rejected when max_quarantines=1")
+
+	# 3. Radar: cargas 2 -> 1 -> 0, penalización -5% EDR y auto-ocultado tras 2 turnos bajo niebla
+	brain.forensics_trace = 50.0
+	brain.reveal_enemy_path()
+	_assert(brain.radar_charges == 1, "Radar first use decrements charges 2 -> 1")
+	_assert(is_equal_approx(brain.forensics_trace, 45.0), "Radar use penalizes EDR trace by -5%")
+	_assert(brain.is_enemy_path_revealed() and brain.radar_turns_remaining == 2, "Radar reveals path for 2 turns")
+	brain.block_edge("Internet→RouterB") # turno 1 del pulso
+	_assert(brain.is_enemy_path_revealed() and brain.radar_turns_remaining == 1, "Radar stays visible after 1st turn")
+	brain.block_edge("RouterB→DataCenter") # turno 2 del pulso -> expira
+	_assert(not brain.is_enemy_path_revealed() and brain.radar_turns_remaining == 0, "Radar auto-hides after 2 turns under fog_of_war")
+	brain.reveal_enemy_path()
+	_assert(brain.radar_charges == 0, "Radar second use decrements charges 1 -> 0")
+	brain.radar_turns_remaining = 0
+	brain.enemy_path_revealed = false
+	brain.reveal_enemy_path()
+	_assert(not brain.enemy_path_revealed and brain.radar_charges == 0, "Radar rejected when charges are exhausted (0)")
 

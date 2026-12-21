@@ -23,6 +23,7 @@ func _run_tests() -> void:
 	_test_protocol_diversification()
 	_test_renderer_canvas_smoke()
 	_test_movement_interpolation_state()
+	_test_defender_top_bar_bounds()
 	_finish()
 
 
@@ -291,6 +292,31 @@ func _test_movement_interpolation_state() -> void:
 	_assert(true, "draw_nodes supports static player_visual_pos at origin node")
 
 	canvas.queue_free()
+
+
+func _test_defender_top_bar_bounds() -> void:
+	var vp := Vector2(1280.0, 720.0)
+	var font := ThemeDB.fallback_font
+	var ctx := {
+		"firewalls_left": 1,
+		"quarantines_left": 1,
+		"radar_charges": 2,
+		"radar_turns": 0,
+		"threat_hops": 4,
+	}
+	var pills := GameRendererClass.get_top_perk_rects(vp, "defender", true, false, font, 14, {}, ctx)
+	_assert(pills.size() == 5, "Defender top bar returns 5 pills")
+	var last_r: Rect2 = pills[pills.size() - 1]["rect"]
+	var first_r: Rect2 = pills[0]["rect"]
+	_assert(first_r.position.x >= 415.0, "Defender top bar starts >= 415.0 (got %.1f)" % first_r.position.x)
+	_assert(last_r.end.x <= vp.x - 245.0, "Defender top bar right edge <= %.1f without colliding right cluster (got %.1f)" % [vp.x - 245.0, last_r.end.x])
+	var no_overlap := true
+	for i in range(pills.size() - 1):
+		var a: Rect2 = pills[i]["rect"]
+		var b: Rect2 = pills[i + 1]["rect"]
+		if a.end.x > b.position.x:
+			no_overlap = false
+	_assert(no_overlap, "Defender top bar pills do not overlap each other")
 
 
 func _assert(condition: bool, msg: String) -> void:

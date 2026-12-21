@@ -346,6 +346,31 @@ func _run_tests() -> void:
 		print("FAIL: TutorialRender overflow max_w=%.1f card_w=%.1f lines=%d" % [max_line_w, fp_long_rect.size.x, fp_long_lines.size()])
 		failed += 1
 
+	# TEST 26: Regresión estrellas tutorial6 y tut_heist_3 usan TUTORIAL_PARS (no 1★ legacy)
+	var ProgressServiceClass = preload("res://juego/ataque/progress_service.gd")
+	var ps = ProgressServiceClass.new()
+	var mg := _MockStarGame.new()
+	mg.level_key = "tutorial6"
+	mg.turn = 4
+	mg.player_total_cost = 11.0
+	mg.movement_points = 3
+	mg.max_movement_points = 14
+	ps.setup(mg)
+	var s_tut6: int = ps.calculate_stars()
+	mg.level_key = "tut_heist_3"
+	mg.turn = 5
+	mg.player_total_cost = 9.0
+	mg.movement_points = 1
+	mg.max_movement_points = 12
+	var s_h3: int = ps.calculate_stars()
+	mg.free()
+	if s_tut6 == 3 and s_h3 == 3:
+		print("PASS: tutorial6 (4t/11.0c) y tut_heist_3 (5t/9.0c) otorgan 3★ vía TUTORIAL_PARS")
+		passed += 1
+	else:
+		print("FAIL: TUTORIAL_PARS estrellas tut6=%d tut_heist_3=%d" % [s_tut6, s_h3])
+		failed += 1
+
 	menu.queue_free()
 	_quit()
 
@@ -353,6 +378,22 @@ func _run_tests() -> void:
 class _MockDetourGame extends Node:
 	func _vecinos_jugador() -> Array:
 		return [&"IDS"]
+
+
+class _MockStarGame extends Node:
+	var level_key: String = ""
+	var graph_path: String = ""
+	var turn: int = 0
+	var max_turns: int = 12
+	var player_total_cost: float = 0.0
+	var movement_points: int = 0
+	var max_movement_points: int = 0
+	var STAR_THRESHOLDS: Array = [1.1, 1.5]
+	var bonus_nodes: Array = []
+	var bonus_visitados: Array = []
+	var hacker_mode: bool = false
+	var hacker_state: Dictionary = {}
+	var route_hint_used: bool = false
 
 
 func _quit() -> void:

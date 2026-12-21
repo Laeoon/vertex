@@ -132,6 +132,10 @@ func _run() -> void:
 	_af(solo.size == vp_real, "overlay size == viewport tras show (pantalla completa)")
 	_af(solo.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"overlay mouse_filter == STOP (bloquea clicks del nivel)")
+	_af(solo._card_panel.size.y <= 440.0 and solo._card_panel.size.y < vp_real.y - 80.0,
+		"tarjeta victoria no se estira verticalmente (h=%.1f, vp.y=%.1f)" % [solo._card_panel.size.y, vp_real.y])
+	_af(solo._rank_badge_panel.visible and solo._debrief_label.visible,
+		"tarjeta victoria muestra badge de rango y debrief de operador")
 
 	# ── S5: fade de entrada (0 → 1 sobre modulate:a) ──
 	solo.hide_overlay()

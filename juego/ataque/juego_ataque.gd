@@ -361,6 +361,8 @@ func _show_game_over_overlay() -> void:
 	_game_over_overlay.show_overlay(
 		d.game_won, d.has_next_level, d.defender_mode, d.mensaje_estado, d.stars, breakdown_summary
 	)
+	var ov_mode: String = "defender" if d.defender_mode else ("hacker" if hacker_mode else ("tutorial" if d.es_tutorial else "heist"))
+	_game_over_overlay.set_mode_theme(ov_mode, int(d.stars), bool(d.game_won))
 	# Título "TUTORIAL COMPLETADO" sólo en victoria no-defensora de tutorial
 	# (el modo defensor siempre usa "VICTORIA DEFENSIVA").
 	if d.game_won and not d.defender_mode and d.es_tutorial:

@@ -239,7 +239,8 @@ func _input(event: InputEvent) -> void:
 					level_select_requested.emit()
 				return
 			KEY_P:
-				if _tutorial_blocks("show_route"):
+				var p_req: String = "radar" if defender_mode else "show_route"
+				if _tutorial_blocks(p_req):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return
 				toggle_optimal_route.emit()
@@ -417,6 +418,12 @@ func _input(event: InputEvent) -> void:
 				if _tutorial_blocks("win_level"):
 					_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 					return
+			var blocks_this_turn: int = 0
+			if game != null and "_defender_brain" in game and game._defender_brain != null:
+				blocks_this_turn = int(game._defender_brain.get("defender_blocks_placed"))
+			if blocks_this_turn <= 0:
+				_mensaje_temp("Bloquea una ruta o usa una herramienta antes de avanzar el turno")
+				return
 			defender_resolve_turn.emit()
 			return
 
@@ -573,15 +580,33 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 
 		var is_fog: bool = false
 		var is_telem: bool = false
+		var extra_ctx: Dictionary = {}
 		if defender_mode and game != null and "_defender_brain" in game and game._defender_brain != null:
-			is_fog = bool(game._defender_brain.get("fog_of_war"))
-			is_telem = bool(game._defender_brain.get("telemetry_intercepted"))
+			var db = game._defender_brain
+			is_fog = bool(db.get("fog_of_war"))
+			is_telem = bool(db.get("telemetry_intercepted"))
+			var fws: Dictionary = db.node_firewalls if "node_firewalls" in db else {}
+			var max_fw: int = int(db.get("max_firewalls"))
+			var q_cnt: int = int(db.get("quarantined_count"))
+			var max_q: int = int(db.get("max_quarantines"))
+			var ep: Array = db.enemy_path if "enemy_path" in db else []
+			var md_hops: int = -1
+			if "_multi_daemon" in game and game._multi_daemon != null and game._multi_daemon.is_active():
+				md_hops = int(game._multi_daemon.min_hops_to_exit(game.graph, game.runtime))
+			var th: int = md_hops if md_hops >= 0 else (ep.size() - 1 if ep.size() > 1 else 3)
+			extra_ctx = {
+				"firewalls_left": maxi(0, max_fw - fws.size()),
+				"quarantines_left": maxi(0, max_q - q_cnt),
+				"radar_charges": int(db.get("radar_charges")),
+				"radar_turns": int(db.get("radar_turns_remaining")),
+				"threat_hops": th,
+			}
 
 		var hs: Dictionary = game.hacker_state if (game != null and "hacker_state" in game and game.hacker_state != null) else {}
 		var p_fnt: Font = game.font if (game != null and "font" in game) else null
 		var p_fsz: int = game.font_size if (game != null and "font_size" in game) else 14
 
-		var perk_pills := GameRendererClass.get_top_perk_rects(vp_size, current_mode, is_fog, is_telem, p_fnt, p_fsz, hs)
+		var perk_pills := GameRendererClass.get_top_perk_rects(vp_size, current_mode, is_fog, is_telem, p_fnt, p_fsz, hs, extra_ctx)
 		for p in perk_pills:
 			var r: Rect2 = p["rect"]
 			if r.grow(4.0).has_point(pos):
@@ -599,21 +624,33 @@ func _handle_hud_click(pos: Vector2, vp_size: Vector2) -> bool:
 						exploit_used.emit(p["id"])
 						return true
 					"edges":
+						if _tutorial_blocks("block_edge"):
+							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+							return true
 						quarantine_mode = false
 						firewall_mode = false
 						defender_toggle_quarantine.emit()
 						_mensaje_temp("Modo Aristas activo [1]: Haz clic en las líneas para bloquear.")
 						return true
 					"firewall":
+						if _tutorial_blocks("firewall"):
+							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+							return true
 						quarantine_mode = false
 						defender_toggle_firewall.emit()
 						return true
 					"quarantine":
+						if _tutorial_blocks("quarantine"):
+							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+							return true
 						firewall_mode = false
 						quarantine_mode = not quarantine_mode
 						defender_toggle_quarantine.emit()
 						return true
 					"radar":
+						if _tutorial_blocks("radar"):
+							_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
+							return true
 						toggle_optimal_route.emit()
 						return true
 					"tab_neighbor":
@@ -725,7 +762,7 @@ func _handle_defender_canvas_click(click_pos: Vector2) -> bool:
 	if quarantine_mode and not game_over:
 		var node_id: StringName = _find_node_at_pos_firewall(click_pos)
 		if node_id != &"":
-			if _tutorial_blocks("input"):
+			if _tutorial_blocks("quarantine"):
 				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 				return true
 			quarantine_mode = false
@@ -739,7 +776,7 @@ func _handle_defender_canvas_click(click_pos: Vector2) -> bool:
 	elif firewall_mode and not game_over:
 		var node_id: StringName = _find_node_at_pos_firewall(click_pos)
 		if node_id != &"":
-			if _tutorial_blocks("input"):
+			if _tutorial_blocks("firewall"):
 				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 				return true
 			firewall_mode = false
@@ -772,7 +809,7 @@ func _handle_defender_canvas_click(click_pos: Vector2) -> bool:
 
 		var edge_key: String = _find_edge_at_pos(click_pos)
 		if edge_key != "":
-			if _tutorial_blocks("input"):
+			if _tutorial_blocks("block_edge"):
 				_mensaje_temp("[!] Tutorial: completa la acción indicada en el recordatorio primero")
 				return true
 			defender_block_edge.emit(edge_key)

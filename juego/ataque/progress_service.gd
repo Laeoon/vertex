@@ -30,6 +30,14 @@ const DefensivePathfinder = preload("res://core/agents/defensive_pathfinder.gd")
 const LevelRegistryClass = preload("res://juego/system/level_registry.gd")
 const HACKER_STEALTH_NOISE_MAX: int = 60
 const HACKER_CRITICAL_NOISE: int = 85
+const TUTORIAL_PARS: Dictionary = {
+	"tutorial1": {"par_turnos": 2, "par_coste": 4.0},
+	"tutorial2": {"par_turnos": 4, "par_coste": 7.0},
+	"tutorial3": {"par_turnos": 5, "par_coste": 9.0},
+	"tutorial6": {"par_turnos": 5, "par_coste": 12.0},
+	"tut_heist_3": {"par_turnos": 5, "par_coste": 9.0},
+	"tut_heist_4": {"par_turnos": 6, "par_coste": 10.0},
+}
 
 var _game: Node  # referencia a juego_ataque.gd
 static var _par_cache: Dictionary = {}  # level_id -> {par_turnos, par_coste} (static lazy)
@@ -280,6 +288,8 @@ func _par_del_nivel() -> Dictionary:
 						"par_turnos": int(data.get("par_turnos", 0)),
 						"par_coste": float(data.get("par_coste", 0.0)),
 					}
+		if entry.is_empty() and TUTORIAL_PARS.has(key):
+			entry = TUTORIAL_PARS[key]
 		_par_cache[key] = entry
 	return _par_cache[key]
 

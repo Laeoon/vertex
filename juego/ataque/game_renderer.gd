@@ -146,13 +146,18 @@ static func get_top_perk_rects(
 		pills_info.append({"id": "persist", "text": "[3] PERSIST x%d" % per_cnt, "color": Color(0.9, 0.5, 1.0), "is_action": true})
 		pills_info.append({"id": "decoy", "text": "[4] HONEYPOT x%d" % dec_cnt, "color": Color(1.0, 0.75, 0.0), "is_action": true})
 	elif mode == "defender":
-		pills_info.append({"id": "edges", "text": "[1] SEGMENTAR ARISTA", "color": BrandClass.ACCENT, "is_action": true})
-		pills_info.append({"id": "firewall", "text": "[2] FIREWALL", "color": Color(0.2, 0.7, 1.0), "is_action": true})
-		pills_info.append({"id": "quarantine", "text": "[3] CUARENTENA", "color": Color(1.0, 0.75, 0.0), "is_action": true})
-		var p_label := "REVELADO (2★)" if telemetry_intercepted else "[4] RADAR"
-		pills_info.append({"id": "radar", "text": p_label, "color": BrandClass.WARNING if telemetry_intercepted else Color("80d8ff"), "is_action": true})
+		var fw_left: int = int(extra_context.get("firewalls_left", 1))
+		var q_left: int = int(extra_context.get("quarantines_left", 1))
+		var rad_charges: int = int(extra_context.get("radar_charges", 2))
+		var rad_turns: int = int(extra_context.get("radar_turns", 0))
+		pills_info.append({"id": "edges", "text": "[1] ARISTAS", "color": BrandClass.ACCENT, "is_action": true, "disabled": false})
+		pills_info.append({"id": "firewall", "text": "[2] FIREWALL (%d)" % fw_left, "color": Color(0.2, 0.7, 1.0) if fw_left > 0 else BrandClass.TEXT_DIM, "is_action": true, "disabled": fw_left <= 0})
+		pills_info.append({"id": "quarantine", "text": "[3] CUARENTENA (%d)" % q_left, "color": Color(1.0, 0.75, 0.0) if q_left > 0 else BrandClass.TEXT_DIM, "is_action": true, "disabled": q_left <= 0})
+		var p_label: String = "[4] RADAR %dt" % rad_turns if rad_turns > 0 else ("[4] RADAR (%d)" % rad_charges)
+		var p_col: Color = BrandClass.WARNING if (rad_turns > 0 or telemetry_intercepted) else (Color("80d8ff") if rad_charges > 0 else BrandClass.TEXT_DIM)
+		pills_info.append({"id": "radar", "text": p_label, "color": p_col, "is_action": true, "disabled": (rad_charges <= 0 and rad_turns <= 0)})
 		var threat_hops: int = int(extra_context.get("threat_hops", 3))
-		pills_info.append({"id": "soc_threat", "text": "[AMENAZA: %d SALTOS]" % threat_hops, "color": BrandClass.DANGER, "is_action": false})
+		pills_info.append({"id": "soc_threat", "text": "AMENAZA: %ds" % threat_hops, "color": BrandClass.DANGER, "is_action": false, "disabled": false})
 	else:
 		# Heist mode
 		pills_info.append({"id": "tab_neighbor", "text": "[TAB] VECINO", "color": BrandClass.SUCCESS, "is_action": true})
@@ -170,27 +175,47 @@ static func get_top_perk_rects(
 
 	var pill_h := 36.0
 	var gap := 8.0
-	var total_w := 0.0
+	var pad_x := 20.0
+	var text_widths: Array[float] = []
 	var widths: Array[float] = []
+	var raw_text_total := 0.0
 
 	for p in pills_info:
 		var txt: String = p["text"]
-		var tw: float = 70.0
+		var tw: float = 56.0
 		if p_font != null:
 			tw = p_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, p_font_size - 3).x
-		var w := tw + 20.0
-		widths.append(w)
-		total_w += w
-	total_w += gap * float(maxi(0, pills_info.size() - 1))
+		text_widths.append(tw)
+		raw_text_total += tw
 
-	var safe_left := 445.0
-	var safe_right := vp_size.x - 230.0
-	var start_x := maxf(safe_left, safe_left + (safe_right - safe_left - total_w) * 0.5)
+	var safe_left := 415.0 if mode == "defender" else 445.0
+	var safe_right := vp_size.x - (248.0 if mode == "defender" else 230.0)
+	var avail_w := maxf(180.0, safe_right - safe_left)
+	var count := pills_info.size()
+	var total_gap := gap * float(maxi(0, count - 1))
+	var total_w := raw_text_total + pad_x * float(count) + total_gap
+
+	if total_w > avail_w and count > 0:
+		gap = 4.0
+		total_gap = gap * float(maxi(0, count - 1))
+		var remaining_for_pad := avail_w - raw_text_total - total_gap
+		pad_x = clampf(remaining_for_pad / float(count), 6.0, 20.0)
+		total_w = raw_text_total + pad_x * float(count) + total_gap
+
+	var scale_x := 1.0
+	if total_w > avail_w and total_w > 0.0:
+		scale_x = avail_w / total_w
+		total_w = avail_w
+
+	for i in range(count):
+		widths.append((text_widths[i] + pad_x) * scale_x)
+
+	var start_x := clampf(safe_left + (avail_w - total_w) * 0.5, safe_left, maxf(safe_left, safe_right - total_w))
 	var pill_y := 8.0
 
 	var result: Array[Dictionary] = []
 	var cur_x := start_x
-	for i in range(pills_info.size()):
+	for i in range(count):
 		var w := widths[i]
 		var rect := Rect2(cur_x, pill_y, w, pill_h)
 		result.append({
@@ -198,9 +223,10 @@ static func get_top_perk_rects(
 			"text": pills_info[i]["text"],
 			"color": pills_info[i]["color"],
 			"is_action": pills_info[i].get("is_action", true),
+			"disabled": bool(pills_info[i].get("disabled", false)),
 			"rect": rect
 		})
-		cur_x += w + gap
+		cur_x += w + gap * scale_x
 
 	return result
 
@@ -433,6 +459,10 @@ func draw_frame(d: Dictionary) -> void:
 			"threat_hops": threat_hops,
 			"par_turnos": int(d.get("par_turnos", 0)),
 			"live_stars": int(d.get("stars", 3)),
+			"firewalls_left": int(d.get("brain_firewalls_left", 1)),
+			"quarantines_left": int(d.get("brain_quarantines_left", 1)),
+			"radar_charges": int(d.get("brain_radar_charges", 2)),
+			"radar_turns": int(d.get("brain_radar_turns", 0)),
 		})
 	else:
 		var exp_lvl: int = int(d.get("exposure_level", 0))
@@ -825,9 +855,11 @@ func draw_defender_hud(
 
 	# 2. Center Cluster: ALL Perks / Tools in Top Bar
 	var top_perks := get_top_perk_rects(vp_size, "defender", fog_of_war, telemetry_intercepted, font, font_size, {}, extra_hud_data)
+	var rad_turns_active: int = int(extra_hud_data.get("radar_turns", 0))
 	for p in top_perks:
 		var is_active := false
 		var is_pulse := false
+		var is_disabled := bool(p.get("disabled", false))
 		if p.get("is_action", true) == false:
 			is_active = true
 			if p["id"] == "soc_threat":
@@ -837,39 +869,48 @@ func draw_defender_hud(
 				"edges":
 					is_active = not firewall_mode and not quarantine_mode
 				"firewall":
-					is_active = firewall_mode
+					is_active = firewall_mode and not is_disabled
 				"quarantine":
-					is_active = quarantine_mode
-					is_pulse = true
+					is_active = quarantine_mode and not is_disabled
+					is_pulse = is_active
 				"radar":
-					is_active = telemetry_intercepted
-		_draw_hud_pill(p["rect"].position, p["text"], is_active, p["color"], is_pulse)
+					is_active = rad_turns_active > 0 or telemetry_intercepted
+					is_pulse = rad_turns_active > 0
+		var pill_col: Color = BrandClass.TEXT_DIM if (is_disabled and not is_active) else p["color"]
+		var pr: Rect2 = p["rect"]
+		_draw_hud_pill(pr.position, p["text"], is_active, pill_col, is_pulse, pr.size.x)
 
-	# 3. Right Cluster (right-aligned at vp_size.x - 16.0)
+	# 3. Right Cluster (right-aligned at vp_size.x - 16.0, clamped to >= vp_size.x - 238.0)
 	var enemy_display: String = resolve_node_display_name(enemy_pos, node_cache)
 	var target_display: String = resolve_node_display_name(enemy_target, node_cache)
+	var right_min_x := vp_size.x - 238.0
+	var right_max_w := 222.0
 
 	var intruso_lbl := "INTRUSO: "
 	var intruso_lbl_w := font.get_string_size(intruso_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3).x if font else 45.0
 	var intruso_val_w := font.get_string_size(enemy_display, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3).x if font else 70.0
-	var intruso_total_w := intruso_lbl_w + intruso_val_w
+	var intruso_total_w := minf(right_max_w, intruso_lbl_w + intruso_val_w)
+	var intruso_x := maxf(right_min_x, vp_size.x - 16.0 - intruso_total_w)
+	var intruso_val_max_w := maxf(40.0, (vp_size.x - 16.0) - (intruso_x + intruso_lbl_w))
 
-	draw_string(Vector2(vp_size.x - 16.0 - intruso_total_w, 20.0), intruso_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, BrandClass.TEXT_DIM)
-	draw_string(Vector2(vp_size.x - 16.0 - intruso_total_w + intruso_lbl_w, 20.0), enemy_display, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, Color(1.0, 0.35, 0.25))
+	draw_string(Vector2(intruso_x, 20.0), intruso_lbl, HORIZONTAL_ALIGNMENT_LEFT, intruso_lbl_w, font_size - 3, BrandClass.TEXT_DIM)
+	draw_string(Vector2(intruso_x + intruso_lbl_w, 20.0), enemy_display, HORIZONTAL_ALIGNMENT_LEFT, intruso_val_max_w, font_size - 3, Color(1.0, 0.35, 0.25))
 
 	var nucleo_lbl := "NÚCLEO: "
 	var nucleo_lbl_w := font.get_string_size(nucleo_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2).x if font else 45.0
 	var nucleo_val_w := font.get_string_size(target_display, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2).x if font else 70.0
-	var nucleo_total_w := nucleo_lbl_w + nucleo_val_w
+	var nucleo_total_w := minf(right_max_w, nucleo_lbl_w + nucleo_val_w)
+	var nucleo_x := maxf(right_min_x, vp_size.x - 16.0 - nucleo_total_w)
+	var nucleo_val_max_w := maxf(40.0, (vp_size.x - 16.0) - (nucleo_x + nucleo_lbl_w))
 
-	draw_string(Vector2(vp_size.x - 16.0 - nucleo_total_w, 38.0), nucleo_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, BrandClass.TEXT_DIM)
-	draw_string(Vector2(vp_size.x - 16.0 - nucleo_total_w + nucleo_lbl_w, 38.0), target_display, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 2, Color(0.0, 0.82, 1.0))
+	draw_string(Vector2(nucleo_x, 38.0), nucleo_lbl, HORIZONTAL_ALIGNMENT_LEFT, nucleo_lbl_w, font_size - 2, BrandClass.TEXT_DIM)
+	draw_string(Vector2(nucleo_x + nucleo_lbl_w, 38.0), target_display, HORIZONTAL_ALIGNMENT_LEFT, nucleo_val_max_w, font_size - 2, Color(0.0, 0.82, 1.0))
 
 
-func _draw_hud_pill(pos: Vector2, text: String, active: bool, color: Color, pulse: bool = false) -> void:
+func _draw_hud_pill(pos: Vector2, text: String, active: bool, color: Color, pulse: bool = false, forced_w: float = -1.0) -> void:
 	var t_w := _measure_text_w(text, font_size - 3, 70.0)
 	var pill_h := 36.0  # Altura cómoda >= 36px para touch y mouse
-	var pill_w := t_w + 20.0
+	var pill_w := forced_w if forced_w > 0.0 else (t_w + 20.0)
 	var pill_rect := Rect2(pos.x, pos.y, pill_w, pill_h)
 
 	var bg_col := BrandClass.with_alpha(color, 0.25 if active else 0.08)
@@ -881,7 +922,8 @@ func _draw_hud_pill(pos: Vector2, text: String, active: bool, color: Color, puls
 
 	draw_rect(pill_rect, bg_col)
 	draw_rect(pill_rect, border_col, false, 1.2)
-	draw_string(Vector2(pos.x + 10.0, pos.y + 23.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 3, color if active else BrandClass.TEXT_DIM)
+	var tx_x := pos.x + maxf(4.0, (pill_w - t_w) * 0.5)
+	draw_string(Vector2(tx_x, pos.y + 23.0), text, HORIZONTAL_ALIGNMENT_LEFT, maxf(16.0, pill_w - 6.0), font_size - 3, color if active else BrandClass.TEXT_DIM)
 
 
 func draw_edges(
