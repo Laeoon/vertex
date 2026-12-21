@@ -123,6 +123,8 @@ var defender_enemy_bypasses: int = 1:
 			GameLogger.warn("SceneParams", "defender_enemy_bypasses clampeado: %d → %d (rango 0-10)" % [value, clamped])
 		defender_enemy_bypasses = clamped
 
+var defender_fog_of_war: bool = false
+
 var enemy_start_node: StringName = &""
 
 var enemy_target_node: StringName = &""
@@ -245,6 +247,7 @@ func reset() -> void:
 	defender_blocks_per_turn = 2
 	defender_block_duration = 4
 	defender_enemy_bypasses = 1
+	defender_fog_of_war = false
 	enemy_start_node = &""
 	enemy_target_node = &""
 	defender_max_blocks = 999

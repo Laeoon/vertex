@@ -465,7 +465,7 @@ func _init_defender_mode() -> void:
 	"""Inicializa el estado del modo defensor usando DefenderBrain."""
 	if graph == null:
 		return
-	var is_fog: bool = false
+	var is_fog: bool = SceneParams.defender_fog_of_war
 	var loc_entry: Dictionary = LevelRegistryClass.find_level(level_key)
 	if not loc_entry.is_empty() and loc_entry.get("world", "") == "cybersecurity":
 		# Nivel 2 en adelante activa Niebla de Guerra (idx >= 1)
@@ -711,7 +711,7 @@ func _deduce_tutorial_track() -> String:
 		return "defender"
 	elif level_key.begins_with("tut_hacker"):
 		return "hacker"
-	elif level_key in ["tutorial2", "tutorial6"]:
+	elif level_key in ["tutorial2", "tutorial6"] or level_key.begins_with("tut_heist"):
 		return "heist"
 	return "general"
 

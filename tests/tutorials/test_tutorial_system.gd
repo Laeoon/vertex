@@ -213,8 +213,8 @@ func _run_tests() -> void:
 	ev_right.pressed = true
 	ev_right.keycode = KEY_RIGHT
 	menu._input(ev_right)
-	if menu.current_track == menu.Track.HEIST and menu._get_current_lessons().size() == 2:
-		print("PASS: menu cambia a HEIST con 2 módulos")
+	if menu.current_track == menu.Track.HEIST and menu._get_current_lessons().size() == 4:
+		print("PASS: menu cambia a HEIST con 4 módulos")
 		passed += 1
 	else:
 		print("FAIL: menu HEIST fallo (track=%s size=%d)" % [str(menu.current_track), menu._get_current_lessons().size()])
@@ -231,13 +231,30 @@ func _run_tests() -> void:
 		failed += 1
 
 	menu._input(ev_right) # DEFENDER
-	# TEST 19: Defender track is active and exposes 2 lessons
+	# TEST 19: Defender track is active and exposes 4 lessons
 	var def_lessons = menu._get_current_lessons()
-	if menu.current_track == menu.Track.DEFENDER and def_lessons.size() == 2:
-		print("PASS: menu cambia a DEFENDER con 2 módulos interactivos")
+	if menu.current_track == menu.Track.DEFENDER and def_lessons.size() == 4:
+		print("PASS: menu cambia a DEFENDER con 4 módulos interactivos")
 		passed += 1
 	else:
 		print("FAIL: menu DEFENDER fallo (size=%d)" % def_lessons.size())
+		failed += 1
+
+	# TEST 19b: Todos los nuevos tutoriales de paridad cargan limpiamente
+	var all_parity_ok: bool = true
+	for p_path: String in [
+		"res://juego/tutorials/data/tut_heist_3.json",
+		"res://juego/tutorials/data/tut_heist_4.json",
+		"res://juego/tutorials/data/tut_defensa_3.json",
+		"res://juego/tutorials/data/tut_defensa_4.json",
+	]:
+		if not tp.load_tutorial(p_path) or tp.steps.size() < 5:
+			all_parity_ok = false
+	if all_parity_ok:
+		print("PASS: tut_heist_3/4 y tut_defensa_3/4 cargan con >= 5 pasos")
+		passed += 1
+	else:
+		print("FAIL: alguno de los tutoriales de paridad no cargó")
 		failed += 1
 
 	# TEST 20: Tutorial launch sets SceneParams.level_key

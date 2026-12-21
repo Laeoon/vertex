@@ -51,6 +51,8 @@ func _ready() -> void:
 		Track.HEIST: [
 			{"label": "Módulo 1: Sensores y Perímetro", "key": &"tutorial2", "desc": loc("tut2_desc")},
 			{"label": "Módulo 2: Presupuesto y Op. Combinadas", "key": &"tutorial6", "desc": loc("tut6_desc")},
+			{"label": "Módulo 3: Alertas e IA Predictiva", "key": &"tut_heist_3", "desc": "Anticipa bloqueos predictivos, alertas por turno y exposición."},
+			{"label": "Módulo 4: Nodos Dorados y .ENC", "key": &"tut_heist_4", "desc": "Equilibra presupuesto contra Nodos Dorados y expedientes."},
 		],
 		Track.HACKER: [
 			{"label": "Módulo 1: Reconocimiento e Infiltración", "key": &"tut_hacker_1", "desc": "Scan [X] y Bypass [1] con Nmap y Web Exploitation."},
@@ -59,8 +61,10 @@ func _ready() -> void:
 			{"label": "Módulo 4: Honeypots y Decepción", "key": &"tut_hacker_4", "desc": "Honeypot [4], absorción de bloqueos de cortafuegos y desvío de patrullas CSIRT."},
 		],
 		Track.DEFENDER: [
-			{"label": "Módulo 1: Contención y Ciclo Reactivo", "key": &"tut_defensa_1", "desc": "Defensa perimetral, ciclo Ping-Pong 1:1 y rastreo forense EDR."},
-			{"label": "Módulo 2: Amenazas Avanzadas y Cuarentena", "key": &"tut_defensa_2", "desc": "Gestión de exploits (Bypass), aislamiento de host [C] y victoria EDR al 100%."},
+			{"label": "Módulo 1: Contención y Ciclo Reactivo", "key": &"tut_defensa_1", "desc": "Defensa perimetral sin Bypass, desvío claro y rastreo EDR."},
+			{"label": "Módulo 2: Bypass y Cuarentena", "key": &"tut_defensa_2", "desc": "Intruso con 2 cargas de Bypass, aislamiento de host [3] y tensión real."},
+			{"label": "Módulo 3: Firewall y Niebla de Guerra", "key": &"tut_defensa_3", "desc": "Firewall permanente [F] inmune al Bypass y Radar [P] bajo niebla."},
+			{"label": "Módulo 4: Nodos Dorados y Expedientes", "key": &"tut_defensa_4", "desc": "Anclaje EDR en red de 3 carriles y extracción de expedientes .ENC."},
 		],
 	}
 
@@ -275,7 +279,7 @@ func _launch(key: StringName) -> void:
 		return
 
 	elif key == &"tut_defensa_1":
-		SceneParams.graph_path = "res://juego/defense/defense_n1.tres"
+		SceneParams.graph_path = "res://juego/defense/tut_defensa_1_red.tres"
 		SceneParams.start_node = &"Internet"
 		SceneParams.target_node = &"DataCenter"
 		SceneParams.waypoints = []
@@ -285,7 +289,8 @@ func _launch(key: StringName) -> void:
 		SceneParams.defender_enemy_bypasses = 0
 		SceneParams.enemy_start_node = &"Internet"
 		SceneParams.enemy_target_node = &"DataCenter"
-		SceneParams.titulo_nivel = "Defensa Módulo 1: Contención"
+		SceneParams.max_turns = 10
+		SceneParams.titulo_nivel = "Defensa Módulo 1: Contención Básica"
 		SceneParams.mensaje_tutorial = ""
 		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_defensa_1.json"
 
@@ -296,13 +301,51 @@ func _launch(key: StringName) -> void:
 		SceneParams.waypoints = []
 		SceneParams.defender_mode = true
 		SceneParams.defender_blocks_per_turn = 1
-		SceneParams.defender_block_duration = 4
-		SceneParams.defender_enemy_bypasses = 0
+		SceneParams.defender_block_duration = 3
+		SceneParams.defender_enemy_bypasses = 2
 		SceneParams.enemy_start_node = &"Internet"
 		SceneParams.enemy_target_node = &"DataCenter"
-		SceneParams.titulo_nivel = "Defensa Módulo 2: Contramedidas"
+		SceneParams.max_turns = 12
+		SceneParams.titulo_nivel = "Defensa Módulo 2: Bypass y Cuarentena"
 		SceneParams.mensaje_tutorial = ""
 		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_defensa_2.json"
+
+	elif key == &"tut_defensa_3":
+		SceneParams.graph_path = "res://juego/defense/defense_n1.tres"
+		SceneParams.start_node = &"Internet"
+		SceneParams.target_node = &"DataCenter"
+		SceneParams.waypoints = []
+		SceneParams.defender_mode = true
+		SceneParams.defender_blocks_per_turn = 1
+		SceneParams.defender_block_duration = 4
+		SceneParams.firewall_cost = 1
+		SceneParams.defender_enemy_bypasses = 1
+		SceneParams.defender_fog_of_war = true
+		SceneParams.enemy_start_node = &"Internet"
+		SceneParams.enemy_target_node = &"DataCenter"
+		SceneParams.max_turns = 12
+		SceneParams.titulo_nivel = "Defensa Módulo 3: Firewall y Niebla"
+		SceneParams.mensaje_tutorial = ""
+		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_defensa_3.json"
+
+	elif key == &"tut_defensa_4":
+		SceneParams.graph_path = "res://juego/defense/defense_n1_campaign.tres"
+		SceneParams.start_node = &"Internet"
+		SceneParams.target_node = &"CoreVault"
+		SceneParams.waypoints = []
+		SceneParams.defender_mode = true
+		SceneParams.defender_blocks_per_turn = 2
+		SceneParams.defender_block_duration = 4
+		SceneParams.firewall_cost = 2
+		SceneParams.defender_enemy_bypasses = 1
+		SceneParams.bonus_nodes = [&"AppCluster"]
+		SceneParams.data_nodes = {"LogRelay": "CERT_SOC_M4.enc"}
+		SceneParams.enemy_start_node = &"Internet"
+		SceneParams.enemy_target_node = &"CoreVault"
+		SceneParams.max_turns = 12
+		SceneParams.titulo_nivel = "Defensa Módulo 4: Nodos Dorados y .ENC"
+		SceneParams.mensaje_tutorial = ""
+		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_defensa_4.json"
 
 	elif key == &"tutorial6":
 		SceneParams.graph_path = "res://juego/tutorial6/tut6_red.tres"
@@ -317,6 +360,40 @@ func _launch(key: StringName) -> void:
 		SceneParams.titulo_nivel = "Heist Módulo 2: Op. Combinadas"
 		SceneParams.mensaje_tutorial = ""
 		SceneParams.tutorial_path = "res://juego/tutorials/data/tut6_combined.json"
+
+	elif key == &"tut_heist_3":
+		SceneParams.graph_path = "res://juego/tutorial3/tut3_red.tres"
+		SceneParams.start_node = &"Inicio"
+		SceneParams.target_node = &"Servidor"
+		SceneParams.waypoints = []
+		SceneParams.ai_enabled = true
+		SceneParams.ai_block_per_turn = 1
+		SceneParams.ai_bloquea_al_inicio = true
+		SceneParams.ia_predictiva = true
+		SceneParams.max_ai_blocks = 3
+		SceneParams.max_turns = 10
+		SceneParams.max_movement_points = 12
+		SceneParams.eventos_alarma = [{"turno": 4, "efecto": "ai_extra_block"}]
+		SceneParams.titulo_nivel = "Heist Módulo 3: Alertas e IA Predictiva"
+		SceneParams.mensaje_tutorial = ""
+		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_heist_3.json"
+
+	elif key == &"tut_heist_4":
+		SceneParams.graph_path = "res://juego/nivel1/nivel1_red.tres"
+		SceneParams.start_node = &"Inicio"
+		SceneParams.target_node = &"Boveda"
+		SceneParams.waypoints = []
+		SceneParams.ai_enabled = true
+		SceneParams.ai_block_per_turn = 1
+		SceneParams.ai_bloquea_al_inicio = false
+		SceneParams.max_ai_blocks = 3
+		SceneParams.max_turns = 14
+		SceneParams.max_movement_points = 14
+		SceneParams.bonus_nodes = [&"Cajas"]
+		SceneParams.data_nodes = {"CPD": "MEMO_HEIST_M4.enc"}
+		SceneParams.titulo_nivel = "Heist Módulo 4: Nodos Dorados y .ENC"
+		SceneParams.mensaje_tutorial = ""
+		SceneParams.tutorial_path = "res://juego/tutorials/data/tut_heist_4.json"
 
 	var vp_size: Vector2 = get_viewport_rect().size
 	var launch_pos := Vector2(vp_size.x * 0.5, 180.0 + float(selected_idx) * 58.0)

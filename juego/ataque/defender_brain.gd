@@ -218,10 +218,14 @@ func resolve_turn() -> void:
 	# Acumular progreso de Trace Forense EDR
 	var trace_gain: float = base_trace_per_turn
 	var target_check: StringName = enemy_target_node if enemy_target_node != &"" else _game.target_node
-	var pre_path: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, target_check, _runtime)
-	if not pre_path.get("reachable", false) or pre_path.get("path", []).size() < 2:
-		# Si el atacante no tiene ruta directa libre, bonus por demorarlo/desviarlo
-		trace_gain += bonus_trace_on_divert
+	if _is_multi_daemon_active():
+		var cc: int = _game._multi_daemon.get_contained_count(_graph, _runtime)
+		trace_gain = 8.0 if cc <= 0 else (16.0 if cc == 1 else 26.0)
+	else:
+		var pre_path: Dictionary = DefensivePathfinder.find_path_with_cost(_graph, enemy_pos, target_check, _runtime)
+		if not pre_path.get("reachable", false) or pre_path.get("path", []).size() < 2:
+			# Si el atacante no tiene ruta directa libre, bonus por demorarlo/desviarlo
+			trace_gain += bonus_trace_on_divert
 
 	forensics_trace = minf(100.0, forensics_trace + trace_gain)
 	GameLogger.debug("DefenderBrain", "Turno %d: Forensics Trace +%.1f%% -> %.1f%%" % [_game.turn, trace_gain, forensics_trace])
@@ -265,14 +269,21 @@ func resolve_turn() -> void:
 		return
 
 	var exploit_hint: String = " [!] ALERTA: Intruso usó BYPASS" if last_exploit_used == "bypass" else ""
-	message.emit("🛡️ Turno %d // TRACE EDR: %.0f%%%s — Selecciona arista para bloquear." % [cur_turn, forensics_trace, exploit_hint])
+	if _is_multi_daemon_active():
+		var p_tag: String = " · FASE %d" % int(_game._multi_daemon.phase)
+		message.emit("🛡️ Turno %d%s // TRACE EDR: %.0f%% — Contén a EXFIL, FUZZ y CORDON." % [cur_turn, p_tag, forensics_trace])
+	else:
+		message.emit("🛡️ Turno %d // TRACE EDR: %.0f%%%s — Selecciona arista para bloquear." % [cur_turn, forensics_trace, exploit_hint])
 	state_changed.emit()
 
 
 func move_enemy() -> void:
 	"""Mueve al atacante con movimiento lateral adaptativo, bifurcación aleatoria y exploits reactivos."""
 	if _game != null and _game.get("_multi_daemon") != null and _game._multi_daemon.is_active():
-		var step_res: Dictionary = _game._multi_daemon.step_daemons(_graph, _runtime)
+		var step_res: Dictionary = _game._multi_daemon.step_daemons(_graph, _runtime, _game)
+		var drain: float = float(step_res.get("trace_drain", 0.0))
+		if drain > 0.0:
+			forensics_trace = maxf(0.0, forensics_trace - drain)
 		if bool(step_res.get("breached", false)):
 			_lose("¡Brecha crítica! Daemon %s alcanzó su pasarela de salida" % str(step_res.get("breached_id", "")))
 			return
@@ -280,7 +291,14 @@ func move_enemy() -> void:
 			_win("¡Tríada contenida! EXFIL, FUZZ y CORDON fueron aislados del perímetro.")
 			return
 		var moved_list: Array = step_res.get("moved", [])
-		message.emit("⚡ 3 DAEMONS ACTIVOS: " + ", ".join(moved_list))
+		var ev_list: Array = step_res.get("events", [])
+		var msg_3v1: String = "⚡ 3 DAEMONS: " + ", ".join(moved_list)
+		if not ev_list.is_empty():
+			msg_3v1 += " | " + " · ".join(ev_list)
+			if _game.has_method("show_tactical_banner"):
+				_game.show_tactical_banner(str(ev_list[0]), Color("#FF2A6D"))
+			AudioManager.play_sfx("alert", 1.1)
+		message.emit(msg_3v1)
 		state_changed.emit()
 		return
 
@@ -610,6 +628,8 @@ func place_firewall(node_id: StringName) -> void:
 		feedback += " — [Enter] para resolver"
 	GameLogger.debug("DefenderBrain", "FIREWALL en %s: %d aristas bloqueadas permanentemente" % [node_id, edges_blocked])
 	message.emit(feedback)
+	if _game != null and _game.has_method("_notify_tutorial_action"):
+		_game._notify_tutorial_action("firewall")
 	state_changed.emit()
 
 	if ping_pong_mode and not _is_multi_daemon_active():
@@ -620,9 +640,15 @@ func place_firewall(node_id: StringName) -> void:
 
 func reveal_enemy_path() -> void:
 	"""Permite al jugador interceptar la ruta enemiga a costa de perder la 3ra estrella."""
+	var in_tut: bool = _game != null and _game.get("tutorial_player") != null and is_instance_valid(_game.tutorial_player) and _game.tutorial_player.is_active
 	enemy_path_revealed = true
-	telemetry_intercepted = true
-	message.emit("📡 TELEMETRÍA INTERCEPTADA: Ruta enemiga expuesta [MÁXIMO 2 ESTRELLAS]")
+	if not in_tut:
+		telemetry_intercepted = true
+		message.emit("📡 TELEMETRÍA INTERCEPTADA: Ruta enemiga expuesta [MÁXIMO 2 ESTRELLAS]")
+	else:
+		message.emit("📡 RADAR TÁCTICO: Ruta enemiga revelada (sin penalización en entrenamiento)")
+	if _game != null and _game.has_method("_notify_tutorial_action"):
+		_game._notify_tutorial_action("radar")
 	state_changed.emit()
 
 

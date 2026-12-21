@@ -14,6 +14,7 @@ func _ready() -> void:
 	print("--- START TEST DEFENSE TUTORIALS ---")
 	test_tut_defensa_1_structure()
 	test_tut_defensa_2_structure()
+	test_tut_defensa_3_and_4_structure()
 
 	print("---")
 	print("Results: %d passed, %d failed" % [_passed, _failed])
@@ -69,3 +70,25 @@ func test_tut_defensa_2_structure() -> void:
 			break
 	_assert(has_quarantine_action, "tut_defensa_2 contains an interactive quarantine action step")
 	tp_inst.queue_free()
+
+
+func test_tut_defensa_3_and_4_structure() -> void:
+	for info: Dictionary in [
+		{"path": "res://juego/tutorials/data/tut_defensa_3.json", "action": "firewall"},
+		{"path": "res://juego/tutorials/data/tut_defensa_3.json", "action": "radar"},
+		{"path": "res://juego/tutorials/data/tut_defensa_4.json", "action": "block_edge"},
+	]:
+		var path: String = str(info["path"])
+		var req: String = str(info["action"])
+		_assert(FileAccess.file_exists(path), "%s exists on disk" % path)
+		var tp_inst = TutorialPlayerScene.instantiate()
+		add_child(tp_inst)
+		var tp = tp_inst.get_node("Control")
+		_assert(tp.load_tutorial(path) and tp.steps.size() >= 5, "%s loads with >= 5 steps" % path)
+		var found: bool = false
+		for s in tp.steps:
+			if str(s.get("action_required", "")) == req:
+				found = true
+				break
+		_assert(found, "%s contains interactive '%s' step" % [path, req])
+		tp_inst.queue_free()

@@ -1,0 +1,226 @@
+[gd_resource type="Resource" script_class="NetworkGraphResource" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://core/network/network_graph_resource.gd" id="1_graph"]
+[ext_resource type="Script" path="res://core/network/network_node_resource.gd" id="2_node"]
+[ext_resource type="Script" path="res://core/network/network_edge_resource.gd" id="3_edge"]
+
+[sub_resource type="Resource" id="Node_Internet"]
+script = ExtResource("2_node")
+id = &"Internet"
+display_name = "Gateway WAN"
+node_type = 1
+initial_state = &"disponible"
+position = Vector2(60, 320)
+metadata = {
+"icon_variant": "firewall_perimeter",
+"detection_chance": 0.0,
+"label": "Origen de la intrusión"
+}
+
+[sub_resource type="Resource" id="Node_EdgeWAF"]
+script = ExtResource("2_node")
+id = &"EdgeWAF"
+display_name = "WAF Perimetral"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(260, 140)
+metadata = {
+"icon_variant": "firewall_waf",
+"detection_chance": 0.0,
+"has_firewall": true,
+"label": "Carril norte"
+}
+
+[sub_resource type="Resource" id="Node_APIGateway"]
+script = ExtResource("2_node")
+id = &"APIGateway"
+display_name = "Pasarela API"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(260, 320)
+metadata = {
+"icon_variant": "router_edge",
+"detection_chance": 0.0,
+"label": "Carril central"
+}
+
+[sub_resource type="Resource" id="Node_VPNIngress"]
+script = ExtResource("2_node")
+id = &"VPNIngress"
+display_name = "Acceso VPN"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(260, 500)
+metadata = {
+"icon_variant": "switch_l3",
+"detection_chance": 0.0,
+"label": "Carril sur"
+}
+
+[sub_resource type="Resource" id="Node_AuthBus"]
+script = ExtResource("2_node")
+id = &"AuthBus"
+display_name = "Bus Auth"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(520, 160)
+metadata = {
+"icon_variant": "router_core",
+"detection_chance": 0.0,
+"label": "Autenticación interna"
+}
+
+[sub_resource type="Resource" id="Node_AppCluster"]
+script = ExtResource("2_node")
+id = &"AppCluster"
+display_name = "Clúster App"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(520, 320)
+metadata = {
+"icon_variant": "server_blade",
+"detection_chance": 0.0,
+"label": "Núcleo de servicios"
+}
+
+[sub_resource type="Resource" id="Node_LogRelay"]
+script = ExtResource("2_node")
+id = &"LogRelay"
+display_name = "Relé Logs"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(520, 480)
+metadata = {
+"icon_variant": "switch_l3",
+"detection_chance": 0.0,
+"label": "Archivo de auditoría"
+}
+
+[sub_resource type="Resource" id="Node_CoreSwitch"]
+script = ExtResource("2_node")
+id = &"CoreSwitch"
+display_name = "Switch Núcleo"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(740, 240)
+metadata = {
+"icon_variant": "router_core",
+"detection_chance": 0.0,
+"has_firewall": true,
+"label": "Cuello principal"
+}
+
+[sub_resource type="Resource" id="Node_CoreVault"]
+script = ExtResource("2_node")
+id = &"CoreVault"
+display_name = "Bóveda Central"
+node_type = 3
+initial_state = &"disponible"
+position = Vector2(920, 320)
+metadata = {
+"icon_variant": "database_shard",
+"detection_chance": 0.0,
+"label": "Activo crítico"
+}
+
+[sub_resource type="Resource" id="Edge_IN_WAF"]
+script = ExtResource("3_edge")
+from_id = &"Internet"
+to_id = &"EdgeWAF"
+transit_cost = 1.0
+mitigation_capacity = 2.0
+protocol = &"EXTERNAL"
+
+[sub_resource type="Resource" id="Edge_IN_API"]
+script = ExtResource("3_edge")
+from_id = &"Internet"
+to_id = &"APIGateway"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"EXTERNAL"
+
+[sub_resource type="Resource" id="Edge_IN_VPN"]
+script = ExtResource("3_edge")
+from_id = &"Internet"
+to_id = &"VPNIngress"
+transit_cost = 3.0
+mitigation_capacity = 2.0
+protocol = &"EXTERNAL"
+
+[sub_resource type="Resource" id="Edge_WAF_Auth"]
+script = ExtResource("3_edge")
+from_id = &"EdgeWAF"
+to_id = &"AuthBus"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_API_App"]
+script = ExtResource("3_edge")
+from_id = &"APIGateway"
+to_id = &"AppCluster"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
+[sub_resource type="Resource" id="Edge_VPN_Log"]
+script = ExtResource("3_edge")
+from_id = &"VPNIngress"
+to_id = &"LogRelay"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_Auth_App"]
+script = ExtResource("3_edge")
+from_id = &"AuthBus"
+to_id = &"AppCluster"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_App_Log"]
+script = ExtResource("3_edge")
+from_id = &"AppCluster"
+to_id = &"LogRelay"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_Auth_Core"]
+script = ExtResource("3_edge")
+from_id = &"AuthBus"
+to_id = &"CoreSwitch"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_App_Core"]
+script = ExtResource("3_edge")
+from_id = &"AppCluster"
+to_id = &"CoreSwitch"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
+[sub_resource type="Resource" id="Edge_Core_Vault"]
+script = ExtResource("3_edge")
+from_id = &"CoreSwitch"
+to_id = &"CoreVault"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
+[sub_resource type="Resource" id="Edge_Log_Vault"]
+script = ExtResource("3_edge")
+from_id = &"LogRelay"
+to_id = &"CoreVault"
+transit_cost = 4.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[resource]
+script = ExtResource("1_graph")
+nodes = Array[Resource]([SubResource("Node_Internet"), SubResource("Node_EdgeWAF"), SubResource("Node_APIGateway"), SubResource("Node_VPNIngress"), SubResource("Node_AuthBus"), SubResource("Node_AppCluster"), SubResource("Node_LogRelay"), SubResource("Node_CoreSwitch"), SubResource("Node_CoreVault")])
+edges = Array[Resource]([SubResource("Edge_IN_WAF"), SubResource("Edge_IN_API"), SubResource("Edge_IN_VPN"), SubResource("Edge_WAF_Auth"), SubResource("Edge_API_App"), SubResource("Edge_VPN_Log"), SubResource("Edge_Auth_App"), SubResource("Edge_App_Log"), SubResource("Edge_Auth_Core"), SubResource("Edge_App_Core"), SubResource("Edge_Core_Vault"), SubResource("Edge_Log_Vault")])
+directed = true

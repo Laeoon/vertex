@@ -1,0 +1,166 @@
+[gd_resource type="Resource" script_class="NetworkGraphResource" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://core/network/network_graph_resource.gd" id="1_graph"]
+[ext_resource type="Script" path="res://core/network/network_node_resource.gd" id="2_node"]
+[ext_resource type="Script" path="res://core/network/network_edge_resource.gd" id="3_edge"]
+
+[sub_resource type="Resource" id="Node_Internet"]
+script = ExtResource("2_node")
+id = &"Internet"
+display_name = "Internet"
+node_type = 1
+initial_state = &"disponible"
+position = Vector2(80, 320)
+metadata = {
+"icon_variant": "firewall_perimeter",
+"detection_chance": 0.0,
+"label": "Origen del intruso"
+}
+
+[sub_resource type="Resource" id="Node_RouterNorte"]
+script = ExtResource("2_node")
+id = &"RouterNorte"
+display_name = "Router Norte"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(300, 170)
+metadata = {
+"icon_variant": "router_edge",
+"detection_chance": 0.0,
+"label": "Ruta rápida"
+}
+
+[sub_resource type="Resource" id="Node_RouterSur"]
+script = ExtResource("2_node")
+id = &"RouterSur"
+display_name = "Router Sur"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(300, 470)
+metadata = {
+"icon_variant": "switch_l3",
+"detection_chance": 0.0,
+"label": "Ruta alterna"
+}
+
+[sub_resource type="Resource" id="Node_NodoCentral"]
+script = ExtResource("2_node")
+id = &"NodoCentral"
+display_name = "Nodo Central"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(520, 320)
+metadata = {
+"icon_variant": "router_core",
+"detection_chance": 0.0,
+"label": "Cruce táctico"
+}
+
+[sub_resource type="Resource" id="Node_FiltroA"]
+script = ExtResource("2_node")
+id = &"FiltroA"
+display_name = "Filtro A"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(740, 170)
+metadata = {
+"icon_variant": "firewall_waf",
+"detection_chance": 0.0,
+"label": "Acceso directo"
+}
+
+[sub_resource type="Resource" id="Node_FiltroB"]
+script = ExtResource("2_node")
+id = &"FiltroB"
+display_name = "Filtro B"
+node_type = 2
+initial_state = &"disponible"
+position = Vector2(740, 470)
+metadata = {
+"icon_variant": "firewall_waf",
+"detection_chance": 0.0,
+"label": "Acceso alterno"
+}
+
+[sub_resource type="Resource" id="Node_DataCenter"]
+script = ExtResource("2_node")
+id = &"DataCenter"
+display_name = "Centro de Datos"
+node_type = 3
+initial_state = &"disponible"
+position = Vector2(940, 320)
+metadata = {
+"icon_variant": "server_blade",
+"detection_chance": 0.0,
+"label": "Objetivo a proteger"
+}
+
+[sub_resource type="Resource" id="Edge_IN_RN"]
+script = ExtResource("3_edge")
+from_id = &"Internet"
+to_id = &"RouterNorte"
+transit_cost = 1.0
+mitigation_capacity = 2.0
+protocol = &"EXTERNAL"
+
+[sub_resource type="Resource" id="Edge_IN_RS"]
+script = ExtResource("3_edge")
+from_id = &"Internet"
+to_id = &"RouterSur"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"EXTERNAL"
+
+[sub_resource type="Resource" id="Edge_RN_NC"]
+script = ExtResource("3_edge")
+from_id = &"RouterNorte"
+to_id = &"NodoCentral"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_RS_NC"]
+script = ExtResource("3_edge")
+from_id = &"RouterSur"
+to_id = &"NodoCentral"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_NC_FA"]
+script = ExtResource("3_edge")
+from_id = &"NodoCentral"
+to_id = &"FiltroA"
+transit_cost = 1.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_NC_FB"]
+script = ExtResource("3_edge")
+from_id = &"NodoCentral"
+to_id = &"FiltroB"
+transit_cost = 3.0
+mitigation_capacity = 2.0
+protocol = &"INTERNAL"
+
+[sub_resource type="Resource" id="Edge_FA_DC"]
+script = ExtResource("3_edge")
+from_id = &"FiltroA"
+to_id = &"DataCenter"
+transit_cost = 2.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
+[sub_resource type="Resource" id="Edge_FB_DC"]
+script = ExtResource("3_edge")
+from_id = &"FiltroB"
+to_id = &"DataCenter"
+transit_cost = 3.0
+mitigation_capacity = 2.0
+protocol = &"HTTPS"
+
+[resource]
+script = ExtResource("1_graph")
+nodes = Array[Resource]([SubResource("Node_Internet"), SubResource("Node_RouterNorte"), SubResource("Node_RouterSur"), SubResource("Node_NodoCentral"), SubResource("Node_FiltroA"), SubResource("Node_FiltroB"), SubResource("Node_DataCenter")])
+edges = Array[Resource]([SubResource("Edge_IN_RN"), SubResource("Edge_IN_RS"), SubResource("Edge_RN_NC"), SubResource("Edge_RS_NC"), SubResource("Edge_NC_FA"), SubResource("Edge_NC_FB"), SubResource("Edge_FA_DC"), SubResource("Edge_FB_DC")])
+directed = true

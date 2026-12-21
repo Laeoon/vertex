@@ -4,7 +4,7 @@
   "graph_path": "res://juego/hacker/hacker_n5.tres",
   "start_node": "VPC_Ingress",
   "target_node": "QuantumVault",
-  "waypoints": ["DMZ_Router", "AD_DomainController", "DB_Cluster_Primary"],
+  "waypoints": [],
   "ai_enabled": true,
   "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": true,
@@ -26,8 +26,8 @@
       "efecto": "ai_extra_block"
     }
   ],
-  "par_turnos": 13,
-  "par_coste": 26.0,
+  "par_turnos": 9,
+  "par_coste": 18.0,
   "titulo_nivel": "Hacker — Operación Root Compromise",
   "hacker_mode": true,
   "starting_exploits": {

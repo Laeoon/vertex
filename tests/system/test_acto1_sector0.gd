@@ -313,7 +313,45 @@ func test_defender_golden_anchor_and_ping_pong() -> void:
 	ProgressUtilClass.mark_enc_discovered("DOSSIER_AEON.enc", prog_tmp)
 	_assert(ProgressUtilClass.has_enc_discovered("DOSSIER_AEON.enc", prog_tmp), "ProgressUtil persists discovered .ENC files")
 
+	# Fase 3C: Roles dinámicos en MultiDaemonController (3 vs 1)
+	var MDClass: GDScript = load("res://juego/ataque/multi_daemon_controller.gd") as GDScript
+	var md: RefCounted = MDClass.new()
+	var g3 := _make_graph([
+		[&"EX1", &"EX2", 1.0], [&"EX2", &"EX3", 1.0], [&"EX3", &"EX_EXIT", 1.0],
+		[&"FZ1", &"FZ2", 1.0], [&"FZ2", &"FZ_EXIT", 1.0],
+		[&"CD1", &"CD2", 1.0], [&"CD2", &"CD_EXIT", 1.0],
+	])
+	var rt3 := RuntimeClass.new(g3)
+	var stub_md := _MdStub.new()
+	stub_md.graph = g3
+	stub_md.runtime = rt3
+	add_child(stub_md)
+	md.setup([
+		{"id": "EXFIL", "start": "EX1", "target": "EX_EXIT", "color": "#BF5AF2"},
+		{"id": "FUZZ", "start": "FZ1", "target": "FZ_EXIT", "color": "#39FF88"},
+		{"id": "CORDON", "start": "CD1", "target": "CD_EXIT", "color": "#00D2FF"},
+	])
+	# Bloquear temporalmente la salida de FUZZ (FZ1->FZ2): debe usar 1 bypass y avanzar
+	stub_md._block_edge("FZ1→FZ2", &"FZ1", &"FZ2")
+	var r1: Dictionary = md.step_daemons(g3, rt3, stub_md)
+	var ex_d: Dictionary = md.daemons[0]
+	var fz_d: Dictionary = md.daemons[1]
+	_assert(not bool(ex_d.get("surge_telegraphed", false)) and int(ex_d.get("surge_cd", 0)) == 1, "EXFIL counts down OVERCLOCK cooldown on turn 1")
+	_assert(fz_d.get("pos") == &"FZ2" and int(fz_d.get("bypasses", -1)) == 0, "FUZZ spends 1 bypass to break a temporary block")
+	_assert(float(r1.get("trace_drain", 0.0)) >= 5.0, "CORDON applies EDR trace drain when within 2 hops of exit")
+	_assert(int(r1.get("phase", 1)) == 2, "3v1 escalates to Phase 2 when daemons close in on exits")
+	md.step_daemons(g3, rt3, stub_md)
+	_assert(bool(md.daemons[0].get("surge_telegraphed", false)), "EXFIL telegraphs OVERCLOCK SURGE on turn 2")
+	stub_md.queue_free()
+
 	stub.queue_free()
 	stub2.queue_free()
 	stub3.queue_free()
 	stub4.queue_free()
+
+
+class _MdStub extends StubGame:
+	var blocked_edges: Dictionary = {}
+	func _block_edge(edge_key: String, from_n: StringName, to_n: StringName) -> void:
+		blocked_edges[edge_key] = true
+		super._block_edge(edge_key, from_n, to_n)

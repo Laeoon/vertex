@@ -4,7 +4,7 @@
   "graph_path": "res://juego/hacker/hacker_n2.tres",
   "start_node": "Inicio",
   "target_node": "VaultDatos",
-  "waypoints": ["DMZ", "BaseDatos"],
+  "waypoints": [],
   "ai_enabled": true,
   "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": true,
@@ -16,8 +16,8 @@
   "pursuer_speed": 1,
   "max_pursuers": 2,
   "diversidad_minima": 2,
-  "par_turnos": 6,
-  "par_coste": 12.0,
+  "par_turnos": 5,
+  "par_coste": 9.0,
   "titulo_nivel": "Hacker — Brecha en la Red Corporativa",
   "data_nodes": {
     "LogsCentral": "DOSSIER_NOX.enc"

@@ -4,7 +4,7 @@
   "graph_path": "res://juego/hacker/hacker_n4.tres",
   "start_node": "ExtGateway",
   "target_node": "CentralLedger",
-  "waypoints": ["WebPortal", "MessageQueue", "TxProcessor"],
+  "waypoints": [],
   "ai_enabled": true,
   "ai_block_per_turn": 1,
   "ai_bloquea_al_inicio": true,
@@ -23,8 +23,8 @@
     }
   ],
   "diversidad_minima": 2,
-  "par_turnos": 8,
-  "par_coste": 16.0,
+  "par_turnos": 7,
+  "par_coste": 14.0,
   "titulo_nivel": "Hacker — Guerra de Señuelos y Decepción",
   "data_nodes": {
     "AuditLogger": "FACADE_SYNDICATE.enc"
