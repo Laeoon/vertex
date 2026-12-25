@@ -61,6 +61,24 @@ func _run_tests() -> void:
 
 	var disk_sounds: Dictionary = am.get("_disk_sounds")
 	_afirmar(disk_sounds.has("win") and disk_sounds.has("bypass"), "carga sonidos desde res://assets/audio/sfx/")
+	var nuevos_sfx: Array[String] = [
+		"click", "confirm", "move", "block", "firewall", "quarantine",
+		"radar", "scan", "alert", "error", "reset", "dive_in", "dive_out",
+	]
+	var faltan_disco: Array[String] = []
+	for s_key: String in nuevos_sfx:
+		if not disk_sounds.has(s_key) or not (disk_sounds[s_key] is AudioStream):
+			faltan_disco.append(s_key)
+	_afirmar(faltan_disco.is_empty(),
+		"los 13 nuevos SFX .wav cargan desde disco como AudioStream (faltan: %s)" % str(faltan_disco))
+
+	var priorities: Dictionary = am.get("SFX_PRIORITY")
+	var sin_sonido: Array[String] = []
+	for p_key: String in priorities.keys():
+		if not am.has_sound(p_key):
+			sin_sonido.append(p_key)
+	_afirmar(sin_sonido.is_empty(),
+		"has_sound() es true para todas las claves de SFX_PRIORITY (faltan: %s)" % str(sin_sonido))
 
 	var playlists: Dictionary = am.get("_world_music_playlists")
 	_afirmar(playlists.has("menu") and playlists["menu"].size() >= 1, "playlist de menu configurada")
@@ -73,7 +91,6 @@ func _run_tests() -> void:
 	am.play_menu_music()
 	_afirmar(am.get("_current_music_world") == "menu", "play_menu_music activa el mundo 'menu'")
 
-	var priorities: Dictionary = am.get("SFX_PRIORITY")
 	_afirmar(priorities.get("win", 0) > priorities.get("bypass", 0), "prioridad de win es mayor que bypass")
 	_afirmar(priorities.get("bypass", 0) > priorities.get("move", 0), "prioridad de bypass es mayor que move")
 

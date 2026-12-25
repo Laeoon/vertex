@@ -217,6 +217,7 @@ func resolve_turn() -> void:
 	if is_over:
 		return
 	if defender_blocks_placed == 0:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Bloquea una ruta o usa una herramienta antes de avanzar el turno")
 		state_changed.emit()
 		return
@@ -449,20 +450,25 @@ func quarantine_node(node_id: StringName) -> void:
 	if _game.game_over:
 		return
 	if node_id == enemy_start_node or node_id == enemy_target_node:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ No puedes aislar la entrada perimetral ni el Núcleo")
 		return
 	if quarantined_nodes.has(node_id):
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Ese nodo ya está en cuarentena")
 		return
 	if quarantined_count >= max_quarantines:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Límite de cuarentenas alcanzado (%d/%d)" % [quarantined_count, max_quarantines])
 		state_changed.emit()
 		return
 	if defender_blocks_placed >= defender_blocks_per_turn:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Sin acciones suficientes este turno para aislar un nodo")
 		state_changed.emit()
 		return
 	if defender_blocks_total_used >= defender_max_blocks:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Sin recursos de bloqueo disponibles")
 		state_changed.emit()
 		return
@@ -471,6 +477,7 @@ func quarantine_node(node_id: StringName) -> void:
 	quarantined_count += 1
 	defender_blocks_placed += 1
 	defender_blocks_total_used += 1
+	AudioManager.play_sfx("quarantine")
 
 	# Cortar todas las aristas entrantes y salientes en el runtime
 	var severed: int = 0
@@ -607,21 +614,26 @@ func place_firewall(node_id: StringName) -> void:
 	if _game.game_over:
 		return
 	if node_id == enemy_pos or node_id == enemy_target_node:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ No puedes poner firewall donde está el atacante o su objetivo")
 		return
 	if node_firewalls.has(node_id):
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Ese nodo ya tiene firewall")
 		return
 	if node_firewalls.size() >= max_firewalls:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Límite de cortafuegos alcanzado (%d/%d)" % [node_firewalls.size(), max_firewalls])
 		return
 	if node_id == &"":
 		return
 
 	if defender_blocks_placed + firewall_cost > defender_blocks_per_turn:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Un firewall cuesta %d bloqueos — no te alcanzan (tienes %d/%d este turno)" % [firewall_cost, defender_blocks_per_turn - defender_blocks_placed, defender_blocks_per_turn])
 		return
 	if defender_blocks_total_used + firewall_cost > defender_max_blocks:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Sin presupuesto para más bloqueos")
 		return
 
@@ -640,11 +652,13 @@ func place_firewall(node_id: StringName) -> void:
 		edges_blocked += 1
 
 	if edges_blocked == 0:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ No hay aristas entrantes que bloquear en %s" % str(node_id))
 		return
 
 	defender_blocks_placed += firewall_cost
 	defender_blocks_total_used += firewall_cost
+	AudioManager.play_sfx("firewall")
 
 	calc_enemy_path()
 
@@ -669,6 +683,7 @@ func place_firewall(node_id: StringName) -> void:
 func reveal_enemy_path() -> void:
 	"""Permite al jugador interceptar la ruta enemiga temporalmente con cargas limitadas y coste EDR."""
 	if radar_charges <= 0:
+		AudioManager.play_sfx("error")
 		message.emit("⚠ Radar táctico sin cargas (0/%d)" % radar_max_charges)
 		state_changed.emit()
 		return
@@ -676,6 +691,7 @@ func reveal_enemy_path() -> void:
 	radar_charges -= 1
 	radar_turns_remaining = RADAR_DURATION_TURNS
 	enemy_path_revealed = true
+	AudioManager.play_sfx("radar")
 	if not in_tut:
 		telemetry_intercepted = true
 		forensics_trace = maxf(0.0, forensics_trace - RADAR_TRACE_PENALTY)

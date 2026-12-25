@@ -26,7 +26,10 @@ const SFX_PRIORITY: Dictionary = {
 	"dive_out": 55,
 	"confirm": 50,
 	"firewall": 50,
+	"quarantine": 55,
+	"radar": 45,
 	"scan": 40,
+	"error": 35,
 	"block": 30,
 	"move": 10,
 	"click": 5,
@@ -236,6 +239,17 @@ func _load_disk_sounds() -> void:
 		"captured": "res://assets/audio/sfx/captured.wav",
 		"lose": "res://assets/audio/sfx/captured.wav",
 		"win": "res://assets/audio/sfx/win.wav",
+		"click": "res://assets/audio/sfx/click.wav",
+		"confirm": "res://assets/audio/sfx/confirm.wav",
+		"move": "res://assets/audio/sfx/move.wav",
+		"block": "res://assets/audio/sfx/block.wav",
+		"firewall": "res://assets/audio/sfx/firewall.wav",
+		"quarantine": "res://assets/audio/sfx/quarantine.wav",
+		"radar": "res://assets/audio/sfx/radar.wav",
+		"scan": "res://assets/audio/sfx/scan.wav",
+		"alert": "res://assets/audio/sfx/alert.wav",
+		"error": "res://assets/audio/sfx/error.wav",
+		"reset": "res://assets/audio/sfx/reset.wav",
 		"dive_in": "res://assets/audio/sfx/dive_in.wav",
 		"dive_out": "res://assets/audio/sfx/dive_out.wav",
 	}
@@ -245,10 +259,6 @@ func _load_disk_sounds() -> void:
 			var res = load(path)
 			if res is AudioStream:
 				_disk_sounds[key] = res
-
-	# Asignación provisional para demo: dive_in hereda bypass.wav si no hay dive_in.wav en disco
-	if not _disk_sounds.has("dive_in") and _disk_sounds.has("bypass"):
-		_disk_sounds["dive_in"] = _disk_sounds["bypass"]
 
 
 const PROCEDURAL_SOUND_KEYS: Array[String] = [

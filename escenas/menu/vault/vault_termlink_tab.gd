@@ -419,6 +419,14 @@ func _reset_memory(remix: bool = true) -> void:
 		_canvas.queue_redraw()
 
 
+func _play_sfx(sfx_name: String) -> void:
+	if p == null:
+		return
+	var am: Node = p.get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx(sfx_name)
+
+
 func _guess_word(word: String) -> void:
 	if not is_file_acquired(p._selected_enc_idx) or p._enc_attempts <= 0 or p._enc_unlocked.has(p._selected_enc_idx):
 		return
@@ -428,6 +436,7 @@ func _guess_word(word: String) -> void:
 
 	if word == target_pass:
 		p._enc_unlocked[p._selected_enc_idx] = true
+		_play_sfx("win")
 		var fname: String = str(ef.get("file", ""))
 		if not fname.is_empty():
 			ProgressUtilClass.mark_enc_discovered(fname)
@@ -448,7 +457,10 @@ func _guess_word(word: String) -> void:
 		p._enc_console_lines.append("> CLAVE INCORRECTA")
 		p._enc_console_lines.append("> COINCIDENCIAS: %d/%d" % [score, target_pass.length()])
 		if p._enc_attempts <= 0:
+			_play_sfx("alert")
 			p._enc_console_lines.append("> BLOQUEO! PULSA [NUEVA MEMORIA]")
+		else:
+			_play_sfx("error")
 	if _canvas != null:
 		_canvas.queue_redraw()
 
@@ -469,10 +481,12 @@ func _trigger_trap(tok_text: String, tok_key: String) -> void:
 			break
 	if dud != "" and (p._enc_attempts >= 2 or randf() > 0.35):
 		p._removed_duds.append(dud)
+		_play_sfx("scan")
 		p._enc_console_lines.append("> %s" % tok_text)
 		p._enc_console_lines.append("> SEÑUELO ELIMINADO: %s" % dud)
 	else:
 		p._enc_attempts = 4
+		_play_sfx("confirm")
 		p._enc_console_lines.append("> %s" % tok_text)
 		p._enc_console_lines.append("> INTENTOS RECARGADOS (4/4)")
 	if _canvas != null:
