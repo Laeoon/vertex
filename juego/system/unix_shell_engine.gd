@@ -8,12 +8,10 @@ extends RefCounted
 ## estrellas) y cartuchos retro interactivos en /usr/games/.
 
 const TerminalVFSClass = preload("res://juego/ui/terminal_vfs.gd")
-const DefensivePathfinderClass = preload("res://core/agents/defensive_pathfinder.gd")
-const VaultStoreClass = preload("res://juego/system/vault_store.gd")
-const VaultModulesClass = preload("res://juego/ui/vault_modules.gd")
-const BadgeRegistryClass = preload("res://juego/system/badge_registry.gd")
-const ProgressUtilClass = preload("res://juego/utils/progress_util.gd")
 const QaRootServiceClass = preload("res://juego/system/qa_root_service.gd")
+const UnixShellBuiltinsClass = preload("res://juego/system/unix_shell_builtins.gd")
+const UnixShellNetworkClass = preload("res://juego/system/unix_shell_network.gd")
+const UnixShellCartridgesClass = preload("res://juego/system/unix_shell_cartridges.gd")
 
 const ALL_COMMANDS: Array[String] = [
 	"academy", "badges", "base64", "breach3d", "cat", "cd", "chmod", "clear",
@@ -24,20 +22,7 @@ const ALL_COMMANDS: Array[String] = [
 	"unlock", "wc", "whoami"
 ]
 
-const PROTOCOL_PORT_MAP: Dictionary = {
-	"SSH": "22/tcp   open  ssh",
-	"DNS": "53/udp   open  dns",
-	"HTTP": "80/tcp   open  http",
-	"BGP": "179/tcp  open  bgp",
-	"LDAP": "389/tcp  open  ldap",
-	"HTTPS": "443/tcp  open  https",
-	"QUIC": "443/udp  open  quic",
-	"VPN": "1194/udp open  openvpn",
-	"SQL": "3306/tcp open  mysql",
-	"INTERNAL": "8443/tcp open  vertex-mesh",
-	"TCP": "8080/tcp open  tcp-relay",
-	"TLS": "8443/tcp open  tls-tunnel",
-}
+const PROTOCOL_PORT_MAP: Dictionary = UnixShellNetworkClass.PROTOCOL_PORT_MAP
 
 
 class ShellResult extends RefCounted:
@@ -734,111 +719,23 @@ func _execute_piped(sub_cmd: String, stdin_text: String) -> Dictionary:
 
 
 func _handle_base64(args: Array[String]) -> Dictionary:
-	var decode: bool = false
-	var target: String = ""
-	for a in args:
-		if a == "-d" or a == "--decode":
-			decode = true
-		else:
-			target = a
-	if target.is_empty():
-		return {"success": false, "output": "base64: falta argumento"}
-	if decode:
-		var content_to_dec: String = target
-		var resolved: String = vfs.normalize_path(target)
-		if vfs._fs.has(resolved) and (vfs._fs[resolved] as Dictionary).get("type") == "file":
-			content_to_dec = str((vfs._fs[resolved] as Dictionary).get("content", ""))
-		var b64: String = Marshalls.base64_to_utf8(content_to_dec.strip_edges())
-		return {"success": true, "output": b64 if not b64.is_empty() else "[Error decodificación base64]"}
-	return {"success": true, "output": Marshalls.utf8_to_base64(target)}
+	return UnixShellBuiltinsClass.handle_base64(args, vfs)
 
 
 func _handle_grep(args: Array[String]) -> Dictionary:
-	var ignore_case: bool = false
-	var line_number: bool = false
-	var pattern: String = ""
-	var file_path: String = ""
-	for a in args:
-		if a == "-i":
-			ignore_case = true
-		elif a == "-n":
-			line_number = true
-		elif pattern.is_empty():
-			pattern = a
-		elif file_path.is_empty():
-			file_path = a
-	if pattern.is_empty():
-		return {"success": false, "output": "grep: falta patrón"}
-	if file_path.is_empty():
-		return {"success": false, "output": "grep: falta archivo de entrada"}
-	var cat_res: Dictionary = vfs.cat(vfs.normalize_path(file_path))
-	if not bool(cat_res.get("success", false)):
-		return {"success": false, "output": str(cat_res.get("error", "grep: error leyendo archivo"))}
-	var lines: PackedStringArray = str(cat_res.get("content", "")).split("\n")
-	var matched: Array[String] = []
-	for idx in range(lines.size()):
-		var l: String = lines[idx]
-		var ok: bool = l.to_lower().find(pattern.to_lower()) != -1 if ignore_case else l.find(pattern) != -1
-		if ok:
-			matched.append("%d:%s" % [idx + 1, l] if line_number else l)
-	return {"success": true, "output": "\n".join(matched)}
+	return UnixShellBuiltinsClass.handle_grep(args, vfs)
 
 
 func _handle_find(args: Array[String]) -> Dictionary:
-	var search_dir: String = vfs.current_path
-	var name_pat: String = ""
-	if args.size() > 0 and not args[0].begins_with("-"):
-		search_dir = vfs.normalize_path(args[0])
-	for i in range(args.size()):
-		if args[i] == "-name" and i + 1 < args.size():
-			name_pat = args[i + 1]
-	var results: Array[String] = []
-	for path_var in vfs._fs.keys():
-		var path: String = str(path_var)
-		if path.begins_with(search_dir):
-			if name_pat.is_empty() or path.get_file().match(name_pat) or path.get_file().find(name_pat) != -1:
-				results.append(path)
-	results.sort()
-	return {"success": true, "output": "\n".join(results)}
+	return UnixShellBuiltinsClass.handle_find(args, vfs)
 
 
 func _parse_line_count_arg(args: Array[String], default_val: int = 10) -> int:
-	for i in range(args.size()):
-		if args[i] == "-n" and i + 1 < args.size():
-			return maxi(1, args[i + 1].to_int())
-		elif args[i].begins_with("-") and args[i].length() > 1 and args[i].substr(1).is_valid_int():
-			return maxi(1, args[i].substr(1).to_int())
-	return default_val
+	return UnixShellBuiltinsClass.parse_line_count_arg(args, default_val)
 
 
 func _handle_head_tail(args: Array[String], is_head: bool) -> Dictionary:
-	if args.is_empty():
-		return {"success": false, "output": "falta archivo"}
-	var count_arg: int = _parse_line_count_arg(args, 10)
-	var file_arg: String = ""
-	var skip_next: bool = false
-	for i in range(args.size()):
-		if skip_next:
-			skip_next = false
-			continue
-		if args[i] == "-n":
-			skip_next = true
-			continue
-		if args[i].begins_with("-") and args[i].substr(1).is_valid_int():
-			continue
-		file_arg = args[i]
-		break
-	if file_arg.is_empty():
-		return {"success": false, "output": "falta archivo"}
-	var cat_res: Dictionary = vfs.cat(file_arg)
-	if not bool(cat_res.get("success", false)):
-		return {"success": false, "output": str(cat_res.get("error", "error leyendo archivo"))}
-	var lines: PackedStringArray = str(cat_res.get("content", "")).split("\n")
-	var count: int = mini(count_arg, lines.size())
-	if is_head:
-		return {"success": true, "output": "\n".join(lines.slice(0, count))}
-	var start: int = maxi(0, lines.size() - count)
-	return {"success": true, "output": "\n".join(lines.slice(start, lines.size()))}
+	return UnixShellBuiltinsClass.handle_head_tail(args, is_head, vfs)
 
 
 func reset_to_custom_vfs(custom_fs: Dictionary, start_cwd: String = "/home/operator", user_str: String = "operador", host_str: String = "vtx-lab") -> void:
@@ -852,430 +749,35 @@ func reset_to_custom_vfs(custom_fs: Dictionary, start_cwd: String = "/home/opera
 
 
 func _handle_wc(args: Array[String]) -> Dictionary:
-	if args.is_empty():
-		return {"success": false, "output": "wc: falta archivo"}
-	var cat_res: Dictionary = vfs.cat(args[0])
-	if not bool(cat_res.get("success", false)):
-		return {"success": false, "output": str(cat_res.get("error", "wc: error"))}
-	var content: String = str(cat_res.get("content", ""))
-	var lines: PackedStringArray = content.split("\n")
-	var words: int = 0
-	for l in lines:
-		words += l.split(" ", false).size()
-	return {"success": true, "output": "%d %d %d %s" % [lines.size(), words, content.length(), args[0]]}
+	return UnixShellBuiltinsClass.handle_wc(args, vfs)
 
 
 func _handle_ssh(args: Array[String]) -> Dictionary:
-	if args.is_empty():
-		return {"success": false, "output": "Uso: ssh <usuario@host> (ver /etc/hosts)"}
-	var target: String = args[0]
-	if target.contains("192.168.1.100") or target.contains("kain"):
-		return {
-			"success": true,
-			"output": "[SSH] Túnel cifrado abierto hacia kain.daemon (192.168.1.100)\n[KAIN-NODE]: 'Si estás leyendo esto, revisa /etc/sudoers.d/vertex_root y /secrets/.'\n[KAIN-NODE]: 'Los cartuchos de entrenamiento táctico viven en /usr/games/.'",
-			"side_effects": {"ssh_host": "kain.daemon"}
-		}
-	if target.contains("10.0.0.1") or target.contains("gateway"):
-		return {
-			"success": true,
-			"output": "[SSH] Conexión a gateway.root (AS-65000)\nBGP Neighbors: 10.0.4.1 (ESTABLISHED), 192.168.1.100 (ACTIVE/DAEMON).",
-			"side_effects": {"ssh_host": "gateway.root"}
-		}
-	if target.contains("10.0.4.1") or target.contains("dmz"):
-		return {
-			"success": true,
-			"output": "[SSH] dmz.firewall.internal // Reglas CORDON activas. Tráfico monitorizado.",
-			"side_effects": {"ssh_host": "dmz.firewall.internal"}
-		}
-	return {"success": false, "output": "ssh: Could not resolve hostname '%s': Name or service not known" % target}
+	return UnixShellBuiltinsClass.handle_ssh(args)
 
 
 func _handle_decrypt(args: Array[String]) -> Dictionary:
-	var vault_state: Dictionary = VaultStoreClass.load_vault()
-	var unlocked: Dictionary = vault_state.get("enc_unlocked", {})
-	var lines: Array[String] = ["=== ARCHIVOS .ENC EN LA BÓVEDA ==="]
-	for idx in range(VaultModulesClass.ENC_FILES.size()):
-		var f: Dictionary = VaultModulesClass.ENC_FILES[idx]
-		var state_lbl: String = "[DESCIFRADO]" if bool(unlocked.get(idx, false)) else "[CIFRADO]"
-		lines.append("  %d. %-22s %s" % [idx + 1, str(f.get("file", "")), state_lbl])
-	if args.has("--list") or args.is_empty():
-		return {"success": true, "output": "\n".join(lines)}
-	return {"success": true, "output": "\n".join(lines) + "\nUsa La Bóveda -> Termlink .ENC o 'unlock <token>'."}
+	return UnixShellBuiltinsClass.handle_decrypt(args)
 
 
 func _handle_unlock(args: Array[String]) -> Dictionary:
-	if args.is_empty():
-		return {"success": false, "output": "Uso: unlock <TOKEN>"}
-	var token: String = args[0].strip_edges().to_upper()
-	var file_idx: int = -1
-	for i: int in range(VaultModulesClass.ENC_FILES.size()):
-		var entry: Dictionary = VaultModulesClass.ENC_FILES[i]
-		if str(entry.get("token", "")).to_upper() == token:
-			file_idx = i
-			break
-	if file_idx < 0:
-		return {"success": false, "output": "unlock: token '%s' inválido o expirado." % token}
-	var ef: Dictionary = VaultModulesClass.ENC_FILES[file_idx]
-	var fname: String = str(ef.get("file", ""))
-	var vault_state: Dictionary = VaultStoreClass.load_vault()
-	var unlocked: Dictionary = (vault_state.get("enc_unlocked", {}) as Dictionary).duplicate()
-	unlocked[file_idx] = true
-	VaultStoreClass.save_vault(
-		unlocked,
-		str(vault_state.get("pinned_menu_track", VaultStoreClass.DEFAULT_PINNED_MENU_TRACK)),
-		str(vault_state.get("pinned_game_track", VaultStoreClass.DEFAULT_PINNED_GAME_TRACK))
-	)
-	if not fname.is_empty():
-		ProgressUtilClass.mark_enc_discovered(fname)
-	var mounted_path: String = ""
-	if vfs != null:
-		mounted_path = vfs.mount_decrypted_dossier(ef)
-	return {
-		"success": true,
-		"output": "[+] TOKEN VERIFICADO: %s desbloqueado en La Bóveda y montado en %s." % [fname, mounted_path],
-		"side_effects": {"unlocked_token": token, "unlocked_file": fname, "mounted_path": mounted_path}
-	}
+	return UnixShellBuiltinsClass.handle_unlock(args, vfs)
 
 
 func _handle_badges() -> Dictionary:
-	var unlocked_count: int = 0
-	var lines: Array[String] = ["=== INSIGNIAS REGISTRADAS (%d) ===" % BadgeRegistryClass.BADGES.size()]
-	for b in BadgeRegistryClass.BADGES:
-		lines.append("  - %s: %s" % [str(b.get("title", "")), str(b.get("description", ""))])
-		unlocked_count += 1
-	return {"success": true, "output": "\n".join(lines), "side_effects": {"badge_catalog_count": unlocked_count}}
+	return UnixShellBuiltinsClass.handle_badges()
 
 
 func _handle_network_commands(cmd: String, args: Array[String]) -> Dictionary:
-	var has_live_graph: bool = _game_context != null and _game_context.get("graph") != null
-	match cmd:
-		"status":
-			if _game_context != null:
-				var t: Variant = _game_context.get("turn")
-				var ppos: Variant = _game_context.get("player_pos")
-				var epos: Variant = _game_context.get("enemy_pos")
-				var def_mode: bool = bool(_game_context.get("defender_mode"))
-				var mp: Variant = _game_context.get("movement_points")
-				var max_mp: Variant = _game_context.get("max_movement_points")
-				var be: Variant = _game_context.get("blocked_edges")
-				var blk_cnt: int = (be as Dictionary).size() if (be is Dictionary) else ((be as Array).size() if (be is Array) else 0)
-				return {
-					"success": true,
-					"output": "STATUS: Turno=%s | Modo=%s | Pos=%s | Intruso=%s\nPRESUPUESTO=%s/%s | BLOQUEOS=%d" % [
-						str(t),
-						"DEFENSA" if def_mode else ("HACKER" if bool(_game_context.get("hacker_mode")) else "INCURSIÓN"),
-						str(ppos), str(epos), str(mp), str(max_mp), blk_cnt
-					]
-				}
-			return {"success": false, "output": "ERR: No hay sesión táctica activa."}
-		"traceroute":
-			if has_live_graph:
-				return _live_traceroute(args)
-			return {"success": true, "output": "traceroute to 10.0.4.1, 30 hops max\n 1 gateway.root (10.0.0.1)  0.412 ms  0.389 ms\n 2 dmz.firewall.internal (10.0.4.1)  1.102 ms  1.089 ms"}
-		"nmap", "scan":
-			if args.is_empty():
-				return {"success": false, "output": "Uso: %s <nodo>" % cmd}
-			if has_live_graph:
-				var live_nmap: Dictionary = _live_nmap(args[0])
-				if not live_nmap.is_empty():
-					return live_nmap
-			var target: String = args[0]
-			return {"success": true, "output": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for %s (192.168.1.100)\nHost is up (0.0012s latency).\nPORT     STATE SERVICE\n22/tcp   open  ssh\n80/tcp   open  http\n443/tcp  open  https\n65001/tcp open bgp\nNmap done: 1 IP address (1 host up) scanned in 0.23 seconds." % target}
-		"netstat":
-			if has_live_graph:
-				return _live_netstat()
-			return {"success": true, "output": "Active Internet connections (w/o servers)\nProto Recv-Q Send-Q Local Address           Foreign Address         State\ntcp        0      0 10.0.0.1:22             10.0.4.1:51220          ESTABLISHED\ntcp        0      0 10.0.0.1:65001          192.168.1.100:65001     ESTABLISHED"}
-		"ping":
-			var target: String = args[0] if args.size() > 0 else "gateway.root"
-			if has_live_graph and args.size() > 0:
-				var live_ping: Dictionary = _live_ping(target)
-				if not live_ping.is_empty():
-					return live_ping
-			return {"success": true, "output": "PING %s (10.0.0.1) 56(84) bytes of data.\n64 bytes from %s: icmp_seq=1 ttl=64 time=0.412 ms\n64 bytes from %s: icmp_seq=2 ttl=64 time=0.389 ms\n--- %s ping statistics ---\n2 packets transmitted, 2 received, 0%% packet loss, time 1002ms" % [target, target, target, target]}
-		"ifconfig", "ip":
-			return {"success": true, "output": "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST> mtu 1500\n        inet 10.0.0.1  netmask 255.255.255.0  broadcast 10.0.0.255\n        inet6 fe80::42:ff:fe00:1  prefixlen 64  scopeid 0x20<link>\n        RX packets 1420  bytes 128450 (125.4 KiB)\n        TX packets 1310  bytes 115200 (112.5 KiB)"}
-		_:
-			return {"success": true, "output": "Red operacional nominal."}
+	return UnixShellNetworkClass.handle_command(cmd, args, _game_context)
 
-
-func _live_traceroute(args: Array[String]) -> Dictionary:
-	var graph: Variant = _game_context.get("graph")
-	var runtime: Variant = _game_context.get("runtime")
-	var player_pos: StringName = StringName(str(_game_context.get("player_pos")))
-	var chain: Array[StringName] = [player_pos]
-	if args.size() > 0:
-		chain.append(StringName(args[0]))
-	else:
-		var wps: Variant = _game_context.get("waypoints")
-		var wp_idx: int = int(_game_context.get("current_waypoint_idx"))
-		if wps is Array:
-			for i in range(maxi(0, wp_idx), (wps as Array).size()):
-				chain.append(StringName(str((wps as Array)[i])))
-		chain.append(StringName(str(_game_context.get("target_node"))))
-
-	var full_nodes: Array[StringName] = []
-	var total_cost: float = 0.0
-	var hop_lines: Array[String] = ["TRACEROUTE TÁCTICO (sin penalización de estrellas):"]
-	var hop_num: int = 1
-	for i in range(chain.size() - 1):
-		var seg: Dictionary = DefensivePathfinderClass.find_path_with_cost(graph, chain[i], chain[i + 1], runtime)
-		if not bool(seg.get("reachable", false)):
-			return {"success": false, "output": "TRACEROUTE: Sin ruta continua hacia %s (enlaces bloqueados o nodo inexistente)." % str(chain[i + 1])}
-		var p: Array = seg.get("path", [])
-		total_cost += float(seg.get("cost", 0.0))
-		for k in range(p.size()):
-			if full_nodes.is_empty() or full_nodes[full_nodes.size() - 1] != p[k]:
-				full_nodes.append(p[k])
-			if k < p.size() - 1:
-				var e_info: Dictionary = _find_edge_info(graph, p[k], p[k + 1])
-				hop_lines.append("  %2d  %s -> %s  [cost=%.1f | %s]" % [
-					hop_num, str(p[k]), str(p[k + 1]),
-					float(e_info.get("cost", 1.0)), str(e_info.get("protocol", "TCP"))
-				])
-				hop_num += 1
-
-	var max_mp: int = int(_game_context.get("max_movement_points"))
-	var cur_mp: int = int(_game_context.get("movement_points"))
-	var budget_str: String = "%d/%d" % [cur_mp, max_mp] if max_mp > 0 else "ILIMITADO"
-	var status_str: String = "VIABLE" if (max_mp <= 0 or total_cost <= float(cur_mp)) else "ALERTA: PRESUPUESTO INSUFICIENTE"
-	hop_lines.append("COSTE TOTAL ESTIMADO: %.1f | SALTOS: %d | PRESUPUESTO: %s | ESTADO: %s" % [
-		total_cost, maxi(0, full_nodes.size() - 1), budget_str, status_str
-	])
-	return {"success": true, "output": "\n".join(hop_lines), "side_effects": {"traceroute_cost": total_cost}}
-
-
-func _live_nmap(node_arg: String) -> Dictionary:
-	var graph: Variant = _game_context.get("graph")
-	var nid: StringName = StringName(node_arg)
-	var node_res: Variant = graph.get_node_by_id(nid) if graph.has_method("get_node_by_id") else null
-	if node_res == null:
-		return {}
-
-	var det: float = float(node_res.metadata.get("detection_chance", 0.0))
-	var has_fw: bool = bool(node_res.metadata.get("has_firewall", false))
-	var is_decoy: bool = bool(node_res.metadata.get("is_decoy", false))
-	var lines: Array[String] = [
-		"Nmap Tactical Scan for %s (%s)" % [str(nid), str(node_res.display_name)],
-		"RIESGO DETECCIÓN: %d%% | FIREWALL: %s | TRAMPA/DECOY: %s" % [
-			int(round(det * 100.0)), "SÍ" if has_fw else "NO", "ALERTA" if is_decoy else "NO"
-		],
-		"PORT     STATE SERVICE       EDGE"
-	]
-
-	var runtime: Variant = _game_context.get("runtime")
-	for e in graph.edges:
-		if e == null:
-			continue
-		if e.from_id == nid or e.to_id == nid:
-			var proto: String = str(e.protocol).to_upper()
-			var port_desc: String = str(PROTOCOL_PORT_MAP.get(proto, "9000/tcp open  custom"))
-			var blocked: bool = false
-			if runtime != null and runtime.has_method("get_transit_cost"):
-				blocked = is_inf(float(runtime.get_transit_cost(e.from_id, e.to_id)))
-			lines.append("%s  (%s -> %s cost=%.1f %s)" % [
-				port_desc, str(e.from_id), str(e.to_id), e.transit_cost, "BLOCKED" if blocked else "OPEN"
-			])
-
-	var effects: Dictionary = {}
-	if bool(_game_context.get("hacker_mode")) and _game_context.get("hacker_state") is Dictionary:
-		var hs: Dictionary = _game_context.get("hacker_state")
-		if hs.has("scanned_nodes") and hs["scanned_nodes"] is Dictionary:
-			(hs["scanned_nodes"] as Dictionary)[str(nid)] = true
-			effects["tactical_scan"] = str(nid)
-			lines.append("[+] Telemetría Hacker registrada en %s (0 ruido generado)." % str(nid))
-
-	return {"success": true, "output": "\n".join(lines), "side_effects": effects}
-
-
-func _live_netstat() -> Dictionary:
-	var graph: Variant = _game_context.get("graph")
-	var be: Variant = _game_context.get("blocked_edges")
-	var blk_cnt: int = (be as Dictionary).size() if (be is Dictionary) else ((be as Array).size() if (be is Array) else 0)
-	var lines: Array[String] = [
-		"CONEXIONES: %d nodos, %d enlaces totales | BLOQUEOS ACTIVOS: %d" % [graph.nodes.size(), graph.edges.size(), blk_cnt]
-	]
-	var player_pos: StringName = StringName(str(_game_context.get("player_pos")))
-	var runtime: Variant = _game_context.get("runtime")
-	for e in graph.edges:
-		if e != null and e.from_id == player_pos:
-			var blocked: bool = runtime != null and is_inf(float(runtime.get_transit_cost(e.from_id, e.to_id)))
-			lines.append("  %s -> %s  [cost=%.1f cap=%.1f %s] %s" % [
-				str(e.from_id), str(e.to_id), e.transit_cost, e.mitigation_capacity,
-				str(e.protocol), "BLOCKED" if blocked else "ESTABLISHED"
-			])
-	return {"success": true, "output": "\n".join(lines)}
-
-
-func _live_ping(node_arg: String) -> Dictionary:
-	var graph: Variant = _game_context.get("graph")
-	var nid: StringName = StringName(node_arg)
-	if not graph.has_method("get_node_by_id") or graph.get_node_by_id(nid) == null:
-		return {}
-	var player_pos: StringName = StringName(str(_game_context.get("player_pos")))
-	var runtime: Variant = _game_context.get("runtime")
-	var res: Dictionary = DefensivePathfinderClass.find_path_with_cost(graph, player_pos, nid, runtime)
-	if not bool(res.get("reachable", false)):
-		return {"success": false, "output": "PING %s: 100%% packet loss (Destination Host Unreachable from %s)" % [node_arg, str(player_pos)]}
-	var hops: int = maxi(0, (res["path"] as Array).size() - 1)
-	var cost: float = float(res.get("cost", 0.0))
-	return {"success": true, "output": "PING %s desde %s: ALCANZABLE (%d saltos, coste=%.1f, 0%% packet loss)" % [node_arg, str(player_pos), hops, cost]}
-
-
-func _find_edge_info(graph: Variant, from_id: StringName, to_id: StringName) -> Dictionary:
-	for e in graph.edges:
-		if e != null and e.from_id == from_id and e.to_id == to_id:
-			return {"cost": e.transit_cost, "protocol": str(e.protocol)}
-	return {"cost": 1.0, "protocol": "TCP"}
-
-
-# ─── Cartuchos Retro (/usr/games/) ─────────────────────────────────────
 
 func _start_cartridge(cid: String) -> Dictionary:
-	match cid:
-		"breach3d":
-			active_cartridge = "breach3d"
-			cartridge_state = {"hp": 100, "ammo": 8, "depth": 1, "ice_hp": 2, "yaw": 0}
-			return {"success": true, "output": _render_breach3d("Iniciado. Controles: [w/forward] [a/left] [d/right] [f/fire] [q/quit]")}
-		"netcycle":
-			active_cartridge = "netcycle"
-			cartridge_state = {"px": 2, "py": 3, "ex": 9, "ey": 3, "score": 0, "trail": [[2, 3]]}
-			return {"success": true, "output": _render_netcycle("Iniciado. Controles: [w/a/s/d/right/left/up/down] [q/quit]")}
-		"rogue":
-			active_cartridge = "rogue"
-			cartridge_state = {"px": 1, "py": 1, "shards": 0, "hp": 10}
-			return {"success": true, "output": _render_rogue("Iniciado. Controles: [w/a/s/d] [hack] [q/quit]")}
-		"icebreaker":
-			active_cartridge = "icebreaker"
-			cartridge_state = {"secret": "A7F3", "attempts": 6, "history": []}
-			return {"success": true, "output": _render_icebreaker("Iniciado. Adivina el PIN hex de 4 dígitos (0-9A-F), 'hint' o 'q' para salir.")}
-		_:
-			return {"success": false, "output": "Cartucho desconocido: %s" % cid}
+	return UnixShellCartridgesClass.start(self, cid)
 
 
 func _step_cartridge(input_line: String) -> Dictionary:
-	var act: String = input_line.strip_edges().to_lower()
-	if act in ["q", "quit", "exit"]:
-		var prev: String = active_cartridge
-		active_cartridge = ""
-		cartridge_state.clear()
-		return {"success": true, "output": "[CARTUCHO '%s' CERRADO] Volviendo a shell POSIX." % prev}
-
-	match active_cartridge:
-		"breach3d":
-			var msg: String = ""
-			if act in ["w", "forward"]:
-				cartridge_state["depth"] = int(cartridge_state["depth"]) + 1
-				msg = "Avanzas al sector de memoria #%d." % int(cartridge_state["depth"])
-			elif act in ["a", "left"]:
-				cartridge_state["yaw"] = (int(cartridge_state["yaw"]) - 15) % 360
-				msg = "Giras a la izquierda (%d°)." % int(cartridge_state["yaw"])
-			elif act in ["d", "right"]:
-				cartridge_state["yaw"] = (int(cartridge_state["yaw"]) + 15) % 360
-				msg = "Giras a la derecha (%d°)." % int(cartridge_state["yaw"])
-			elif act in ["f", "fire"]:
-				if int(cartridge_state["ammo"]) > 0:
-					cartridge_state["ammo"] = int(cartridge_state["ammo"]) - 1
-					cartridge_state["ice_hp"] = maxi(0, int(cartridge_state["ice_hp"]) - 1)
-					msg = "¡Disparo de pulso! ICE HP=%d" % int(cartridge_state["ice_hp"])
-				else:
-					msg = "Sin munición de pulso."
-			else:
-				msg = "Comando breach3d: w/a/d/f/q"
-			return {"success": true, "output": _render_breach3d(msg)}
-
-		"netcycle":
-			var px: int = int(cartridge_state["px"])
-			var py: int = int(cartridge_state["py"])
-			if act in ["d", "right"]: px = mini(11, px + 1)
-			elif act in ["a", "left"]: px = maxi(0, px - 1)
-			elif act in ["w", "up"]: py = maxi(0, py - 1)
-			elif act in ["s", "down"]: py = mini(5, py + 1)
-			cartridge_state["px"] = px
-			cartridge_state["py"] = py
-			cartridge_state["score"] = int(cartridge_state["score"]) + 10
-			return {"success": true, "output": _render_netcycle("Posición=(%d,%d) Score=%d" % [px, py, int(cartridge_state["score"])])}
-
-		"rogue":
-			var px: int = int(cartridge_state["px"])
-			var py: int = int(cartridge_state["py"])
-			if act == "d": px = mini(8, px + 1)
-			elif act == "a": px = maxi(1, px - 1)
-			elif act == "s": py = mini(4, py + 1)
-			elif act == "w": py = maxi(1, py - 1)
-			elif act == "hack": cartridge_state["shards"] = int(cartridge_state["shards"]) + 1
-			cartridge_state["px"] = px
-			cartridge_state["py"] = py
-			return {"success": true, "output": _render_rogue("HP=%d Shards=%d Pos=(%d,%d)" % [int(cartridge_state["hp"]), int(cartridge_state["shards"]), px, py])}
-
-		"icebreaker":
-			if act == "hint":
-				return {"success": true, "output": _render_icebreaker("PISTA: El primer símbolo hex es 'A' y el último es '3'.")}
-			var guess: String = act.to_upper()
-			if guess.length() != 4:
-				return {"success": false, "output": "Ingresa exactamente 4 dígitos hex (ej. A7F3), 'hint' o 'q'."}
-			var secret: String = str(cartridge_state["secret"])
-			if guess == secret:
-				active_cartridge = ""
-				return {"success": true, "output": "[+] ICEBREAKER: PIN %s DESCIFRADO! Núcleo de entrenamiento liberado." % secret}
-			var exact: int = 0
-			for i in range(4):
-				if guess[i] == secret[i]:
-					exact += 1
-			cartridge_state["attempts"] = maxi(0, int(cartridge_state["attempts"]) - 1)
-			return {"success": true, "output": _render_icebreaker("Intento %s -> EXACTOS=%d/4 | Intentos restantes=%d" % [guess, exact, int(cartridge_state["attempts"])])}
-
-	return {"success": false, "output": "Cartucho no activo."}
-
-
-func _render_breach3d(status_msg: String) -> String:
-	var ice_sym: String = " [<>] " if int(cartridge_state.get("ice_hp", 0)) > 0 else "  ..  "
-	return "=== BREACH-3D // DEPTH %d ===\n#########\n#  | |  #\n# %s#\n#__| |__|#\nHP:%d AMMO:%d | %s" % [
-		int(cartridge_state.get("depth", 1)), ice_sym, int(cartridge_state.get("hp", 100)), int(cartridge_state.get("ammo", 8)), status_msg
-	]
-
-
-func _render_netcycle(status_msg: String) -> String:
-	var px: int = int(cartridge_state.get("px", 2))
-	var py: int = int(cartridge_state.get("py", 3))
-	var rows: Array[String] = ["=== NETCYCLE // TRON-GRID ==="]
-	for y in range(6):
-		var line: String = "|"
-		for x in range(12):
-			if x == px and y == py:
-				line += "@"
-			elif x == int(cartridge_state.get("ex", 9)) and y == int(cartridge_state.get("ey", 3)):
-				line += "X"
-			else:
-				line += "."
-		rows.append(line + "|")
-	rows.append(status_msg)
-	return "\n".join(rows)
-
-
-func _render_rogue(status_msg: String) -> String:
-	var px: int = int(cartridge_state.get("px", 1))
-	var py: int = int(cartridge_state.get("py", 1))
-	var rows: Array[String] = ["=== ROGUE-S0 // SECTOR 0 MEMORY ==="]
-	for y in range(6):
-		var line: String = ""
-		for x in range(10):
-			if y == 0 or y == 5 or x == 0 or x == 9:
-				line += "#"
-			elif x == px and y == py:
-				line += "@"
-			elif x == 7 and y == 4:
-				line += ">"
-			elif x == 5 and y == 2:
-				line += "$"
-			else:
-				line += "."
-		rows.append(line)
-	rows.append(status_msg)
-	return "\n".join(rows)
-
-
-func _render_icebreaker(status_msg: String) -> String:
-	return "=== ICEBREAKER // HEX CRACKER ===\n[ _ _ _ _ ]  %s" % status_msg
+	return UnixShellCartridgesClass.step(self, input_line)
 
 
 func _emit_cli_event(cmd_name: String, exit_code: int) -> void:
