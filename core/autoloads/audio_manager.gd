@@ -11,6 +11,28 @@ const SFX_ALIASES: Dictionary = {
 	"hover": "click",
 }
 
+const SFX_CATALOG: Array[Dictionary] = [
+	{"key": "click", "label": "Selector / Clic"},
+	{"key": "confirm", "label": "Confirmar"},
+	{"key": "move", "label": "Mover nodo"},
+	{"key": "block", "label": "Bloquear arista"},
+	{"key": "firewall", "label": "Firewall"},
+	{"key": "quarantine", "label": "Cuarentena"},
+	{"key": "radar", "label": "Radar táctico"},
+	{"key": "scan", "label": "Escanear"},
+	{"key": "bypass", "label": "Exploit Bypass"},
+	{"key": "escalate", "label": "Exploit Escalate"},
+	{"key": "persist", "label": "Exploit Persist"},
+	{"key": "decoy", "label": "Exploit Honeypot"},
+	{"key": "alert", "label": "Alerta IDS/EDR"},
+	{"key": "error", "label": "Acción rechazada"},
+	{"key": "reset", "label": "Reiniciar nivel"},
+	{"key": "dive_in", "label": "Entrar (Dive In)"},
+	{"key": "dive_out", "label": "Salir (Dive Out)"},
+	{"key": "win", "label": "Victoria"},
+	{"key": "captured", "label": "Derrota / Captura"},
+]
+
 const SFX_PRIORITY: Dictionary = {
 	"win": 100,
 	"lose": 100,
@@ -39,6 +61,8 @@ const SFX_PRIORITY: Dictionary = {
 
 var _sounds: Dictionary = {}
 var _disk_sounds: Dictionary = {}
+var _sfx_disabled: Dictionary = {}
+var _mute_unfocused: bool = false
 var _music_cache: Dictionary = {}
 var _music_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -106,7 +130,14 @@ func _connect_settings_events() -> void:
 			ev.connect("settings_changed", cb)
 
 
-func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
+func _on_settings_changed(section: StringName, key: StringName, value: Variant) -> void:
+	if section == &"sfx_enabled":
+		var sfx_k: String = _resolve_sfx_name(String(key))
+		if bool(value):
+			_sfx_disabled.erase(sfx_k)
+		else:
+			_sfx_disabled[sfx_k] = true
+		return
 	match key:
 		&"volume_master":
 			set_bus_volume_percent("Master", int(value))
@@ -114,6 +145,12 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 			set_bus_volume_percent("Music", int(value))
 		&"volume_sfx":
 			set_bus_volume_percent("SFX", int(value))
+		&"mute_music":
+			set_bus_mute("Music", bool(value))
+		&"mute_sfx":
+			set_bus_mute("SFX", bool(value))
+		&"mute_unfocused":
+			_mute_unfocused = bool(value)
 
 
 func set_bus_volume_percent(bus_name: String, percent: int) -> void:
@@ -123,22 +160,53 @@ func set_bus_volume_percent(bus_name: String, percent: int) -> void:
 		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(float(clamped) / 100.0))
 
 
+func set_bus_mute(bus_name: String, muted: bool) -> void:
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx != -1:
+		AudioServer.set_bus_mute(bus_idx, muted)
+
+
+func _notification(what: int) -> void:
+	if not _mute_unfocused:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		set_bus_mute("Master", true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		set_bus_mute("Master", false)
+
+
 func _load_saved_volumes() -> void:
 	var sm: Node = get_node_or_null("/root/SettingsManager")
 	var v_master: int
 	var v_music: int
 	var v_sfx: int
+	var m_music: bool = false
+	var m_sfx: bool = false
 	if sm != null and sm.has_method("get_setting"):
 		v_master = int(sm.call("get_setting", "volume_master"))
 		v_music = int(sm.call("get_setting", "volume_music"))
 		v_sfx = int(sm.call("get_setting", "volume_sfx"))
+		m_music = bool(sm.call("get_setting", "mute_music"))
+		m_sfx = bool(sm.call("get_setting", "mute_sfx"))
+		_mute_unfocused = bool(sm.call("get_setting", "mute_unfocused"))
+		if sm.has_method("get_all_sfx_enabled"):
+			_sfx_disabled.clear()
+			var sfx_map: Dictionary = sm.call("get_all_sfx_enabled") as Dictionary
+			for k: String in sfx_map.keys():
+				if not bool(sfx_map[k]):
+					_sfx_disabled[_resolve_sfx_name(k)] = true
 	else:
 		v_master = int(SettingsManagerClass.read_setting_from_disk("volume_master"))
 		v_music = int(SettingsManagerClass.read_setting_from_disk("volume_music"))
 		v_sfx = int(SettingsManagerClass.read_setting_from_disk("volume_sfx"))
+		m_music = bool(SettingsManagerClass.read_setting_from_disk("mute_music"))
+		m_sfx = bool(SettingsManagerClass.read_setting_from_disk("mute_sfx"))
+		_mute_unfocused = bool(SettingsManagerClass.read_setting_from_disk("mute_unfocused"))
 	set_bus_volume_percent("Master", v_master)
 	set_bus_volume_percent("Music", v_music)
 	set_bus_volume_percent("SFX", v_sfx)
+	set_bus_mute("Music", m_music)
+	set_bus_mute("SFX", m_sfx)
 
 
 func _ensure_audio_buses() -> void:
@@ -398,10 +466,25 @@ func has_sound(name: String) -> bool:
 	return _disk_sounds.has(resolved) or _sounds.has(resolved) or (resolved in PROCEDURAL_SOUND_KEYS)
 
 
+func is_sfx_enabled(name: String) -> bool:
+	var resolved: String = _resolve_sfx_name(name)
+	return not _sfx_disabled.has(resolved)
+
+
+func preview_sfx(name: String) -> void:
+	_play_sfx_internal(name, 1.0, true)
+
+
 func play_sfx(name: String, pitch_scale: float = 1.0) -> void:
+	_play_sfx_internal(name, pitch_scale, false)
+
+
+func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -> void:
 	if not _initialized:
 		return
 	var resolved: String = _resolve_sfx_name(name)
+	if not ignore_toggle and _sfx_disabled.has(resolved):
+		return
 	var stream: AudioStream = null
 	if _disk_sounds.has(resolved):
 		stream = _disk_sounds[resolved]

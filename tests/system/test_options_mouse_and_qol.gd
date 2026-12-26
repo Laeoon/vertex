@@ -18,6 +18,7 @@ func _run_tests() -> void:
 	_test_mouse_slider_drag()
 	_test_mouse_toggle_click()
 	_test_mouse_cycle_click()
+	_test_sfx_soundboard()
 	_finish()
 
 
@@ -126,6 +127,32 @@ func _test_mouse_cycle_click() -> void:
 
 	_assert(item.value == 0, "Clicking [<] reverses language cycle from 1 back to 0 (ES)")
 
+	opt.queue_free()
+
+
+func _test_sfx_soundboard() -> void:
+	var opt = OptionsClass.new()
+	add_child(opt)
+	opt._section_idx = 0 # AUDIO tab
+
+	_assert(opt._sfx_play_rects.size() == 19, "Soundboard exposes 19 preview [▶] buttons")
+	_assert(opt._sfx_toggle_rects.size() == 19, "Soundboard exposes 19 per-SFX toggle pills")
+
+	var was_on: bool = bool(opt._sfx_enabled_local.get("click", true))
+	var ev_click := InputEventMouseButton.new()
+	ev_click.button_index = MOUSE_BUTTON_LEFT
+	ev_click.pressed = true
+	ev_click.position = opt._sfx_toggle_rects[0].get_center()
+	opt._input(ev_click)
+	_assert(bool(opt._sfx_enabled_local.get("click", true)) != was_on, "Clicking SFX toggle pill flips 'click' enabled state")
+
+	# Restore and verify preview button works without crash
+	ev_click.position = opt._sfx_play_rects[0].get_center()
+	opt._input(ev_click)
+	_assert(opt._sfx_flash_key == "click", "Clicking SFX preview [▶] triggers preview flash for 'click'")
+
+	# Restore original state so user settings aren't polluted
+	opt._set_sfx_flag("click", was_on)
 	opt.queue_free()
 
 
