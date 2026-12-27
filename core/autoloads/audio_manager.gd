@@ -12,7 +12,6 @@ const SFX_ALIASES: Dictionary = {
 }
 
 const SFX_CATALOG: Array[Dictionary] = [
-	{"key": "click", "label": "Selector / Clic"},
 	{"key": "confirm", "label": "Confirmar"},
 	{"key": "move", "label": "Mover nodo"},
 	{"key": "block", "label": "Bloquear arista"},
@@ -307,7 +306,6 @@ func _load_disk_sounds() -> void:
 		"captured": "res://assets/audio/sfx/captured.wav",
 		"lose": "res://assets/audio/sfx/captured.wav",
 		"win": "res://assets/audio/sfx/win.wav",
-		"click": "res://assets/audio/sfx/click.wav",
 		"confirm": "res://assets/audio/sfx/confirm.wav",
 		"move": "res://assets/audio/sfx/move.wav",
 		"block": "res://assets/audio/sfx/block.wav",
@@ -483,6 +481,8 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 	if not _initialized:
 		return
 	var resolved: String = _resolve_sfx_name(name)
+	if resolved == "click":
+		return
 	if not ignore_toggle and _sfx_disabled.has(resolved):
 		return
 	var stream: AudioStream = null
@@ -492,10 +492,6 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 		stream = _get_or_generate_procedural_sound(resolved)
 	if stream == null:
 		return
-
-	var effective_pitch: float = pitch_scale
-	if resolved == "click" and is_equal_approx(pitch_scale, 1.0):
-		effective_pitch = randf_range(0.95, 1.06)
 
 	var priority: int = SFX_PRIORITY.get(name, SFX_PRIORITY.get(resolved, 20))
 
@@ -513,7 +509,7 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 	for p in _sfx_pool:
 		if p.playing and p.stream == stream:
 			p.stop()
-			p.pitch_scale = effective_pitch
+			p.pitch_scale = pitch_scale
 			p.set_meta("sfx_priority", priority)
 			p.play()
 			return
@@ -544,14 +540,14 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 			return
 
 	if player != null:
-		player.pitch_scale = effective_pitch
+		player.pitch_scale = pitch_scale
 		player.stream = stream
 		player.set_meta("sfx_priority", priority)
 		player.play()
 	else:
 		var temp := AudioStreamPlayer.new()
 		temp.bus = "SFX"
-		temp.pitch_scale = effective_pitch
+		temp.pitch_scale = pitch_scale
 		temp.stream = stream
 		temp.set_meta("sfx_priority", priority)
 		temp.finished.connect(temp.queue_free)

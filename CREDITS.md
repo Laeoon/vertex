@@ -36,7 +36,7 @@ La banda sonora y pistas musicales del juego fueron compuestas y producidas por 
 ### **Kenney**
 Efectos de sonido de interfaz y tácticos provistos por **[Kenney](https://kenney.nl/)** bajo licencia **Creative Commons Zero (CC0 1.0 Universal)**:
 
-1. **Interface Sounds** — `click`, `confirm`
+1. **Interface Sounds** — `confirm`
 2. **Sci-Fi Sounds** — `radar`, `decoy`, `dive_in`, `dive_out`
 3. **Digital Audio** — `scan`
 - Licencia: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)

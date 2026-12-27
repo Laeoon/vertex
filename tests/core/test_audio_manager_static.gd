@@ -62,7 +62,7 @@ func _run_tests() -> void:
 	var disk_sounds: Dictionary = am.get("_disk_sounds")
 	_afirmar(disk_sounds.has("win") and disk_sounds.has("bypass"), "carga sonidos desde res://assets/audio/sfx/")
 	var nuevos_sfx: Array[String] = [
-		"click", "confirm", "move", "block", "firewall", "quarantine",
+		"confirm", "move", "block", "firewall", "quarantine",
 		"radar", "scan", "alert", "error", "reset", "dive_in", "dive_out",
 	]
 	var faltan_disco: Array[String] = []
@@ -70,7 +70,10 @@ func _run_tests() -> void:
 		if not disk_sounds.has(s_key) or not (disk_sounds[s_key] is AudioStream):
 			faltan_disco.append(s_key)
 	_afirmar(faltan_disco.is_empty(),
-		"los 13 nuevos SFX .wav cargan desde disco como AudioStream (faltan: %s)" % str(faltan_disco))
+		"los 12 nuevos SFX .wav cargan desde disco como AudioStream (faltan: %s)" % str(faltan_disco))
+	_afirmar(not disk_sounds.has("click"), "click.wav fue eliminado y no se carga desde disco")
+	am.play_sfx("click")
+	_afirmar(true, "play_sfx('click') es no-op silencioso sin crashear")
 
 	var priorities: Dictionary = am.get("SFX_PRIORITY")
 	var sin_sonido: Array[String] = []

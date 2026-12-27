@@ -125,18 +125,18 @@ func _run_tests() -> void:
 	_assert(true, "AudioManager.play_sfx('hover') ejecuta sin error")
 
 	# 6. Per-SFX enable/disable persistence & hot propagation via Events.settings_changed
-	_assert(sm_live.call("is_sfx_enabled", "click") == true, "SFX 'click' habilitado por defecto")
-	_assert(am.is_sfx_enabled("click") == true, "AudioManager.is_sfx_enabled('click') == true por defecto")
-	sm_live.call("set_sfx_enabled", "click", false, true, TMP_SETTINGS_PATH)
-	_assert(am.is_sfx_enabled("click") == false, "AudioManager deshabilita 'click' en caliente vía settings_changed")
+	_assert(sm_live.call("is_sfx_enabled", "confirm") == true, "SFX 'confirm' habilitado por defecto")
+	_assert(am.is_sfx_enabled("confirm") == true, "AudioManager.is_sfx_enabled('confirm') == true por defecto")
+	sm_live.call("set_sfx_enabled", "confirm", false, true, TMP_SETTINGS_PATH)
+	_assert(am.is_sfx_enabled("confirm") == false, "AudioManager deshabilita 'confirm' en caliente vía settings_changed")
 	var sm3 := SettingsManagerClass.new()
 	sm3.load_settings(TMP_SETTINGS_PATH)
-	_assert(sm3.is_sfx_enabled("click") == false, "Persistencia [sfx_enabled] conserva click=false tras recargar")
+	_assert(sm3.is_sfx_enabled("confirm") == false, "Persistencia [sfx_enabled] conserva confirm=false tras recargar")
 	sm3.free()
-	am.preview_sfx("click")
-	_assert(true, "AudioManager.preview_sfx('click') ejecuta sin error aun con SFX deshabilitado")
-	sm_live.call("set_sfx_enabled", "click", true, false, TMP_SETTINGS_PATH)
-	_assert(am.is_sfx_enabled("click") == true, "AudioManager re-habilita 'click' en caliente")
+	am.preview_sfx("confirm")
+	_assert(true, "AudioManager.preview_sfx('confirm') ejecuta sin error aun con SFX deshabilitado")
+	sm_live.call("set_sfx_enabled", "confirm", true, false, TMP_SETTINGS_PATH)
+	_assert(am.is_sfx_enabled("confirm") == true, "AudioManager re-habilita 'confirm' en caliente")
 
 	# Cleanup
 	ev.disconnect("settings_changed", cb)
