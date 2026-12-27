@@ -314,15 +314,12 @@ static func get_discovered_enc_files(progress_data: Dictionary = {}) -> Dictiona
 	return out
 
 
-## Desbloqueo de Sector 0: el perfil principal de pruebas (Slot 1) permanece abierto;
-## los perfiles nuevos (Slot 2/3) requieren los 3 Nodos Dorados del Acto 1 o código Konami.
+## Desbloqueo de Sector 0: todos los slots requieren los 3 Nodos Dorados del Acto 1 o código Konami (salvo override QA).
 static func is_sector0_unlocked(progress_data: Dictionary = {}) -> bool:
 	var qa_ov: String = _get_qa_override("sector0_override", progress_data)
 	if qa_ov == "locked":
 		return false
 	if qa_ov == "unlocked":
-		return true
-	if SlotManagerClass.get_active_slot() == 1:
 		return true
 	if bool(progress_data.get("konami_unlocked", false)):
 		return true

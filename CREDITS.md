@@ -51,5 +51,5 @@ Efectos de sonido de interfaz y tácticos provistos por **[Kenney](https://kenne
 ---
 
 ## 🔤 Tipografía & Motor
-- **Godot Engine 4.7.2** (MIT License)
+- **Godot Engine 4.8** (MIT License)
 - **JetBrains Mono**: Creada por JetBrains, licenciada bajo la SIL Open Font License (OFL 1.1).

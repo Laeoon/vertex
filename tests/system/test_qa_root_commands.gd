@@ -58,6 +58,8 @@ func test_secret_hidden_before_auth() -> void:
 	var res: UnixShellEngineClass.ShellResult = sh.execute("qa status")
 	_assert(res.exit_code != 0 and res.combined_output().contains("no encontrado"), "Unauthenticated 'qa status' pretends command does not exist")
 	_assert(not QaRootServiceClass.is_authenticated(), "QA session starts unauthenticated")
+	_assert(not QaRootServiceClass.DEV_PANEL_ALWAYS_AVAILABLE, "DEV_PANEL_ALWAYS_AVAILABLE is false for release builds")
+	_assert(QaRootServiceClass.is_panel_available() == (OS.is_debug_build() or QaRootServiceClass.is_authenticated()), "QA panel availability matches OS.is_debug_build() gate")
 
 
 func test_auth_via_su_and_qa_cli() -> void:
@@ -82,20 +84,27 @@ func test_auth_via_su_and_qa_cli() -> void:
 
 func test_slot1_sector0_lock_override() -> void:
 	SlotManagerClass.set_active_slot(1)
+	SlotManagerClass.delete_slot(1)
 	QaRootServiceClass.set_world_override("sector0", "")
-	_assert(ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "Slot 1 defaults to Sector 0 unlocked")
+	_assert(not ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "Clean Slot 1 starts with Sector 0 locked")
 
 	var sh := UnixShellEngineClass.new()
-	var lock_res := sh.execute("qa lock sector0")
-	_assert(lock_res.exit_code == 0, "'qa lock sector0' executes cleanly")
-	_assert(not ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "QA override locks Sector 0 even on Slot 1")
-	_assert(not ProgressUtilClass.is_sector0_unlocked({}), "QA override locks Sector 0 even when empty dict passed")
-
 	var unlock_res := sh.execute("qa unlock sector0")
 	_assert(unlock_res.exit_code == 0, "'qa unlock sector0' executes cleanly")
-	_assert(ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "QA override unlocks Sector 0 again")
+	_assert(ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "QA override unlocks Sector 0")
+
+	var lock_res := sh.execute("qa lock sector0")
+	_assert(lock_res.exit_code == 0, "'qa lock sector0' executes cleanly")
+	var fully_unlocked_prog: Dictionary = {
+		"golden_nodes": {"heist_n5": true, "hacker_n5": true, "cyber_n4": true},
+		"konami_unlocked": true,
+	}
+	_assert(not ProgressUtilClass.is_sector0_unlocked(fully_unlocked_prog), "QA override locks Sector 0 even with all Golden Nodes and Konami")
+	_assert(not ProgressUtilClass.is_sector0_unlocked({}), "QA override locks Sector 0 even when empty dict passed")
 
 	QaRootServiceClass.set_world_override("sector0", "")
+	_assert(ProgressUtilClass.is_sector0_unlocked(fully_unlocked_prog), "Clearing override restores normal Sector 0 progression")
+	_assert(not ProgressUtilClass.is_sector0_unlocked(ProgressUtilClass.cargar_progreso()), "Clearing override leaves clean Slot 1 locked")
 
 
 func test_dynamic_catalogs_and_mutations() -> void:

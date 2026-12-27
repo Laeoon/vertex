@@ -59,6 +59,10 @@ jobs:
             exit 1
           fi
 
+      - name: Validate levels schema, solvability & IPT curve
+        run: |
+          timeout 90 "$HOME/.local/godot/godot" --headless --path . res://tests/validate_levels.tscn
+
       - name: Run full headless test suite (run_all.gd)
         run: |
           timeout 600 "$HOME/.local/godot/godot" --headless --path . --script res://tests/runner/run_all.gd

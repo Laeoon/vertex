@@ -137,7 +137,7 @@ func is_open() -> bool:
 func open() -> void:
 	if not QaRootServiceClass.is_panel_available():
 		return
-	if QaRootServiceClass.DEV_PANEL_ALWAYS_AVAILABLE and not QaRootServiceClass.is_authenticated():
+	if QaRootServiceClass.is_dev_panel_auto_enabled() and not QaRootServiceClass.is_authenticated():
 		QaRootServiceClass.authenticate("devroot")
 	_promote_to_front()
 	if not _ui_built:

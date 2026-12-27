@@ -15,8 +15,7 @@ const CinematicRegistryClass = preload("res://juego/system/cinematic_registry.gd
 
 const QA_SECRET_TOKENS: Array[String] = ["devroot", "vertex-qa"]
 const GOLDEN_BOSS_IDS: Array[String] = ["heist_n5", "hacker_n5", "cyber_n4"]
-# TODO(v1.0): cambiar a false antes del lanzamiento para exigir comando de terminal.
-const DEV_PANEL_ALWAYS_AVAILABLE: bool = true
+const DEV_PANEL_ALWAYS_AVAILABLE: bool = false
 
 const CANONICAL_TUTORIALS: Array[Dictionary] = [
 	{"key": "tutorial1", "track": "GENERAL", "label": "General M1: Topología y Reconocimiento", "json_path": "res://juego/tutorials/data/tut1_movimiento.json"},
@@ -46,8 +45,12 @@ static func is_authenticated() -> bool:
 	return _authenticated
 
 
+static func is_dev_panel_auto_enabled() -> bool:
+	return DEV_PANEL_ALWAYS_AVAILABLE or OS.is_debug_build()
+
+
 static func is_panel_available() -> bool:
-	return DEV_PANEL_ALWAYS_AVAILABLE or _authenticated
+	return is_dev_panel_auto_enabled() or _authenticated
 
 
 static func logout() -> void:
@@ -386,7 +389,7 @@ static func execute_qa_cli(args: Array[String], _game_ctx: Object = null) -> Dic
 		"help":
 			return {
 				"success": true,
-				"output": "=== QA ROOT SUPERUSER (SECRETO) ===\n  [F2], [Ctrl+Shift+Q] o qa panel  — Abrir/cerrar panel visual QA\n  qa status                       — Estado del Slot activo\n  qa unlock all|act1|sector0      — Desbloquear todo / solo Acto I / Sector 0\n  qa unlock world <id>            — Desbloquear mundo (heist|hacker|cybersecurity|secret)\n  qa unlock level <id> [1..3]     — Asignar estrellas a nivel\n  qa unlock tuts | tut <key>      — Completar todos o un tutorial\n  qa unlock golden <id|all>       — Activar Nodo(s) Dorado(s)\n  qa unlock enc <idx|all>         — Descubrir y descifrar .ENC\n  qa lock sector0|world <id>      — Bloquear mundo (incluso Sector 0 en Slot 1)\n  qa lock level <id>|tuts|golden|enc|cinematics\n  qa slot <1|2|3>                 — Cambiar de Slot activo\n  qa reset-slot                   — Limpiar Slot activo\n  qa play <level_id|tut_key>      — Lanzar nivel o tutorial directo\n  qa cin <cinematic_id>           — Reproducir cualquier cinemática\n  qa logout                       — Revocar sesión QA",
+				"output": "=== QA ROOT SUPERUSER (SECRETO) ===\n  [F2], [Ctrl+Shift+Q] o qa panel  — Abrir/cerrar panel visual QA\n  qa status                       — Estado del Slot activo\n  qa unlock all|act1|sector0      — Desbloquear todo / solo Acto I / Sector 0\n  qa unlock world <id>            — Desbloquear mundo (heist|hacker|cybersecurity|secret)\n  qa unlock level <id> [1..3]     — Asignar estrellas a nivel\n  qa unlock tuts | tut <key>      — Completar todos o un tutorial\n  qa unlock golden <id|all>       — Activar Nodo(s) Dorado(s)\n  qa unlock enc <idx|all>         — Descubrir y descifrar .ENC\n  qa lock sector0|world <id>      — Bloquear mundo (incluso con Nodos Dorados)\n  qa lock level <id>|tuts|golden|enc|cinematics\n  qa slot <1|2|3>                 — Cambiar de Slot activo\n  qa reset-slot                   — Limpiar Slot activo\n  qa play <level_id|tut_key>      — Lanzar nivel o tutorial directo\n  qa cin <cinematic_id>           — Reproducir cualquier cinemática\n  qa logout                       — Revocar sesión QA",
 			}
 		"status":
 			var prog: Dictionary = ProgressUtilClass.cargar_progreso()
@@ -503,7 +506,7 @@ static func _cli_lock(args: Array[String]) -> Dictionary:
 	match what:
 		"sector0", "secret":
 			set_world_override("sector0", "locked")
-			return {"success": true, "output": "[QA] Sector 0 forzado BLOQUEADO (incluso en Slot 1).", "side_effects": {"reload_state": true}}
+			return {"success": true, "output": "[QA] Sector 0 forzado BLOQUEADO (incluso con Nodos Dorados).", "side_effects": {"reload_state": true}}
 		"world":
 			if args.size() < 2:
 				return {"success": false, "output": "qa lock world <heist|hacker|cybersecurity|secret>"}

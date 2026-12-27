@@ -57,11 +57,12 @@ func test_sector0_world_registry_and_levels() -> void:
 
 func test_golden_nodes_and_slot_gating() -> void:
 	var orig_slot: int = SlotManagerClass.get_active_slot()
+	var empty_prog: Dictionary = {"golden_nodes": {}, "konami_unlocked": false}
 	SlotManagerClass.set_active_slot(1)
-	_assert(ProgressUtilClass.is_sector0_unlocked({}), "Slot 1 remains unlocked for testing")
+	_assert(not ProgressUtilClass.is_sector0_unlocked(empty_prog), "Clean Slot 1 locks Sector 0 initially (no dev bypass)")
+	_assert(ProgressUtilClass.is_sector0_unlocked({"golden_nodes": {}, "konami_unlocked": true}), "Konami code unlocks Sector 0 on Slot 1")
 
 	SlotManagerClass.set_active_slot(2)
-	var empty_prog: Dictionary = {"golden_nodes": {}, "konami_unlocked": false}
 	_assert(not ProgressUtilClass.is_sector0_unlocked(empty_prog), "New profile (Slot 2) locks Sector 0 initially")
 
 	var partial_prog: Dictionary = {"golden_nodes": {"heist_n5": true, "hacker_n5": true}, "konami_unlocked": false}
