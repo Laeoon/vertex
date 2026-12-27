@@ -49,6 +49,7 @@ const CREDITS_DATA_ES: Array[Dictionary] = [
 		"items": [
 			{"role": "Música Original 'Code Injection Pack'", "name": "DavidKBD (CC-BY 4.0)"},
 			{"role": "Música Original 'Pink Bloom Synth Pack'", "name": "DavidKBD (CC-BY 4.0)"},
+			{"role": "Efectos de Sonido (UI & Sci-Fi)", "name": "Kenney (kenney.nl — CC0 1.0)"},
 			{"role": "Síntesis Táctica de SFX", "name": "Motor Procedural VERTEX Audio"}
 		]
 	},
@@ -93,6 +94,7 @@ const CREDITS_DATA_EN: Array[Dictionary] = [
 		"items": [
 			{"role": "Original Music 'Code Injection Pack'", "name": "DavidKBD (CC-BY 4.0)"},
 			{"role": "Original Music 'Pink Bloom Synth Pack'", "name": "DavidKBD (CC-BY 4.0)"},
+			{"role": "Sound Effects (UI & Sci-Fi)", "name": "Kenney (kenney.nl — CC0 1.0)"},
 			{"role": "Tactical SFX Synthesis", "name": "VERTEX Procedural Audio Engine"}
 		]
 	},
@@ -137,6 +139,7 @@ const CREDITS_DATA_PT: Array[Dictionary] = [
 		"items": [
 			{"role": "Música Original 'Code Injection Pack'", "name": "DavidKBD (CC-BY 4.0)"},
 			{"role": "Música Original 'Pink Bloom Synth Pack'", "name": "DavidKBD (CC-BY 4.0)"},
+			{"role": "Efeitos Sonoros (UI & Sci-Fi)", "name": "Kenney (kenney.nl — CC0 1.0)"},
 			{"role": "Síntese Tática de SFX", "name": "Motor Procedural VERTEX Audio"}
 		]
 	},
