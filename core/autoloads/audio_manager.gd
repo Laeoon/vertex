@@ -493,6 +493,10 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 	if stream == null:
 		return
 
+	var effective_pitch: float = pitch_scale
+	if resolved == "click" and is_equal_approx(pitch_scale, 1.0):
+		effective_pitch = randf_range(0.95, 1.06)
+
 	var priority: int = SFX_PRIORITY.get(name, SFX_PRIORITY.get(resolved, 20))
 
 	# Si es un sonido de alta prioridad (e.g. win, lose, captured),
@@ -509,7 +513,7 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 	for p in _sfx_pool:
 		if p.playing and p.stream == stream:
 			p.stop()
-			p.pitch_scale = pitch_scale
+			p.pitch_scale = effective_pitch
 			p.set_meta("sfx_priority", priority)
 			p.play()
 			return
@@ -540,14 +544,14 @@ func _play_sfx_internal(name: String, pitch_scale: float, ignore_toggle: bool) -
 			return
 
 	if player != null:
-		player.pitch_scale = pitch_scale
+		player.pitch_scale = effective_pitch
 		player.stream = stream
 		player.set_meta("sfx_priority", priority)
 		player.play()
 	else:
 		var temp := AudioStreamPlayer.new()
 		temp.bus = "SFX"
-		temp.pitch_scale = pitch_scale
+		temp.pitch_scale = effective_pitch
 		temp.stream = stream
 		temp.set_meta("sfx_priority", priority)
 		temp.finished.connect(temp.queue_free)
